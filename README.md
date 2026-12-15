@@ -14,6 +14,12 @@ cargo run
 
 La première compilation est longue (Bevy est gros), les suivantes sont rapides.
 
+## Contrôles
+
+| Action     | Clavier                                      | Manette        |
+|------------|----------------------------------------------|----------------|
+| Se déplacer | ZQSD (AZERTY) / WASD (QWERTY) ou les flèches | stick gauche   |
+
 ## Avant de proposer une modification
 
 ```sh
