@@ -6,12 +6,18 @@
 use bevy::prelude::*;
 
 pub mod camera;
+pub mod controls;
+pub mod player;
 
 /// Plugin racine : regroupe tous les plugins du jeu.
 pub struct GamePlugin;
 
 impl Plugin for GamePlugin {
     fn build(&self, app: &mut App) {
-        app.add_plugins(camera::CameraPlugin);
+        app.add_plugins((
+            camera::CameraPlugin,
+            controls::ControlsPlugin,
+            player::PlayerPlugin,
+        ));
     }
 }
