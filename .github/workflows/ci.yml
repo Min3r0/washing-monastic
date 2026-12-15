@@ -1,0 +1,43 @@
+# Intégration continue : vérifie chaque pull request et chaque push sur main.
+# Les 3 étapes doivent être vertes pour pouvoir fusionner une PR.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  # Avertissements = erreurs : aucun warning ne passe en CI.
+  RUSTFLAGS: -D warnings
+  RUSTDOCFLAGS: -D warnings
+
+jobs:
+  check:
+    name: fmt + clippy + tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # Bibliothèques système dont Bevy a besoin pour compiler sous Linux.
+      - name: Installer les dépendances système
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libasound2-dev libudev-dev libwayland-dev libxkbcommon-dev
+
+      # Installe la version de Rust de rust-toolchain.toml et met en cache la compilation.
+      - uses: actions-rust-lang/setup-rust-toolchain@v1
+        with:
+          components: rustfmt, clippy
+
+      - name: Formatage (cargo fmt)
+        run: cargo fmt --all --check
+
+      - name: Lint (cargo clippy)
+        run: cargo clippy --all-targets --locked -- -D warnings
+
+      - name: Tests (cargo test)
+        run: cargo test --locked

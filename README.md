@@ -1,0 +1,25 @@
+# Washing Monastic
+
+Roguelike temps réel en Rust avec [Bevy](https://bevyengine.org/) 0.20.
+Tu incarnes un moine qui purifie des lieux hantés à coups d'objets du culte.
+
+## Lancer le jeu
+
+Prérequis : [Rust](https://rustup.rs/) (la bonne version s'installe toute seule grâce à `rust-toolchain.toml`).
+Sous Windows, installe aussi les « Build Tools for Visual Studio » (charge de travail C++) si `rustup` te le demande.
+
+```sh
+cargo run
+```
+
+La première compilation est longue (Bevy est gros), les suivantes sont rapides.
+
+## Avant de proposer une modification
+
+```sh
+cargo fmt
+cargo clippy --all-targets -- -D warnings
+cargo test
+```
+
+Tout passe par une pull request : voir [CONTRIBUTING.md](CONTRIBUTING.md).

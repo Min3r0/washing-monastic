@@ -1,0 +1,46 @@
+[package]
+name = "washing_monastic"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.100"
+description = "Washing Monastic : roguelike temps réel en Rust + Bevy"
+publish = false
+
+[dependencies]
+# Version de Bevy figée : on ne change de version que par une PR dédiée.
+bevy = "0.20"
+
+# Compilation plus rapide en développement :
+# notre code est peu optimisé (compile vite), les dépendances (Bevy) le sont (le jeu reste fluide).
+[profile.dev]
+opt-level = 1
+
+[profile.dev.package."*"]
+opt-level = 3
+
+[profile.release]
+codegen-units = 1
+lto = "thin"
+
+# Règles de qualité appliquées à tout le projet (vérifiées par la CI).
+[lints.rust]
+unsafe_code = "forbid"
+missing_debug_implementations = "allow"
+
+[lints.clippy]
+# Groupes de règles : "all" + "pedantic" en avertissement, la CI les transforme en erreurs.
+all = { level = "warn", priority = -1 }
+pedantic = { level = "warn", priority = -1 }
+# Pas de plantage caché : on gère les erreurs explicitement.
+unwrap_used = "warn"
+expect_used = "warn"
+panic = "warn"
+todo = "warn"
+dbg_macro = "warn"
+print_stdout = "warn"
+# Exceptions classiques avec Bevy : les systèmes reçoivent leurs paramètres par valeur
+# et les requêtes ont souvent des types longs.
+needless_pass_by_value = "allow"
+type_complexity = "allow"
+too_many_arguments = "allow"
+module_name_repetitions = "allow"

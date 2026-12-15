@@ -1,0 +1,5 @@
+# Version de Rust figée pour tout le monde (ton PC, la CI).
+# rustup l'installe automatiquement à la première commande cargo.
+[toolchain]
+channel = "1.100.1"
+components = ["rustfmt", "clippy"]
