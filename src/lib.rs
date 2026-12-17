@@ -8,6 +8,7 @@ use bevy::prelude::*;
 pub mod camera;
 pub mod combat;
 pub mod controls;
+pub mod enemies;
 pub mod player;
 
 /// Plugin racine : regroupe tous les plugins du jeu.
@@ -19,6 +20,7 @@ impl Plugin for GamePlugin {
             camera::CameraPlugin,
             combat::CombatPlugin,
             controls::ControlsPlugin,
+            enemies::EnemiesPlugin,
             player::PlayerPlugin,
         ));
     }

@@ -22,6 +22,16 @@ La première compilation est longue (Bevy est gros), les suivantes sont rapides.
 | Viser               | curseur de la souris                         | stick droit                    |
 | Lancer des hosties  | clic gauche (maintenu = rafale)              | incliner le stick droit        |
 
+## Ennemis (formes provisoires)
+
+| Forme            | Ennemi  | Comportement                                            |
+|------------------|---------|---------------------------------------------------------|
+| carré rouge      | fonceur | court droit sur le moine, 3 hosties pour l'abattre      |
+| triangle violet  | tireur  | garde ses distances et lance des maléfices, 2 hosties   |
+
+En attendant les salles, une vague de 3 fonceurs et 2 tireurs apparaît, puis une
+nouvelle 2 secondes après que la précédente est vaincue.
+
 ## Avant de proposer une modification
 
 ```sh

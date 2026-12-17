@@ -1,8 +1,11 @@
 //! Le moine joué : apparition et déplacement. Il porte un lanceur d'hosties.
+//!
+//! Il n'a pas encore de points de vie : les tirs ennemis s'arrêtent sur lui
+//! sans le blesser, en attendant l'étape « vie, mort et recommencer ».
 
 use bevy::prelude::*;
 
-use crate::combat::HostLauncher;
+use crate::combat::{Hitbox, HostLauncher, Team};
 use crate::controls::{ControlsSet, MovementIntent};
 
 /// Fait apparaître le moine et le déplace selon les contrôles.
@@ -34,6 +37,10 @@ fn spawn_player(
     commands.spawn((
         Player,
         HostLauncher::default(),
+        Team::Monk,
+        Hitbox {
+            radius: PLAYER_RADIUS,
+        },
         Mesh2d(meshes.add(Circle::new(PLAYER_RADIUS))),
         MeshMaterial2d(materials.add(PLAYER_COLOR)),
         Transform::default(),
