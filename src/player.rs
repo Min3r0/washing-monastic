@@ -1,7 +1,8 @@
-//! Le moine joué : apparition et déplacement.
+//! Le moine joué : apparition et déplacement. Il porte un lanceur d'hosties.
 
 use bevy::prelude::*;
 
+use crate::combat::HostLauncher;
 use crate::controls::{ControlsSet, MovementIntent};
 
 /// Fait apparaître le moine et le déplace selon les contrôles.
@@ -32,6 +33,7 @@ fn spawn_player(
 ) {
     commands.spawn((
         Player,
+        HostLauncher::default(),
         Mesh2d(meshes.add(Circle::new(PLAYER_RADIUS))),
         MeshMaterial2d(materials.add(PLAYER_COLOR)),
         Transform::default(),

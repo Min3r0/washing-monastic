@@ -6,6 +6,7 @@
 use bevy::prelude::*;
 
 pub mod camera;
+pub mod combat;
 pub mod controls;
 pub mod player;
 
@@ -16,6 +17,7 @@ impl Plugin for GamePlugin {
     fn build(&self, app: &mut App) {
         app.add_plugins((
             camera::CameraPlugin,
+            combat::CombatPlugin,
             controls::ControlsPlugin,
             player::PlayerPlugin,
         ));

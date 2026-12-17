@@ -1,0 +1,41 @@
+//! Contrôles : traduit le clavier, la souris et la manette en intentions de jeu.
+//!
+//! Les autres modules ne lisent jamais les touches directement : ils lisent
+//! les ressources [`MovementIntent`], [`AimIntent`] et [`FireIntent`]. On peut
+//! ainsi changer les touches, ou ajouter un autre périphérique, sans toucher
+//! au code du moine ni à celui du combat.
+
+use bevy::prelude::*;
+
+mod aim;
+mod movement;
+
+pub use aim::{AimIntent, FireIntent};
+pub use movement::MovementIntent;
+
+/// Lit les périphériques à chaque image et remplit les intentions.
+pub struct ControlsPlugin;
+
+impl Plugin for ControlsPlugin {
+    fn build(&self, app: &mut App) {
+        app.init_resource::<MovementIntent>()
+            .init_resource::<AimIntent>()
+            .init_resource::<FireIntent>()
+            .add_systems(
+                Update,
+                (
+                    movement::read_movement_intent,
+                    aim::read_aim_intent,
+                    aim::read_fire_intent,
+                )
+                    .in_set(ControlsSet),
+            );
+    }
+}
+
+/// Groupe des systèmes qui lisent les contrôles.
+///
+/// Les systèmes qui utilisent les intentions se placent `.after(ControlsSet)`
+/// pour toujours lire les valeurs de l'image en cours.
+#[derive(SystemSet, Debug, Clone, PartialEq, Eq, Hash)]
+pub struct ControlsSet;
