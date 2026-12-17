@@ -1,0 +1,237 @@
+//! Tests du donjon complet : un moine, des ennemis et un étage généré.
+
+use std::time::Duration;
+
+use bevy::time::TimeUpdateStrategy;
+
+use super::*;
+use crate::combat::CombatPlugin;
+use crate::controls::{AimIntent, FireIntent, MovementIntent};
+use crate::enemies::{EnemiesPlugin, Enemy};
+use crate::player::{Player, PlayerPlugin};
+
+/// Graine fixe : les tests voient toujours le même étage.
+const SEED: u64 = 42;
+const FRAME: Duration = Duration::from_millis(100);
+
+fn test_app() -> App {
+    let mut app = App::new();
+    app.add_plugins((MinimalPlugins, AssetPlugin::default()))
+        .insert_resource(TimeUpdateStrategy::ManualDuration(FRAME))
+        .insert_resource(FloorSeed(SEED))
+        .init_asset::<Mesh>()
+        .init_asset::<ColorMaterial>()
+        .init_resource::<MovementIntent>()
+        .init_resource::<AimIntent>()
+        .init_resource::<FireIntent>()
+        .add_plugins((CombatPlugin, EnemiesPlugin, PlayerPlugin, DungeonPlugin));
+    app.update();
+    app
+}
+
+fn layout(app: &App) -> FloorLayout {
+    app.world().resource::<CurrentFloor>().0.clone()
+}
+
+fn status_of(app: &mut App, index: usize) -> Option<RoomStatus> {
+    let world = app.world_mut();
+    world
+        .query::<(&Room, &RoomStatus)>()
+        .iter(world)
+        .find(|(room, _)| room.index == index)
+        .map(|(_, status)| *status)
+}
+
+fn set_room_status(app: &mut App, index: usize, new_status: RoomStatus) {
+    let world = app.world_mut();
+    for (room, mut status) in world.query::<(&Room, &mut RoomStatus)>().iter_mut(world) {
+        if room.index == index {
+            *status = new_status;
+        }
+    }
+}
+
+fn teleport_player(app: &mut App, position: Vec2) {
+    let world = app.world_mut();
+    for mut transform in world
+        .query_filtered::<&mut Transform, With<Player>>()
+        .iter_mut(world)
+    {
+        transform.translation = position.extend(0.0);
+    }
+}
+
+fn player_position(app: &mut App) -> Vec2 {
+    let world = app.world_mut();
+    world
+        .query_filtered::<&Transform, With<Player>>()
+        .iter(world)
+        .next()
+        .map_or(Vec2::NAN, |t| t.translation.truncate())
+}
+
+fn enemy_count(app: &mut App) -> usize {
+    let world = app.world_mut();
+    world
+        .query_filtered::<(), With<Enemy>>()
+        .iter(world)
+        .count()
+}
+
+fn despawn_all_enemies(app: &mut App) {
+    let world = app.world_mut();
+    let enemies: Vec<Entity> = world
+        .query_filtered::<Entity, With<Enemy>>()
+        .iter(world)
+        .collect();
+    for enemy in enemies {
+        world.despawn(enemy);
+    }
+}
+
+fn visible_doors(app: &mut App) -> Vec<usize> {
+    let world = app.world_mut();
+    world
+        .query::<(&Door, &Visibility)>()
+        .iter(world)
+        .filter(|(_, visibility)| **visibility != Visibility::Hidden)
+        .map(|(door, _)| door.room)
+        .collect()
+}
+
+/// Index d'une salle de combat de l'étage de test.
+fn combat_room(app: &App) -> usize {
+    layout(app)
+        .rooms
+        .iter()
+        .position(|room| room.kind == RoomKind::Combat)
+        .unwrap_or(0)
+}
+
+fn run_for(app: &mut App, seconds: f32) {
+    let mut elapsed = 0.0;
+    while elapsed <= seconds {
+        app.update();
+        elapsed += FRAME.as_secs_f32();
+    }
+}
+
+#[test]
+fn floor_appears_with_a_purified_start_room() {
+    let mut app = test_app();
+    let floor = layout(&app);
+    assert!((5..=8).contains(&floor.rooms.len()));
+    assert_eq!(status_of(&mut app, 0), Some(RoomStatus::Purified));
+    for index in 1..floor.rooms.len() {
+        assert_eq!(status_of(&mut app, index), Some(RoomStatus::Dormant));
+    }
+    assert_eq!(enemy_count(&mut app), 0, "pas d'ennemis avant d'entrer");
+    assert!(
+        visible_doors(&mut app).is_empty(),
+        "portes ouvertes au départ"
+    );
+}
+
+#[test]
+fn entering_a_room_closes_its_doors_then_brings_enemies() {
+    let mut app = test_app();
+    let index = combat_room(&app);
+    let room = layout(&app).rooms[index].clone();
+
+    teleport_player(&mut app, room.floor.center());
+    app.update();
+
+    assert!(matches!(
+        status_of(&mut app, index),
+        Some(RoomStatus::Closing { .. })
+    ));
+    let doors = visible_doors(&mut app);
+    assert_ne!(doors.len(), 0);
+    assert!(doors.iter().all(|&door_room| door_room == index));
+    let area = app.world().resource::<WalkableArea>().clone();
+    assert_eq!(area, WalkableArea::single_room(&layout(&app), index));
+
+    run_for(&mut app, 1.0);
+    assert_eq!(status_of(&mut app, index), Some(RoomStatus::Fighting));
+    assert!(enemy_count(&mut app) > 0);
+}
+
+#[test]
+fn clearing_a_room_purifies_it_and_opens_the_doors() {
+    let mut app = test_app();
+    let index = combat_room(&app);
+    let center = layout(&app).rooms[index].floor.center();
+    teleport_player(&mut app, center);
+    run_for(&mut app, 1.0);
+
+    despawn_all_enemies(&mut app);
+    app.update();
+
+    assert_eq!(status_of(&mut app, index), Some(RoomStatus::Purified));
+    assert_eq!(visible_doors(&mut app).len(), 0);
+    let area = app.world().resource::<WalkableArea>().clone();
+    assert_eq!(area, WalkableArea::whole_floor(&layout(&app)));
+}
+
+#[test]
+fn the_monk_cannot_leave_a_closed_room() {
+    let mut app = test_app();
+    let index = combat_room(&app);
+    let room = layout(&app).rooms[index].floor;
+    teleport_player(&mut app, room.center());
+    app.update();
+
+    teleport_player(&mut app, room.max + Vec2::splat(200.0));
+    app.update();
+
+    assert!(room.contains(player_position(&mut app)));
+}
+
+#[test]
+fn purifying_every_room_announces_the_end_of_the_floor() {
+    let mut app = test_app();
+    let count = layout(&app).rooms.len();
+    for index in 1..count - 1 {
+        set_room_status(&mut app, index, RoomStatus::Purified);
+    }
+    app.update();
+    let world = app.world_mut();
+    assert_eq!(
+        world.query::<&FloorPurifiedBanner>().iter(world).count(),
+        0,
+        "il reste une salle"
+    );
+
+    set_room_status(&mut app, count - 1, RoomStatus::Purified);
+    app.update();
+    let world = app.world_mut();
+    assert_eq!(world.query::<&FloorPurifiedBanner>().iter(world).count(), 1);
+}
+
+#[test]
+fn seed_label_shows_the_seed() {
+    let mut app = test_app();
+    let world = app.world_mut();
+    let labels: Vec<String> = world
+        .query_filtered::<&Text, With<SeedLabel>>()
+        .iter(world)
+        .map(|text| text.0.clone())
+        .collect();
+    assert_eq!(labels, vec![format!("Graine : {SEED}")]);
+}
+
+#[test]
+fn seed_can_be_given_on_the_command_line() {
+    let args = |list: &[&str]| list.iter().map(ToString::to_string).collect::<Vec<_>>();
+    assert_eq!(
+        FloorSeed::from_args(args(&["123456"]).into_iter()),
+        Some(FloorSeed(123_456))
+    );
+    assert_eq!(FloorSeed::from_args(args(&["abc"]).into_iter()), None);
+    assert_eq!(FloorSeed::from_args(args(&[]).into_iter()), None);
+}
+
+#[test]
+fn random_seeds_are_short() {
+    assert!(FloorSeed::default().0 < RANDOM_SEED_LIMIT);
+}

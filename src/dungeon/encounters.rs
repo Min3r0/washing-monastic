@@ -1,0 +1,145 @@
+//! Rencontres : quels ennemis apparaissent dans une salle, et où.
+//!
+//! Décidées à la génération de l'étage, avec la même graine : un étage
+//! partagé a aussi les mêmes ennemis aux mêmes endroits.
+
+use bevy::prelude::*;
+
+use super::layout::RoomKind;
+use super::rng::SeededRng;
+use crate::enemies::EnemyKind;
+
+/// Surface de sol par ennemi, en pixels carrés : plus la salle est grande,
+/// plus elle est peuplée.
+const FLOOR_AREA_PER_ENEMY: f32 = 110_000.0;
+/// Nombre d'ennemis d'une salle de combat, quelle que soit sa taille.
+const MIN_ENEMIES: u32 = 2;
+const MAX_ENEMIES: u32 = 6;
+/// Ennemis de la salle du boss, en attendant le boss lui-même.
+const BOSS_ROOM_ENEMIES: u32 = 8;
+/// Un ennemi sur ce nombre est un tireur, les autres sont des fonceurs.
+const SHOOTER_ONE_IN: u32 = 3;
+/// Distance minimale entre un ennemi et les murs, en pixels.
+const WALL_MARGIN: f32 = 60.0;
+/// Distance minimale entre un ennemi et une porte, pour ne pas tomber sur
+/// le moine dès qu'il entre.
+const DOOR_CLEARANCE: f32 = 260.0;
+/// Essais pour trouver une place loin des portes avant d'abandonner.
+const PLACEMENT_ATTEMPTS: u32 = 30;
+
+/// Un ennemi prévu dans une salle.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct EnemySpawn {
+    /// Type d'ennemi.
+    pub kind: EnemyKind,
+    /// Position d'apparition, en pixels (coordonnées du monde).
+    pub position: Vec2,
+}
+
+/// Les ennemis de la salle `floor`, placés loin des portes `doors`.
+pub(super) fn plan_encounter(
+    rng: &mut SeededRng,
+    kind: RoomKind,
+    floor: Rect,
+    doors: &[Vec2],
+) -> Vec<EnemySpawn> {
+    let count = match kind {
+        RoomKind::Start => 0,
+        RoomKind::Combat => enemy_count_for(floor),
+        RoomKind::Boss => BOSS_ROOM_ENEMIES,
+    };
+    (0..count)
+        .map(|_| EnemySpawn {
+            kind: if rng.range(1, SHOOTER_ONE_IN) == 1 {
+                EnemyKind::Shooter
+            } else {
+                EnemyKind::Charger
+            },
+            position: spawn_position(rng, floor, doors),
+        })
+        .collect()
+}
+
+/// Nombre d'ennemis d'une salle de combat selon sa surface.
+fn enemy_count_for(floor: Rect) -> u32 {
+    let count = (floor.area() / FLOOR_AREA_PER_ENEMY).round();
+    #[expect(
+        clippy::cast_possible_truncation,
+        clippy::cast_sign_loss,
+        reason = "le nombre est borné juste après, et une surface n'est jamais négative"
+    )]
+    let count = count as u32;
+    count.clamp(MIN_ENEMIES, MAX_ENEMIES)
+}
+
+/// Une position au hasard dans la salle, loin des murs et si possible des portes.
+fn spawn_position(rng: &mut SeededRng, floor: Rect, doors: &[Vec2]) -> Vec2 {
+    let area = floor.inflate(-WALL_MARGIN);
+    for _ in 0..PLACEMENT_ATTEMPTS {
+        let candidate = Vec2::new(
+            rng.range_f32(area.min.x, area.max.x),
+            rng.range_f32(area.min.y, area.max.y),
+        );
+        if doors
+            .iter()
+            .all(|door| door.distance(candidate) >= DOOR_CLEARANCE)
+        {
+            return candidate;
+        }
+    }
+    // Petite salle pleine de portes : le centre reste le plus loin de toutes.
+    floor.center()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const ROOM: Rect = Rect {
+        min: Vec2::new(-400.0, -300.0),
+        max: Vec2::new(400.0, 300.0),
+    };
+
+    #[test]
+    fn start_room_is_empty() {
+        let mut rng = SeededRng::new(1);
+        assert_eq!(
+            plan_encounter(&mut rng, RoomKind::Start, ROOM, &[]).len(),
+            0
+        );
+    }
+
+    #[test]
+    fn bigger_rooms_have_more_enemies() {
+        let small = Rect::from_center_size(Vec2::ZERO, Vec2::new(560.0, 400.0));
+        let big = Rect::from_center_size(Vec2::ZERO, Vec2::new(1040.0, 760.0));
+        assert_eq!(enemy_count_for(small), MIN_ENEMIES);
+        assert!(enemy_count_for(big) > enemy_count_for(small));
+        assert!(enemy_count_for(big) <= MAX_ENEMIES);
+    }
+
+    #[test]
+    fn enemies_appear_inside_the_room_away_from_doors() {
+        let doors = [Vec2::new(-400.0, 0.0), Vec2::new(0.0, 300.0)];
+        for seed in 0..50 {
+            let mut rng = SeededRng::new(seed);
+            for spawn in plan_encounter(&mut rng, RoomKind::Boss, ROOM, &doors) {
+                assert!(ROOM.inflate(-WALL_MARGIN).contains(spawn.position));
+                for door in doors {
+                    assert!(door.distance(spawn.position) >= DOOR_CLEARANCE);
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn rooms_mix_chargers_and_shooters() {
+        let mut rng = SeededRng::new(3);
+        let kinds: Vec<EnemyKind> = (0..20)
+            .flat_map(|_| plan_encounter(&mut rng, RoomKind::Boss, ROOM, &[]))
+            .map(|spawn| spawn.kind)
+            .collect();
+        assert!(kinds.contains(&EnemyKind::Charger));
+        assert!(kinds.contains(&EnemyKind::Shooter));
+    }
+}
