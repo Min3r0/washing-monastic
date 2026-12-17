@@ -16,9 +16,11 @@ La première compilation est longue (Bevy est gros), les suivantes sont rapides.
 
 ## Contrôles
 
-| Action     | Clavier                                      | Manette        |
-|------------|----------------------------------------------|----------------|
-| Se déplacer | ZQSD (AZERTY) / WASD (QWERTY) ou les flèches | stick gauche   |
+| Action              | Clavier / souris                             | Manette                        |
+|---------------------|----------------------------------------------|--------------------------------|
+| Se déplacer         | ZQSD (AZERTY) / WASD (QWERTY) ou les flèches | stick gauche                   |
+| Viser               | curseur de la souris                         | stick droit                    |
+| Lancer des hosties  | clic gauche (maintenu = rafale)              | incliner le stick droit        |
 
 ## Avant de proposer une modification
 

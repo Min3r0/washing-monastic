@@ -1,27 +1,6 @@
-//! Contrôles : traduit le clavier et la manette en intentions de jeu.
-//!
-//! Les autres modules ne lisent jamais les touches directement : ils lisent
-//! la ressource [`MovementIntent`]. On peut ainsi changer les touches, ou ajouter
-//! un autre périphérique, sans toucher au code du moine.
+//! Déplacement : clavier (ZQSD / WASD / flèches) et stick gauche de la manette.
 
 use bevy::prelude::*;
-
-/// Lit le clavier et la manette à chaque image et remplit [`MovementIntent`].
-pub struct ControlsPlugin;
-
-impl Plugin for ControlsPlugin {
-    fn build(&self, app: &mut App) {
-        app.init_resource::<MovementIntent>()
-            .add_systems(Update, read_movement_intent.in_set(ControlsSet));
-    }
-}
-
-/// Groupe des systèmes qui lisent les contrôles.
-///
-/// Les systèmes qui utilisent les intentions se placent `.after(ControlsSet)`
-/// pour toujours lire les valeurs de l'image en cours.
-#[derive(SystemSet, Debug, Clone, PartialEq, Eq, Hash)]
-pub struct ControlsSet;
 
 /// Direction dans laquelle le joueur veut se déplacer.
 ///
@@ -38,7 +17,7 @@ const DOWN_KEYS: [KeyCode; 2] = [KeyCode::KeyS, KeyCode::ArrowDown];
 const LEFT_KEYS: [KeyCode; 2] = [KeyCode::KeyA, KeyCode::ArrowLeft];
 const RIGHT_KEYS: [KeyCode; 2] = [KeyCode::KeyD, KeyCode::ArrowRight];
 
-fn read_movement_intent(
+pub(super) fn read_movement_intent(
     keyboard: Res<ButtonInput<KeyCode>>,
     gamepads: Query<&Gamepad>,
     mut intent: ResMut<MovementIntent>,
