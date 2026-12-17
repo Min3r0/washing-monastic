@@ -1,0 +1,125 @@
+//! Donjon : un étage de 5 à 8 salles généré à partir d'une graine.
+//!
+//! - `layout` décide du plan (salles, tailles, couloirs) ;
+//! - `encounters` place les ennemis de chaque salle ;
+//! - `visuals` dessine l'étage ;
+//! - `rooms` fait vivre les salles (portes qui se ferment, purification) ;
+//! - `walls` empêche de traverser les murs ;
+//! - `hud` affiche la graine et la fin de l'étage.
+//!
+//! La même graine donne toujours le même étage : on peut la partager.
+
+use std::time::{SystemTime, UNIX_EPOCH};
+
+use bevy::prelude::*;
+use bevy::transform::TransformSystems;
+
+use crate::camera::CameraSet;
+use crate::combat::CombatSet;
+
+mod encounters;
+mod hud;
+mod layout;
+mod rng;
+mod rooms;
+mod visuals;
+mod walls;
+
+pub use encounters::EnemySpawn;
+pub use hud::{FloorPurifiedBanner, SeedLabel};
+pub use layout::{Corridor, FloorLayout, RoomKind, RoomLayout};
+pub use rooms::{CurrentFloor, Room, RoomStatus};
+pub use visuals::Door;
+pub use walls::WalkableArea;
+
+/// Génère l'étage au démarrage et gère les salles, les portes et les murs.
+pub struct DungeonPlugin;
+
+impl Plugin for DungeonPlugin {
+    fn build(&self, app: &mut App) {
+        app.init_resource::<FloorSeed>()
+            .init_resource::<WalkableArea>()
+            .insert_resource(ClearColor(visuals::VOID_COLOR))
+            .add_systems(
+                Startup,
+                (
+                    generate_floor,
+                    (visuals::spawn_floor_visuals, hud::spawn_seed_label),
+                )
+                    .chain(),
+            )
+            .add_systems(
+                Update,
+                (
+                    walls::stop_projectiles_at_walls.in_set(CombatSet::ResolveHits),
+                    // La purification passe avant l'arrivée des ennemis : une
+                    // salle qui vient d'être remplie n'est jamais jugée vide.
+                    (
+                        rooms::purify_cleared_rooms,
+                        rooms::close_room_on_entry,
+                        rooms::spawn_room_enemies,
+                        (
+                            rooms::update_walkable_area,
+                            visuals::update_room_visuals,
+                            hud::announce_floor_purified,
+                        ),
+                    )
+                        .chain()
+                        .after(CombatSet::Cleanup),
+                ),
+            )
+            .add_systems(
+                PostUpdate,
+                walls::keep_bodies_on_floor
+                    .before(CameraSet)
+                    .before(TransformSystems::Propagate),
+            );
+    }
+}
+
+/// La graine de l'étage : un nombre qui décide de tout le plan.
+///
+/// Tirée au hasard au lancement, sauf si on en donne une :
+/// `cargo run -- 123456` rejoue l'étage de la graine 123456.
+#[derive(Resource, Debug, Clone, Copy, PartialEq, Eq)]
+pub struct FloorSeed(pub u64);
+
+/// Les graines tirées au hasard ont au plus 6 chiffres : faciles à partager.
+const RANDOM_SEED_LIMIT: u64 = 1_000_000;
+
+impl Default for FloorSeed {
+    /// Une graine au hasard, tirée de l'heure actuelle.
+    fn default() -> Self {
+        let nanos = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .map_or(0, |elapsed| elapsed.as_nanos());
+        let seed = u64::try_from(nanos % u128::from(RANDOM_SEED_LIMIT)).unwrap_or(0);
+        Self(seed)
+    }
+}
+
+impl FloorSeed {
+    /// La graine donnée en premier argument de la ligne de commande, s'il y en a une.
+    ///
+    /// `args` sont les arguments sans le nom du programme. Un argument qui
+    /// n'est pas un nombre est ignoré : la graine est alors tirée au hasard
+    /// (et affichée à l'écran, comme toujours).
+    #[must_use]
+    pub fn from_args(mut args: impl Iterator<Item = String>) -> Option<Self> {
+        args.next()?.trim().parse().ok().map(Self)
+    }
+}
+
+/// Génère le plan de l'étage à partir de la graine.
+fn generate_floor(mut commands: Commands, seed: Res<FloorSeed>) {
+    let layout = FloorLayout::generate(seed.0);
+    info!(
+        "Étage de la graine {} : {} salles",
+        seed.0,
+        layout.rooms.len()
+    );
+    commands.insert_resource(CurrentFloor(layout));
+}
+
+#[cfg(test)]
+mod tests;

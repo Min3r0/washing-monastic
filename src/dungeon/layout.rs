@@ -1,0 +1,339 @@
+//! Plan d'un étage : quelles salles, de quelle taille, reliées comment.
+//!
+//! C'est de la logique pure (aucun système Bevy) : à partir d'une graine, on
+//! obtient toujours exactement le même plan. Les salles sont posées sur une
+//! grille (comme des cases), chaque nouvelle salle se colle à une salle déjà
+//! posée : on obtient un arbre, sans boucle, où tout est accessible.
+//!
+//! La salle de départ est au centre du monde (là où apparaît le moine), la
+//! salle du boss est la plus éloignée du départ.
+
+use bevy::prelude::*;
+
+use super::encounters::{EnemySpawn, plan_encounter};
+use super::rng::SeededRng;
+
+/// Nombre de salles d'un étage, départ et boss compris.
+const MIN_ROOMS: u32 = 5;
+const MAX_ROOMS: u32 = 8;
+
+/// Écart entre les centres de deux cases voisines de la grille, en pixels.
+/// Plus grand que la plus grande salle : deux salles ne se touchent jamais.
+const CELL_SPACING: Vec2 = Vec2::new(1450.0, 1050.0);
+/// Les tailles de salle sont des multiples de ce pas, en pixels.
+const SIZE_STEP: f32 = 40.0;
+/// Taille minimale et maximale du sol d'une salle normale, en pas de [`SIZE_STEP`].
+const MIN_ROOM_STEPS: UVec2 = UVec2::new(14, 10);
+const MAX_ROOM_STEPS: UVec2 = UVec2::new(26, 19);
+/// Taille du sol de la salle du boss : la plus grande de l'étage.
+const BOSS_ROOM_SIZE: Vec2 = Vec2::new(1240.0, 880.0);
+
+/// Épaisseur des murs, en pixels.
+pub(super) const WALL_THICKNESS: f32 = 24.0;
+/// Largeur du sol d'un couloir (et donc d'une porte), en pixels.
+const CORRIDOR_WIDTH: f32 = 120.0;
+
+/// Les quatre voisins d'une case de la grille.
+const NEIGHBOURS: [IVec2; 4] = [IVec2::X, IVec2::NEG_X, IVec2::Y, IVec2::NEG_Y];
+
+/// Rôle d'une salle dans l'étage.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum RoomKind {
+    /// Salle d'arrivée du moine : vide et déjà purifiée.
+    Start,
+    /// Salle normale : les portes se ferment et des ennemis apparaissent.
+    Combat,
+    /// Grande salle au bout de l'étage (le boss viendra à l'étape suivante).
+    Boss,
+}
+
+/// Une salle du plan.
+#[derive(Debug, Clone, PartialEq)]
+pub struct RoomLayout {
+    /// Rôle de la salle.
+    pub kind: RoomKind,
+    /// Le sol de la salle (sans les murs), en pixels.
+    pub floor: Rect,
+    /// Les ennemis qui apparaissent quand le moine entre.
+    pub encounter: Vec<EnemySpawn>,
+}
+
+/// Un couloir entre deux salles voisines, avec une porte à chaque bout.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Corridor {
+    /// Le sol du couloir, d'un mur de salle à l'autre.
+    pub floor: Rect,
+    /// Les deux portes : index de la salle et emplacement dans son mur.
+    pub doors: [(usize, Rect); 2],
+    /// Vrai si le couloir va de gauche à droite, faux s'il va de bas en haut.
+    pub horizontal: bool,
+}
+
+/// Le plan complet d'un étage.
+#[derive(Debug, Clone, PartialEq)]
+pub struct FloorLayout {
+    /// Les salles. La première est toujours la salle de départ.
+    pub rooms: Vec<RoomLayout>,
+    /// Les couloirs qui relient les salles.
+    pub corridors: Vec<Corridor>,
+}
+
+impl FloorLayout {
+    /// Génère le plan de l'étage correspondant à `seed`.
+    #[must_use]
+    pub fn generate(seed: u64) -> Self {
+        let mut rng = SeededRng::new(seed);
+        let room_count = rng.range(MIN_ROOMS, MAX_ROOMS);
+        let tree = RoomTree::grow(&mut rng, room_count);
+        let boss = tree.farthest_from_start();
+
+        let floors: Vec<Rect> = (0..tree.cells.len())
+            .map(|index| {
+                let size = if index == boss {
+                    BOSS_ROOM_SIZE
+                } else {
+                    random_room_size(&mut rng)
+                };
+                Rect::from_center_size(tree.cells[index].as_vec2() * CELL_SPACING, size)
+            })
+            .collect();
+
+        let corridors: Vec<Corridor> = tree
+            .links
+            .iter()
+            .map(|&(a, b)| connect(&floors, &tree.cells, a, b))
+            .collect();
+
+        let rooms = floors
+            .iter()
+            .enumerate()
+            .map(|(index, &floor)| {
+                let kind = match index {
+                    0 => RoomKind::Start,
+                    _ if index == boss => RoomKind::Boss,
+                    _ => RoomKind::Combat,
+                };
+                let doors: Vec<Vec2> = doors_of(&corridors, index)
+                    .map(|door| door.center())
+                    .collect();
+                RoomLayout {
+                    kind,
+                    floor,
+                    encounter: plan_encounter(&mut rng, kind, floor, &doors),
+                }
+            })
+            .collect();
+
+        Self { rooms, corridors }
+    }
+}
+
+/// Emplacements des portes de la salle `room`.
+pub(super) fn doors_of(corridors: &[Corridor], room: usize) -> impl Iterator<Item = Rect> + '_ {
+    corridors
+        .iter()
+        .flat_map(|corridor| corridor.doors)
+        .filter(move |&(index, _)| index == room)
+        .map(|(_, rect)| rect)
+}
+
+/// Les salles posées sur la grille et les liens entre elles.
+struct RoomTree {
+    /// Case de chaque salle. La salle 0 (départ) est en (0, 0).
+    cells: Vec<IVec2>,
+    /// Paires de salles voisines reliées par un couloir (parent, enfant).
+    links: Vec<(usize, usize)>,
+}
+
+impl RoomTree {
+    /// Ajoute des salles une à une, chacune collée à une salle déjà posée.
+    fn grow(rng: &mut SeededRng, room_count: u32) -> Self {
+        let mut tree = Self {
+            cells: vec![IVec2::ZERO],
+            links: Vec::new(),
+        };
+        let target = usize::try_from(room_count).unwrap_or(1);
+        while tree.cells.len() < target {
+            let parent = rng.index(tree.cells.len());
+            let cell = tree.cells[parent] + NEIGHBOURS[rng.index(NEIGHBOURS.len())];
+            if tree.cells.contains(&cell) {
+                continue;
+            }
+            tree.links.push((parent, tree.cells.len()));
+            tree.cells.push(cell);
+        }
+        tree
+    }
+
+    /// La salle qui demande de traverser le plus de salles depuis le départ.
+    fn farthest_from_start(&self) -> usize {
+        // Un parent est toujours posé avant ses enfants : un seul passage suffit.
+        let mut depth = vec![0_u32; self.cells.len()];
+        for &(parent, child) in &self.links {
+            depth[child] = depth[parent] + 1;
+        }
+        // En cas d'égalité, la dernière salle posée l'emporte.
+        depth
+            .iter()
+            .enumerate()
+            .max_by_key(|&(index, depth)| (*depth, index))
+            .map_or(0, |(index, _)| index)
+    }
+}
+
+/// Une taille de salle normale au hasard.
+fn random_room_size(rng: &mut SeededRng) -> Vec2 {
+    let steps = UVec2::new(
+        rng.range(MIN_ROOM_STEPS.x, MAX_ROOM_STEPS.x),
+        rng.range(MIN_ROOM_STEPS.y, MAX_ROOM_STEPS.y),
+    );
+    steps.as_vec2() * SIZE_STEP
+}
+
+/// Le couloir qui relie les salles voisines `a` et `b`.
+fn connect(floors: &[Rect], cells: &[IVec2], a: usize, b: usize) -> Corridor {
+    let horizontal = cells[a].y == cells[b].y;
+    // On range les deux salles : `low` à gauche (ou en bas), `high` à droite (ou en haut).
+    let a_first = if horizontal {
+        cells[a].x < cells[b].x
+    } else {
+        cells[a].y < cells[b].y
+    };
+    let (low, high) = if a_first { (a, b) } else { (b, a) };
+    let (low_floor, high_floor) = (floors[low], floors[high]);
+    let half = CORRIDOR_WIDTH / 2.0;
+
+    if horizontal {
+        let y = low_floor.center().y;
+        let (start, end) = (low_floor.max.x, high_floor.min.x);
+        Corridor {
+            floor: Rect::new(start, y - half, end, y + half),
+            doors: [
+                (
+                    low,
+                    Rect::new(start, y - half, start + WALL_THICKNESS, y + half),
+                ),
+                (
+                    high,
+                    Rect::new(end - WALL_THICKNESS, y - half, end, y + half),
+                ),
+            ],
+            horizontal,
+        }
+    } else {
+        let x = low_floor.center().x;
+        let (start, end) = (low_floor.max.y, high_floor.min.y);
+        Corridor {
+            floor: Rect::new(x - half, start, x + half, end),
+            doors: [
+                (
+                    low,
+                    Rect::new(x - half, start, x + half, start + WALL_THICKNESS),
+                ),
+                (
+                    high,
+                    Rect::new(x - half, end - WALL_THICKNESS, x + half, end),
+                ),
+            ],
+            horizontal,
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Assez de graines pour couvrir beaucoup de formes d'étage.
+    const SEEDS: std::ops::Range<u64> = 0..300;
+
+    #[test]
+    fn same_seed_gives_same_floor() {
+        assert_eq!(FloorLayout::generate(1234), FloorLayout::generate(1234));
+        assert_ne!(FloorLayout::generate(1234), FloorLayout::generate(4321));
+    }
+
+    #[test]
+    fn floor_has_five_to_eight_rooms() {
+        for seed in SEEDS {
+            let count = FloorLayout::generate(seed).rooms.len();
+            assert!((5..=8).contains(&count), "graine {seed} : {count} salles");
+        }
+    }
+
+    #[test]
+    fn floor_starts_at_the_origin_and_has_one_boss() {
+        for seed in SEEDS {
+            let floor = FloorLayout::generate(seed);
+            assert_eq!(floor.rooms[0].kind, RoomKind::Start);
+            assert!(floor.rooms[0].floor.contains(Vec2::ZERO));
+            let bosses = floor.rooms.iter().filter(|r| r.kind == RoomKind::Boss);
+            assert_eq!(bosses.count(), 1, "graine {seed}");
+        }
+    }
+
+    #[test]
+    fn boss_room_is_the_largest() {
+        for seed in SEEDS {
+            let floor = FloorLayout::generate(seed);
+            let largest = floor
+                .rooms
+                .iter()
+                .max_by(|a, b| a.floor.area().total_cmp(&b.floor.area()));
+            assert_eq!(largest.map(|r| r.kind), Some(RoomKind::Boss));
+        }
+    }
+
+    #[test]
+    fn every_room_can_be_reached() {
+        for seed in SEEDS {
+            let floor = FloorLayout::generate(seed);
+            // Un arbre de n salles a exactement n - 1 couloirs ; on vérifie en
+            // plus que chaque salle est atteinte en suivant les couloirs.
+            assert_eq!(floor.corridors.len(), floor.rooms.len() - 1);
+            let mut reached = vec![false; floor.rooms.len()];
+            reached[0] = true;
+            for _ in 0..floor.rooms.len() {
+                for corridor in &floor.corridors {
+                    let [(a, _), (b, _)] = corridor.doors;
+                    if reached[a] || reached[b] {
+                        reached[a] = true;
+                        reached[b] = true;
+                    }
+                }
+            }
+            assert!(reached.iter().all(|&r| r), "graine {seed}");
+        }
+    }
+
+    #[test]
+    fn rooms_never_overlap() {
+        for seed in SEEDS {
+            let floor = FloorLayout::generate(seed);
+            for (i, a) in floor.rooms.iter().enumerate() {
+                for b in &floor.rooms[i + 1..] {
+                    let walls_a = a.floor.inflate(WALL_THICKNESS);
+                    assert!(
+                        walls_a
+                            .intersect(b.floor.inflate(WALL_THICKNESS))
+                            .is_empty()
+                    );
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn doors_sit_in_the_wall_of_their_room() {
+        for seed in SEEDS {
+            let floor = FloorLayout::generate(seed);
+            for corridor in &floor.corridors {
+                for (room, door) in corridor.doors {
+                    let walls = floor.rooms[room].floor.inflate(WALL_THICKNESS + 1.0);
+                    assert!(walls.contains(door.center()), "graine {seed}");
+                    assert!(!floor.rooms[room].floor.contains(door.center()));
+                }
+            }
+        }
+    }
+}

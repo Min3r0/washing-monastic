@@ -29,8 +29,25 @@ La première compilation est longue (Bevy est gros), les suivantes sont rapides.
 | carré rouge      | fonceur | court droit sur le moine, 3 hosties pour l'abattre      |
 | triangle violet  | tireur  | garde ses distances et lance des maléfices, 2 hosties   |
 
-En attendant les salles, une vague de 3 fonceurs et 2 tireurs apparaît, puis une
-nouvelle 2 secondes après que la précédente est vaincue.
+## L'étage
+
+Chaque partie génère un étage de 5 à 8 salles de tailles variées, reliées par des couloirs.
+
+- Tu commences dans une salle calme (sol clair).
+- Quand tu entres dans une salle sombre, ses portes se ferment et des ennemis apparaissent.
+- Une fois tous les ennemis vaincus, la salle est **purifiée** : son sol s'éclaircit et les portes se rouvrent.
+- La salle au sol rougeâtre, la plus grande et la plus éloignée, est celle du boss
+  (pour l'instant, une grosse vague d'ennemis en attendant le boss).
+- Quand toutes les salles sont purifiées, « Étage purifié ! » s'affiche.
+
+### Graine
+
+La graine de l'étage est affichée en haut à gauche. Même graine = même étage, mêmes ennemis.
+Pour rejouer (ou partager) un étage :
+
+```sh
+cargo run -- 123456
+```
 
 ## Avant de proposer une modification
 

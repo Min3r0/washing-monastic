@@ -8,6 +8,7 @@ use bevy::prelude::*;
 pub mod camera;
 pub mod combat;
 pub mod controls;
+pub mod dungeon;
 pub mod enemies;
 pub mod player;
 
@@ -20,6 +21,7 @@ impl Plugin for GamePlugin {
             camera::CameraPlugin,
             combat::CombatPlugin,
             controls::ControlsPlugin,
+            dungeon::DungeonPlugin,
             enemies::EnemiesPlugin,
             player::PlayerPlugin,
         ));
