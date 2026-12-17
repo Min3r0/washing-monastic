@@ -6,7 +6,7 @@
 
 use bevy::prelude::*;
 
-use super::projectile::Projectile;
+use super::{Hitbox, Projectile, Team};
 use crate::controls::{AimIntent, ControlsSet, FireIntent};
 
 /// Prépare l'apparence des hosties et gère le tir.
@@ -32,6 +32,8 @@ const HOSTS_PER_SECOND: f32 = 5.0;
 const HOST_SPEED: f32 = 750.0;
 /// Durée de vol d'une hostie avant de disparaître, en secondes.
 const HOST_LIFETIME: f32 = 0.8;
+/// Points de vie retirés par une hostie : faible, mais elles partent en rafale.
+const HOST_DAMAGE: f32 = 1.0;
 /// Rayon du disque qui représente l'hostie.
 const HOST_RADIUS: f32 = 7.0;
 /// Distance au centre du lanceur où l'hostie apparaît (au bord du moine).
@@ -84,6 +86,11 @@ fn fire_hosts(
             Projectile {
                 velocity: direction * HOST_SPEED,
                 remaining_lifetime: HOST_LIFETIME,
+                damage: HOST_DAMAGE,
+            },
+            Team::Monk,
+            Hitbox {
+                radius: HOST_RADIUS,
             },
             Mesh2d(assets.mesh.clone()),
             MeshMaterial2d(assets.material.clone()),

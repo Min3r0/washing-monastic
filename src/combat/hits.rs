@@ -1,0 +1,219 @@
+//! Touches : un projectile qui chevauche une entité du camp adverse lui
+//! retire des points de vie, puis disparaît.
+//!
+//! Les formes de collision sont des cercles : simple, rapide, et suffisant
+//! pour des personnages vus du dessus.
+
+use bevy::prelude::*;
+
+use super::{CombatSet, Health, Projectile};
+
+/// Applique les dégâts des projectiles qui touchent leur cible.
+pub(super) struct HitsPlugin;
+
+impl Plugin for HitsPlugin {
+    fn build(&self, app: &mut App) {
+        app.add_systems(
+            Update,
+            resolve_projectile_hits.in_set(CombatSet::ResolveHits),
+        );
+    }
+}
+
+/// Camp d'une entité : un projectile ne touche que le camp adverse.
+#[derive(Component, Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Team {
+    /// Le moine et ses hosties.
+    Monk,
+    /// Les ennemis et leurs tirs.
+    Enemies,
+}
+
+/// Cercle de collision d'une entité, centré sur sa position.
+#[derive(Component, Debug, Clone, Copy, PartialEq)]
+pub struct Hitbox {
+    /// Rayon du cercle, en pixels.
+    pub radius: f32,
+}
+
+impl Hitbox {
+    /// Vrai si les deux cercles se chevauchent.
+    #[must_use]
+    pub fn overlaps(self, position: Vec2, other: Self, other_position: Vec2) -> bool {
+        let reach = self.radius + other.radius;
+        position.distance_squared(other_position) < reach * reach
+    }
+}
+
+/// Une cible possible : sa position, sa forme, son camp et sa vie (si elle en a).
+///
+/// Une cible sans [`Health`] arrête les projectiles sans être blessée
+/// (le moine, tant qu'il n'a pas encore de points de vie).
+type TargetQuery<'w, 's> = Query<
+    'w,
+    's,
+    (
+        &'static Transform,
+        &'static Hitbox,
+        &'static Team,
+        Option<&'static mut Health>,
+    ),
+    Without<Projectile>,
+>;
+
+fn resolve_projectile_hits(
+    mut projectiles: Query<(&Transform, &Hitbox, &Team, &mut Projectile)>,
+    mut targets: TargetQuery,
+) {
+    for (shot_transform, shot_hitbox, shot_team, mut projectile) in &mut projectiles {
+        if projectile.is_spent() {
+            continue;
+        }
+        let shot_position = shot_transform.translation.truncate();
+        for (target_transform, target_hitbox, target_team, health) in &mut targets {
+            let already_dead = health.as_ref().is_some_and(|h| h.is_dead());
+            let touches = shot_hitbox.overlaps(
+                shot_position,
+                *target_hitbox,
+                target_transform.translation.truncate(),
+            );
+            if target_team == shot_team || already_dead || !touches {
+                continue;
+            }
+            if let Some(mut health) = health {
+                health.take_damage(projectile.damage);
+            }
+            // Un projectile ne touche qu'une seule cible.
+            projectile.spend();
+            break;
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::combat::health::HealthPlugin;
+    use crate::combat::order_combat_sets;
+    use crate::combat::projectile::ProjectilePlugin;
+
+    const SHOT_HITBOX: Hitbox = Hitbox { radius: 5.0 };
+    const TARGET_HITBOX: Hitbox = Hitbox { radius: 20.0 };
+
+    /// App avec les touches, les dégâts et la disparition des projectiles,
+    /// mais sans le tir des hosties.
+    fn test_app() -> App {
+        let mut app = App::new();
+        app.add_plugins(MinimalPlugins)
+            .add_plugins((HitsPlugin, HealthPlugin, ProjectilePlugin));
+        order_combat_sets(&mut app);
+        app
+    }
+
+    fn spawn_shot(app: &mut App, team: Team, position: Vec2) -> Entity {
+        app.world_mut()
+            .spawn((
+                Projectile {
+                    velocity: Vec2::ZERO,
+                    remaining_lifetime: 1.0,
+                    damage: 1.0,
+                },
+                SHOT_HITBOX,
+                team,
+                Transform::from_translation(position.extend(0.0)),
+            ))
+            .id()
+    }
+
+    fn spawn_target(app: &mut App, team: Team, health: f32) -> Entity {
+        app.world_mut()
+            .spawn((
+                TARGET_HITBOX,
+                team,
+                Health::new(health),
+                Transform::default(),
+            ))
+            .id()
+    }
+
+    fn health_of(app: &App, entity: Entity) -> Option<f32> {
+        app.world().get::<Health>(entity).map(Health::current)
+    }
+
+    #[test]
+    fn overlapping_circles_touch() {
+        assert!(SHOT_HITBOX.overlaps(Vec2::ZERO, TARGET_HITBOX, Vec2::new(24.0, 0.0)));
+        assert!(!SHOT_HITBOX.overlaps(Vec2::ZERO, TARGET_HITBOX, Vec2::new(26.0, 0.0)));
+    }
+
+    #[test]
+    fn shot_damages_an_enemy_and_disappears() {
+        let mut app = test_app();
+        let target = spawn_target(&mut app, Team::Enemies, 3.0);
+        let shot = spawn_shot(&mut app, Team::Monk, Vec2::new(10.0, 0.0));
+
+        app.update();
+
+        assert_eq!(health_of(&app, target), Some(2.0));
+        assert!(app.world().get_entity(shot).is_err());
+    }
+
+    #[test]
+    fn shot_ignores_its_own_team() {
+        let mut app = test_app();
+        let target = spawn_target(&mut app, Team::Monk, 3.0);
+        let shot = spawn_shot(&mut app, Team::Monk, Vec2::ZERO);
+
+        app.update();
+
+        assert_eq!(health_of(&app, target), Some(3.0));
+        assert!(app.world().get_entity(shot).is_ok());
+    }
+
+    #[test]
+    fn shot_misses_a_distant_target() {
+        let mut app = test_app();
+        let target = spawn_target(&mut app, Team::Enemies, 3.0);
+        spawn_shot(&mut app, Team::Monk, Vec2::new(100.0, 0.0));
+
+        app.update();
+
+        assert_eq!(health_of(&app, target), Some(3.0));
+    }
+
+    #[test]
+    fn one_shot_hits_only_one_target() {
+        let mut app = test_app();
+        let first = spawn_target(&mut app, Team::Enemies, 3.0);
+        let second = spawn_target(&mut app, Team::Enemies, 3.0);
+        spawn_shot(&mut app, Team::Monk, Vec2::ZERO);
+
+        app.update();
+
+        let total = health_of(&app, first).unwrap_or(0.0) + health_of(&app, second).unwrap_or(0.0);
+        assert!((total - 5.0).abs() < 1e-6);
+    }
+
+    #[test]
+    fn killed_target_disappears() {
+        let mut app = test_app();
+        let target = spawn_target(&mut app, Team::Enemies, 1.0);
+        spawn_shot(&mut app, Team::Monk, Vec2::ZERO);
+
+        app.update();
+
+        assert!(app.world().get_entity(target).is_err());
+    }
+
+    #[test]
+    fn target_without_health_stops_the_shot() {
+        let mut app = test_app();
+        app.world_mut()
+            .spawn((TARGET_HITBOX, Team::Monk, Transform::default()));
+        let shot = spawn_shot(&mut app, Team::Enemies, Vec2::ZERO);
+
+        app.update();
+
+        assert!(app.world().get_entity(shot).is_err());
+    }
+}
