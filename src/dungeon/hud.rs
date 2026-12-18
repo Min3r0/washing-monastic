@@ -5,6 +5,7 @@ use bevy::prelude::*;
 
 use super::FloorSeed;
 use super::rooms::{RoomStatus, floor_purified};
+use crate::run::RunScoped;
 
 /// Marge entre les textes et le bord de la fenêtre, en pixels.
 const SCREEN_MARGIN: f32 = 12.0;
@@ -19,10 +20,12 @@ const ANNOUNCE_COLOR: Color = Color::srgb(0.95, 0.85, 0.45);
 
 /// Texte qui affiche la graine de l'étage.
 #[derive(Component, Debug)]
+#[require(RunScoped)]
 pub struct SeedLabel;
 
 /// Annonce affichée quand tout l'étage est purifié.
 #[derive(Component, Debug)]
+#[require(RunScoped)]
 pub struct FloorPurifiedBanner;
 
 /// Affiche la graine en haut à gauche de l'écran.

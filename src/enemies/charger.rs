@@ -1,11 +1,12 @@
 //! Fonceur (goule, possédé) : court droit sur le moine.
 //!
-//! Plus lent que le moine, pour qu'on puisse le distancer en tirant.
+//! Plus lent que le moine, pour qu'on puisse le distancer en tirant. Au
+//! contact, il le frappe.
 
 use bevy::prelude::*;
 
 use super::{Enemy, player_position};
-use crate::combat::{Health, Hitbox, Team};
+use crate::combat::{ContactDamage, Health, Hitbox, Team};
 use crate::player::Player;
 
 /// Prépare l'apparence des fonceurs et les fait courir.
@@ -26,6 +27,8 @@ pub struct Charger;
 const CHARGER_SPEED: f32 = 170.0;
 /// Points de vie : trois hosties pour l'abattre.
 const CHARGER_HEALTH: f32 = 3.0;
+/// Points de vie retirés au moine à chaque coup au contact.
+const CHARGER_CONTACT_DAMAGE: f32 = 1.0;
 /// Demi-côté du carré qui représente le fonceur (et rayon de sa hitbox).
 const CHARGER_HALF_SIZE: f32 = 18.0;
 /// Rouge sang du fonceur.
@@ -62,6 +65,9 @@ pub(super) fn spawn_charger(commands: &mut Commands, assets: &ChargerAssets, pos
             radius: CHARGER_HALF_SIZE,
         },
         Health::new(CHARGER_HEALTH),
+        ContactDamage {
+            damage: CHARGER_CONTACT_DAMAGE,
+        },
         Mesh2d(assets.mesh.clone()),
         MeshMaterial2d(assets.material.clone()),
         Transform::from_translation(position.extend(0.0)),

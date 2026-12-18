@@ -11,6 +11,7 @@ pub mod controls;
 pub mod dungeon;
 pub mod enemies;
 pub mod player;
+pub mod run;
 
 /// Plugin racine : regroupe tous les plugins du jeu.
 pub struct GamePlugin;
@@ -24,6 +25,7 @@ impl Plugin for GamePlugin {
             dungeon::DungeonPlugin,
             enemies::EnemiesPlugin,
             player::PlayerPlugin,
+            run::RunPlugin,
         ));
     }
 }

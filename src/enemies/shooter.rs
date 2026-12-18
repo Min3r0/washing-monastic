@@ -49,7 +49,7 @@ const FIRST_FIRE_DELAY: f32 = 1.0;
 const CURSE_SPEED: f32 = 320.0;
 /// Durée de vol d'un maléfice, en secondes.
 const CURSE_LIFETIME: f32 = 2.5;
-/// Points de vie retirés par un maléfice (quand le moine aura de la vie).
+/// Points de vie retirés au moine par un maléfice.
 const CURSE_DAMAGE: f32 = 1.0;
 /// Rayon du disque qui représente le maléfice.
 const CURSE_RADIUS: f32 = 6.0;

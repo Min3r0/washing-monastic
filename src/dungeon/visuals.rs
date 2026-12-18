@@ -7,6 +7,7 @@ use bevy::prelude::*;
 
 use super::layout::{RoomKind, WALL_THICKNESS};
 use super::rooms::{CurrentFloor, Room, RoomStatus};
+use crate::run::RunScoped;
 
 /// Profondeur d'affichage : les murs sous les sols, les portes par-dessus,
 /// et tout cela sous les personnages (à 0).
@@ -45,6 +46,7 @@ pub(super) struct DungeonPalette {
 }
 
 /// Un rectangle plein de la couleur `material`, à la profondeur `z`.
+/// Il appartient à la run en cours : il disparaît quand on recommence.
 fn painted_rect(
     meshes: &mut Assets<Mesh>,
     rect: Rect,
@@ -52,6 +54,7 @@ fn painted_rect(
     material: &Handle<ColorMaterial>,
 ) -> impl Bundle {
     (
+        RunScoped,
         Mesh2d(meshes.add(Rectangle::from_size(rect.size()))),
         MeshMaterial2d(material.clone()),
         Transform::from_translation(rect.center().extend(z)),

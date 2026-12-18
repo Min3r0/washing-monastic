@@ -1,12 +1,13 @@
 //! Touches : un projectile qui chevauche une entité du camp adverse lui
-//! retire des points de vie, puis disparaît.
+//! retire des points de vie (sauf pendant son répit), puis disparaît.
 //!
 //! Les formes de collision sont des cercles : simple, rapide, et suffisant
 //! pour des personnages vus du dessus.
 
 use bevy::prelude::*;
 
-use super::{CombatSet, Health, Projectile};
+use super::recovery::inflict;
+use super::{CombatSet, Health, HitRecovery, Projectile};
 
 /// Applique les dégâts des projectiles qui touchent leur cible.
 pub(super) struct HitsPlugin;
@@ -45,10 +46,10 @@ impl Hitbox {
     }
 }
 
-/// Une cible possible : sa position, sa forme, son camp et sa vie (si elle en a).
+/// Une cible possible : sa position, sa forme, son camp, sa vie et son
+/// répit (si elle en a).
 ///
-/// Une cible sans [`Health`] arrête les projectiles sans être blessée
-/// (le moine, tant qu'il n'a pas encore de points de vie).
+/// Une cible sans [`Health`] arrête les projectiles sans être blessée.
 type TargetQuery<'w, 's> = Query<
     'w,
     's,
@@ -57,6 +58,7 @@ type TargetQuery<'w, 's> = Query<
         &'static Hitbox,
         &'static Team,
         Option<&'static mut Health>,
+        Option<&'static mut HitRecovery>,
     ),
     Without<Projectile>,
 >;
@@ -70,7 +72,7 @@ fn resolve_projectile_hits(
             continue;
         }
         let shot_position = shot_transform.translation.truncate();
-        for (target_transform, target_hitbox, target_team, health) in &mut targets {
+        for (target_transform, target_hitbox, target_team, health, mut recovery) in &mut targets {
             let already_dead = health.as_ref().is_some_and(|h| h.is_dead());
             let touches = shot_hitbox.overlaps(
                 shot_position,
@@ -81,9 +83,10 @@ fn resolve_projectile_hits(
                 continue;
             }
             if let Some(mut health) = health {
-                health.take_damage(projectile.damage);
+                inflict(&mut health, recovery.as_deref_mut(), projectile.damage);
             }
-            // Un projectile ne touche qu'une seule cible.
+            // Un projectile ne touche qu'une seule cible. Pendant un répit,
+            // il s'écrase sur elle sans la blesser.
             projectile.spend();
             break;
         }
@@ -215,5 +218,28 @@ mod tests {
         app.update();
 
         assert!(app.world().get_entity(shot).is_err());
+    }
+
+    #[test]
+    fn shots_during_recovery_do_no_damage() {
+        let mut app = test_app();
+        let monk = app
+            .world_mut()
+            .spawn((
+                TARGET_HITBOX,
+                Team::Monk,
+                Health::new(3.0),
+                HitRecovery::new(1.0),
+                Transform::default(),
+            ))
+            .id();
+        spawn_shot(&mut app, Team::Enemies, Vec2::ZERO);
+        app.update();
+        let second = spawn_shot(&mut app, Team::Enemies, Vec2::ZERO);
+
+        app.update();
+
+        assert_eq!(health_of(&app, monk), Some(2.0));
+        assert!(app.world().get_entity(second).is_err());
     }
 }

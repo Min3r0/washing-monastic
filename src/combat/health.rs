@@ -1,4 +1,5 @@
-//! Points de vie : une entité dont la vie tombe à zéro disparaît.
+//! Points de vie : une entité dont la vie tombe à zéro disparaît, sauf si
+//! sa mort est gérée ailleurs ([`KeepWhenDead`], comme le moine).
 
 use bevy::prelude::*;
 
@@ -17,13 +18,35 @@ impl Plugin for HealthPlugin {
 #[derive(Component, Debug, Clone, Copy, PartialEq)]
 pub struct Health {
     current: f32,
+    max: f32,
 }
+
+/// Une entité qui reste en jeu quand sa vie tombe à zéro, parce qu'un autre
+/// module s'occupe de sa mort (le moine : l'écran de fin de run).
+#[derive(Component, Debug, Default, Clone, Copy, PartialEq, Eq)]
+pub struct KeepWhenDead;
 
 impl Health {
     /// Une entité en pleine forme avec `max` points de vie.
     #[must_use]
     pub fn new(max: f32) -> Self {
-        Self { current: max }
+        Self { current: max, max }
+    }
+
+    /// Points de vie quand l'entité est en pleine forme.
+    #[must_use]
+    pub fn max(&self) -> f32 {
+        self.max
+    }
+
+    /// Part de la vie restante, de 0 (mort) à 1 (pleine forme).
+    #[must_use]
+    pub fn fraction(&self) -> f32 {
+        if self.max > 0.0 {
+            self.current / self.max
+        } else {
+            0.0
+        }
     }
 
     /// Points de vie restants (jamais négatifs).
@@ -44,7 +67,7 @@ impl Health {
     }
 }
 
-fn despawn_dead(mut commands: Commands, entities: Query<(Entity, &Health)>) {
+fn despawn_dead(mut commands: Commands, entities: Query<(Entity, &Health), Without<KeepWhenDead>>) {
     for (entity, health) in &entities {
         if health.is_dead() {
             commands.entity(entity).despawn();
@@ -85,5 +108,26 @@ mod tests {
 
         assert!(app.world().get_entity(dead).is_err());
         assert!(app.world().get_entity(alive).is_ok());
+    }
+
+    #[test]
+    fn fraction_follows_damage() {
+        let mut health = Health::new(4.0);
+        health.take_damage(1.0);
+        assert!((health.fraction() - 0.75).abs() < 1e-6);
+        assert!((health.max() - 4.0).abs() < 1e-6);
+    }
+
+    #[test]
+    fn entities_kept_when_dead_stay() {
+        let mut app = App::new();
+        app.add_plugins(HealthPlugin);
+        let mut health = Health::new(1.0);
+        health.take_damage(1.0);
+        let kept = app.world_mut().spawn((health, KeepWhenDead)).id();
+
+        app.update();
+
+        assert!(app.world().get_entity(kept).is_ok());
     }
 }
