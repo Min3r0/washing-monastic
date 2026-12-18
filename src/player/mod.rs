@@ -1,25 +1,44 @@
-//! Le moine joué : apparition et déplacement. Il porte un lanceur d'hosties.
+//! Le moine joué : apparition, déplacement, vie et mort. Il porte un
+//! lanceur d'hosties.
 //!
-//! Il n'a pas encore de points de vie : les tirs ennemis s'arrêtent sur lui
-//! sans le blesser, en attendant l'étape « vie, mort et recommencer ».
+//! Il apparaît au début de chaque run. Les ennemis le blessent ; après
+//! chaque coup, il a un court répit (il clignote). Quand sa vie tombe à
+//! zéro, la run se termine.
 
 use bevy::prelude::*;
 
-use crate::combat::{Hitbox, HostLauncher, Team};
+use crate::combat::{CombatSet, Health, HitRecovery, Hitbox, HostLauncher, KeepWhenDead, Team};
 use crate::controls::{ControlsSet, MovementIntent};
+use crate::run::{RunScoped, RunState};
 
-/// Fait apparaître le moine et le déplace selon les contrôles.
+mod health_bar;
+
+pub use health_bar::{HealthBarFill, HealthLabel};
+
+/// Fait apparaître le moine, le déplace selon les contrôles et termine la
+/// run à sa mort.
 pub struct PlayerPlugin;
 
 impl Plugin for PlayerPlugin {
     fn build(&self, app: &mut App) {
-        app.add_systems(Startup, spawn_player)
-            .add_systems(Update, move_player.after(ControlsSet));
+        app.add_systems(Startup, health_bar::spawn_health_bar)
+            .add_systems(OnEnter(RunState::Playing), spawn_player)
+            .add_systems(
+                Update,
+                (
+                    move_player.after(ControlsSet),
+                    end_run_when_monk_falls
+                        .after(CombatSet::ResolveHits)
+                        .run_if(in_state(RunState::Playing)),
+                    health_bar::update_health_bar,
+                ),
+            );
     }
 }
 
 /// Marqueur du moine joué par le joueur.
 #[derive(Component)]
+#[require(RunScoped)]
 pub struct Player;
 
 /// Vitesse maximale du moine, en pixels par seconde.
@@ -28,6 +47,10 @@ const PLAYER_SPEED: f32 = 300.0;
 const PLAYER_RADIUS: f32 = 20.0;
 /// Couleur de bure brune du moine.
 const PLAYER_COLOR: Color = Color::srgb(0.55, 0.38, 0.22);
+/// Points de vie du moine (la future stat « Vie ») : six coups pour le tuer.
+const PLAYER_HEALTH: f32 = 6.0;
+/// Durée du répit après un coup, en secondes.
+const HIT_RECOVERY_SECONDS: f32 = 1.0;
 
 fn spawn_player(
     mut commands: Commands,
@@ -41,6 +64,10 @@ fn spawn_player(
         Hitbox {
             radius: PLAYER_RADIUS,
         },
+        Health::new(PLAYER_HEALTH),
+        // À zéro PV, le moine reste à l'écran sous l'écran de fin de run.
+        KeepWhenDead,
+        HitRecovery::new(HIT_RECOVERY_SECONDS),
         Mesh2d(meshes.add(Circle::new(PLAYER_RADIUS))),
         MeshMaterial2d(materials.add(PLAYER_COLOR)),
         Transform::default(),
@@ -59,13 +86,26 @@ fn move_player(
     }
 }
 
+/// Termine la run dès que le moine n'a plus de vie.
+fn end_run_when_monk_falls(
+    players: Query<&Health, With<Player>>,
+    mut next_state: ResMut<NextState<RunState>>,
+) {
+    if players.iter().any(Health::is_dead) {
+        next_state.set(RunState::GameOver);
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use std::time::Duration;
 
+    use bevy::state::app::StatesPlugin;
     use bevy::time::TimeUpdateStrategy;
 
     use super::*;
+    use crate::controls::ConfirmIntent;
+    use crate::run::RunPlugin;
 
     /// Durée simulée d'une image dans les tests (sous 250 ms, le maximum
     /// que Bevy accepte pour une image).
@@ -80,7 +120,8 @@ mod tests {
             .init_asset::<Mesh>()
             .init_asset::<ColorMaterial>()
             .init_resource::<MovementIntent>()
-            .add_plugins(PlayerPlugin);
+            .init_resource::<ConfirmIntent>()
+            .add_plugins((StatesPlugin, RunPlugin, PlayerPlugin));
         app
     }
 
@@ -121,5 +162,41 @@ mod tests {
         app.update();
         app.update();
         assert_eq!(player_position(&mut app), Vec3::ZERO);
+    }
+
+    fn hurt_player(app: &mut App, damage: f32) {
+        let world = app.world_mut();
+        for mut health in world
+            .query_filtered::<&mut Health, With<Player>>()
+            .iter_mut(world)
+        {
+            health.take_damage(damage);
+        }
+    }
+
+    fn run_state(app: &App) -> RunState {
+        *app.world().resource::<State<RunState>>().get()
+    }
+
+    #[test]
+    fn the_run_goes_on_while_the_monk_lives() {
+        let mut app = test_app();
+        app.update();
+        hurt_player(&mut app, PLAYER_HEALTH - 1.0);
+        app.update();
+        app.update();
+        assert_eq!(run_state(&app), RunState::Playing);
+    }
+
+    #[test]
+    fn the_run_ends_when_the_monk_falls() {
+        let mut app = test_app();
+        app.update();
+        hurt_player(&mut app, PLAYER_HEALTH);
+        app.update(); // La mort est repérée…
+        app.update(); // … et l'état change au début de l'image suivante.
+        assert_eq!(run_state(&app), RunState::GameOver);
+        // Le moine reste à l'écran, sous l'écran de fin.
+        player_position(&mut app);
     }
 }

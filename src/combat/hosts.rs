@@ -6,7 +6,7 @@
 
 use bevy::prelude::*;
 
-use super::{Hitbox, Projectile, Team};
+use super::{Health, Hitbox, Projectile, Team};
 use crate::controls::{AimIntent, ControlsSet, FireIntent};
 
 /// Prépare l'apparence des hosties et gère le tir.
@@ -68,12 +68,16 @@ fn fire_hosts(
     fire: Res<FireIntent>,
     aim: Res<AimIntent>,
     assets: Option<Res<HostAssets>>,
-    mut launchers: Query<(&mut HostLauncher, &Transform)>,
+    mut launchers: Query<(&mut HostLauncher, &Transform, Option<&Health>)>,
 ) {
     let Some(assets) = assets else {
         return;
     };
-    for (mut launcher, transform) in &mut launchers {
+    for (mut launcher, transform, health) in &mut launchers {
+        // Un moine tombé ne tire plus.
+        if health.is_some_and(Health::is_dead) {
+            continue;
+        }
         let origin = transform.translation.truncate();
         let Some(direction) = aim.direction_from(origin).filter(|_| fire.0) else {
             launcher.rest(time.delta_secs());
@@ -183,6 +187,25 @@ mod tests {
         let mut app = test_app(true);
         app.insert_resource(AimIntent::None);
         app.update();
+        assert_eq!(projectiles(&mut app).len(), 0);
+    }
+
+    #[test]
+    fn a_dead_launcher_does_not_fire() {
+        let mut app = test_app(true);
+        let mut health = Health::new(1.0);
+        health.take_damage(1.0);
+        let world = app.world_mut();
+        let launchers: Vec<Entity> = world
+            .query_filtered::<Entity, With<HostLauncher>>()
+            .iter(world)
+            .collect();
+        for launcher in launchers {
+            world.entity_mut(launcher).insert(health);
+        }
+
+        app.update();
+
         assert_eq!(projectiles(&mut app).len(), 0);
     }
 

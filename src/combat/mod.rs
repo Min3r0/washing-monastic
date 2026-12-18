@@ -1,19 +1,24 @@
-//! Combat : armes du moine, projectiles, points de vie et touches.
+//! Combat : armes du moine, projectiles, points de vie, touches à distance
+//! et au corps à corps, répit après un coup.
 //!
 //! Pour le MVP, une seule arme : les hosties, lancées vers la visée.
 //! Les projectiles sont génériques : les ennemis tireurs s'en servent aussi.
 
 use bevy::prelude::*;
 
+mod contact;
 mod health;
 mod hits;
 mod hosts;
 mod projectile;
+mod recovery;
 
-pub use health::Health;
+pub use contact::ContactDamage;
+pub use health::{Health, KeepWhenDead};
 pub use hits::{Hitbox, Team};
 pub use hosts::HostLauncher;
 pub use projectile::Projectile;
+pub use recovery::HitRecovery;
 
 /// Gère le tir des armes, la vie des projectiles et les dégâts.
 pub struct CombatPlugin;
@@ -24,6 +29,8 @@ impl Plugin for CombatPlugin {
             hosts::HostsPlugin,
             projectile::ProjectilePlugin,
             hits::HitsPlugin,
+            contact::ContactPlugin,
+            recovery::RecoveryPlugin,
             health::HealthPlugin,
         ));
         order_combat_sets(app);
@@ -35,6 +42,7 @@ fn order_combat_sets(app: &mut App) {
     app.configure_sets(
         Update,
         (
+            CombatSet::Tick,
             CombatSet::MoveProjectiles,
             CombatSet::ResolveHits,
             CombatSet::Cleanup,
@@ -44,13 +52,15 @@ fn order_combat_sets(app: &mut App) {
 }
 
 /// Étapes du combat à chaque image, toujours dans cet ordre :
-/// les projectiles avancent, on regarde ce qu'ils touchent, puis on retire
-/// les projectiles finis et les entités mortes.
+/// les chronomètres avancent, les projectiles avancent, on regarde ce qui
+/// touche quoi, puis on retire les projectiles finis et les entités mortes.
 #[derive(SystemSet, Debug, Clone, PartialEq, Eq, Hash)]
 pub enum CombatSet {
+    /// Les chronomètres du combat avancent (répit après un coup).
+    Tick,
     /// Les projectiles avancent.
     MoveProjectiles,
-    /// Les projectiles infligent leurs dégâts à ce qu'ils touchent.
+    /// Les projectiles et les corps à corps infligent leurs dégâts.
     ResolveHits,
     /// Les projectiles finis et les entités sans vie disparaissent.
     Cleanup,

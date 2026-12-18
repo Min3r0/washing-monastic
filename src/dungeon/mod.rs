@@ -8,6 +8,7 @@
 //! - `hud` affiche la graine et la fin de l'étage.
 //!
 //! La même graine donne toujours le même étage : on peut la partager.
+//! Chaque nouvelle run tire une nouvelle graine et génère un nouvel étage.
 
 use std::time::{SystemTime, UNIX_EPOCH};
 
@@ -16,6 +17,7 @@ use bevy::transform::TransformSystems;
 
 use crate::camera::CameraSet;
 use crate::combat::CombatSet;
+use crate::run::RunState;
 
 mod encounters;
 mod hud;
@@ -32,7 +34,7 @@ pub use rooms::{CurrentFloor, Room, RoomStatus};
 pub use visuals::Door;
 pub use walls::WalkableArea;
 
-/// Génère l'étage au démarrage et gère les salles, les portes et les murs.
+/// Génère l'étage au début de chaque run et gère les salles, les portes et les murs.
 pub struct DungeonPlugin;
 
 impl Plugin for DungeonPlugin {
@@ -41,13 +43,14 @@ impl Plugin for DungeonPlugin {
             .init_resource::<WalkableArea>()
             .insert_resource(ClearColor(visuals::VOID_COLOR))
             .add_systems(
-                Startup,
+                OnEnter(RunState::Playing),
                 (
                     generate_floor,
                     (visuals::spawn_floor_visuals, hud::spawn_seed_label),
                 )
                     .chain(),
             )
+            .add_systems(OnExit(RunState::GameOver), draw_new_seed)
             .add_systems(
                 Update,
                 (
@@ -108,6 +111,11 @@ impl FloorSeed {
     pub fn from_args(mut args: impl Iterator<Item = String>) -> Option<Self> {
         args.next()?.trim().parse().ok().map(Self)
     }
+}
+
+/// Tire une nouvelle graine pour la run qui recommence : nouvel étage.
+fn draw_new_seed(mut commands: Commands) {
+    commands.insert_resource(FloorSeed::default());
 }
 
 /// Génère le plan de l'étage à partir de la graine.

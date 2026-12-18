@@ -3,6 +3,7 @@
 use bevy::prelude::*;
 
 use super::CombatSet;
+use crate::run::RunScoped;
 
 /// Fait avancer les projectiles et supprime ceux qui ont fini leur course.
 pub(super) struct ProjectilePlugin;
@@ -24,6 +25,7 @@ impl Plugin for ProjectilePlugin {
 /// Pour savoir qui il peut toucher, on lui ajoute aussi une [`Team`](super::Team)
 /// et une [`Hitbox`](super::Hitbox).
 #[derive(Component, Debug, Clone, Copy, PartialEq)]
+#[require(RunScoped)]
 pub struct Projectile {
     /// Vitesse et direction, en pixels par seconde.
     pub velocity: Vec2,

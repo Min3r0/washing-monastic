@@ -11,6 +11,7 @@ use bevy::ecs::system::SystemParam;
 use bevy::prelude::*;
 
 use crate::player::Player;
+use crate::run::RunScoped;
 
 mod charger;
 mod shooter;
@@ -29,6 +30,7 @@ impl Plugin for EnemiesPlugin {
 
 /// Marqueur commun à tous les ennemis.
 #[derive(Component, Debug)]
+#[require(RunScoped)]
 pub struct Enemy;
 
 /// Les types d'ennemis du MVP.

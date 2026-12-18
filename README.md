@@ -21,12 +21,20 @@ La première compilation est longue (Bevy est gros), les suivantes sont rapides.
 | Se déplacer         | ZQSD (AZERTY) / WASD (QWERTY) ou les flèches | stick gauche                   |
 | Viser               | curseur de la souris                         | stick droit                    |
 | Lancer des hosties  | clic gauche (maintenu = rafale)              | incliner le stick droit        |
+| Recommencer (mort)  | Espace ou Entrée                             | (A) ou Start                   |
+
+## Vie du moine
+
+Le moine a 6 points de vie (barre en haut à gauche). Un maléfice du tireur ou un coup
+du fonceur au contact retire 1 point ; ensuite le moine clignote et ne peut pas être
+blessé pendant 1 seconde. À 0, la run est finie : l'écran de fin propose de recommencer
+sur un nouvel étage.
 
 ## Ennemis (formes provisoires)
 
 | Forme            | Ennemi  | Comportement                                            |
 |------------------|---------|---------------------------------------------------------|
-| carré rouge      | fonceur | court droit sur le moine, 3 hosties pour l'abattre      |
+| carré rouge      | fonceur | court droit sur le moine et le frappe, 3 hosties        |
 | triangle violet  | tireur  | garde ses distances et lance des maléfices, 2 hosties   |
 
 ## L'étage
