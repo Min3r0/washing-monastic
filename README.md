@@ -37,6 +37,19 @@ sur un nouvel étage.
 | carré rouge      | fonceur | court droit sur le moine et le frappe, 3 hosties        |
 | triangle violet  | tireur  | garde ses distances et lance des maléfices, 2 hosties   |
 
+## Le boss : le Prieur maudit
+
+Un gros octogone bronze qui attend dans la salle du boss, avec sa barre de vie en haut de
+l'écran (40 hosties). Il enchaîne toujours ses attaques dans le même ordre, pour qu'on
+puisse les apprendre :
+
+1. **Éventail** : une salve de maléfices dorés vers toi.
+2. **Cercle** : des maléfices dans toutes les directions, à esquiver entre les trous.
+3. **Charge** : il devient blanc et s'immobilise, puis fonce là où tu étais. Écarte-toi !
+
+Entre deux attaques, il se rapproche lentement. À mi-vie il s'énerve : il devient orange,
+attaque plus vite, tire plus de maléfices et appelle deux fonceurs.
+
 ## L'étage
 
 Chaque partie génère un étage de 5 à 8 salles de tailles variées, reliées par des couloirs.
@@ -44,8 +57,7 @@ Chaque partie génère un étage de 5 à 8 salles de tailles variées, reliées 
 - Tu commences dans une salle calme (sol clair).
 - Quand tu entres dans une salle sombre, ses portes se ferment et des ennemis apparaissent.
 - Une fois tous les ennemis vaincus, la salle est **purifiée** : son sol s'éclaircit et les portes se rouvrent.
-- La salle au sol rougeâtre, la plus grande et la plus éloignée, est celle du boss
-  (pour l'instant, une grosse vague d'ennemis en attendant le boss).
+- La salle au sol rougeâtre, la plus grande et la plus éloignée, est celle du boss.
 - Quand toutes les salles sont purifiées, « Étage purifié ! » s'affiche.
 
 ### Graine
