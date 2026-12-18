@@ -13,7 +13,7 @@ use crate::combat::{Hitbox, Projectile};
 /// Un couloir déborde de cette longueur dans chaque salle qu'il relie, pour
 /// que le passage de la salle au couloir soit continu même pour un gros
 /// personnage. Doit dépasser deux fois le plus grand rayon de [`Hitbox`].
-const CORRIDOR_OVERLAP: f32 = 80.0;
+const CORRIDOR_OVERLAP: f32 = 100.0;
 
 /// Le sol où l'on peut se tenir en ce moment.
 ///

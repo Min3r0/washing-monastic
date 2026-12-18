@@ -1,5 +1,7 @@
 //! Rencontres : quels ennemis apparaissent dans une salle, et où.
 //!
+//! La salle du boss n'accueille que lui, au centre.
+//!
 //! Décidées à la génération de l'étage, avec la même graine : un étage
 //! partagé a aussi les mêmes ennemis aux mêmes endroits.
 
@@ -15,8 +17,6 @@ const FLOOR_AREA_PER_ENEMY: f32 = 110_000.0;
 /// Nombre d'ennemis d'une salle de combat, quelle que soit sa taille.
 const MIN_ENEMIES: u32 = 2;
 const MAX_ENEMIES: u32 = 6;
-/// Ennemis de la salle du boss, en attendant le boss lui-même.
-const BOSS_ROOM_ENEMIES: u32 = 8;
 /// Un ennemi sur ce nombre est un tireur, les autres sont des fonceurs.
 const SHOOTER_ONE_IN: u32 = 3;
 /// Distance minimale entre un ennemi et les murs, en pixels.
@@ -43,21 +43,24 @@ pub(super) fn plan_encounter(
     floor: Rect,
     doors: &[Vec2],
 ) -> Vec<EnemySpawn> {
-    let count = match kind {
-        RoomKind::Start => 0,
-        RoomKind::Combat => enemy_count_for(floor),
-        RoomKind::Boss => BOSS_ROOM_ENEMIES,
-    };
-    (0..count)
-        .map(|_| EnemySpawn {
-            kind: if rng.range(1, SHOOTER_ONE_IN) == 1 {
-                EnemyKind::Shooter
-            } else {
-                EnemyKind::Charger
-            },
-            position: spawn_position(rng, floor, doors),
-        })
-        .collect()
+    match kind {
+        RoomKind::Start => Vec::new(),
+        RoomKind::Combat => (0..enemy_count_for(floor))
+            .map(|_| EnemySpawn {
+                kind: if rng.range(1, SHOOTER_ONE_IN) == 1 {
+                    EnemyKind::Shooter
+                } else {
+                    EnemyKind::Charger
+                },
+                position: spawn_position(rng, floor, doors),
+            })
+            .collect(),
+        // La salle du boss est grande : son centre est loin de toutes les portes.
+        RoomKind::Boss => vec![EnemySpawn {
+            kind: EnemyKind::Boss,
+            position: floor.center(),
+        }],
+    }
 }
 
 /// Nombre d'ennemis d'une salle de combat selon sa surface.
@@ -110,6 +113,19 @@ mod tests {
     }
 
     #[test]
+    fn boss_room_holds_only_the_boss_in_its_center() {
+        let mut rng = SeededRng::new(1);
+        let spawns = plan_encounter(&mut rng, RoomKind::Boss, ROOM, &[]);
+        assert_eq!(
+            spawns,
+            vec![EnemySpawn {
+                kind: EnemyKind::Boss,
+                position: ROOM.center(),
+            }]
+        );
+    }
+
+    #[test]
     fn bigger_rooms_have_more_enemies() {
         let small = Rect::from_center_size(Vec2::ZERO, Vec2::new(560.0, 400.0));
         let big = Rect::from_center_size(Vec2::ZERO, Vec2::new(1040.0, 760.0));
@@ -123,7 +139,7 @@ mod tests {
         let doors = [Vec2::new(-400.0, 0.0), Vec2::new(0.0, 300.0)];
         for seed in 0..50 {
             let mut rng = SeededRng::new(seed);
-            for spawn in plan_encounter(&mut rng, RoomKind::Boss, ROOM, &doors) {
+            for spawn in plan_encounter(&mut rng, RoomKind::Combat, ROOM, &doors) {
                 assert!(ROOM.inflate(-WALL_MARGIN).contains(spawn.position));
                 for door in doors {
                     assert!(door.distance(spawn.position) >= DOOR_CLEARANCE);
@@ -136,7 +152,7 @@ mod tests {
     fn rooms_mix_chargers_and_shooters() {
         let mut rng = SeededRng::new(3);
         let kinds: Vec<EnemyKind> = (0..20)
-            .flat_map(|_| plan_encounter(&mut rng, RoomKind::Boss, ROOM, &[]))
+            .flat_map(|_| plan_encounter(&mut rng, RoomKind::Combat, ROOM, &[]))
             .map(|spawn| spawn.kind)
             .collect();
         assert!(kinds.contains(&EnemyKind::Charger));
