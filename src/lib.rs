@@ -10,6 +10,7 @@ pub mod combat;
 pub mod controls;
 pub mod dungeon;
 pub mod enemies;
+pub mod minimap;
 pub mod player;
 pub mod run;
 
@@ -24,6 +25,7 @@ impl Plugin for GamePlugin {
             controls::ControlsPlugin,
             dungeon::DungeonPlugin,
             enemies::EnemiesPlugin,
+            minimap::MinimapPlugin,
             player::PlayerPlugin,
             run::RunPlugin,
         ));

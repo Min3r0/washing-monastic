@@ -60,6 +60,15 @@ Chaque partie génère un étage de 5 à 8 salles de tailles variées, reliées 
 - La salle au sol rougeâtre, la plus grande et la plus éloignée, est celle du boss.
 - Quand toutes les salles sont purifiées, « Étage purifié ! » s'affiche.
 
+### Minicarte
+
+En haut à droite, la minicarte se révèle **salle par salle** :
+
+- une salle où tu es entré est dessinée en entier : grise si elle est encore souillée, claire une fois purifiée, rouge pour le boss ;
+- ses voisines apparaissent en sombre (la salle du boss se devine à sa teinte rouge sombre) ;
+- le reste de l'étage reste caché ;
+- ta salle est encadrée en doré, et le point blanc, c'est toi.
+
 ### Graine
 
 La graine de l'étage est affichée en haut à gauche. Même graine = même étage, mêmes ennemis.
