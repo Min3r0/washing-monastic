@@ -20,6 +20,10 @@ impl Plugin for HealthPlugin {
 pub struct Health {
     current: f32,
     max: f32,
+    /// Par combien les dégâts reçus sont multipliés (1 : dégâts normaux).
+    fragility: f32,
+    /// Nombre de coups que le bouclier peut encore arrêter.
+    shield: u8,
 }
 
 /// Une entité qui reste en jeu quand sa vie tombe à zéro, parce qu'un autre
@@ -38,7 +42,12 @@ impl Health {
     /// Une entité en pleine forme avec `max` points de vie.
     #[must_use]
     pub fn new(max: f32) -> Self {
-        Self { current: max, max }
+        Self {
+            current: max,
+            max,
+            fragility: 1.0,
+            shield: 0,
+        }
     }
 
     /// Points de vie quand l'entité est en pleine forme.
@@ -69,9 +78,38 @@ impl Health {
         self.current <= 0.0
     }
 
-    /// Retire `amount` points de vie, sans descendre sous zéro.
+    /// Subit un coup de `amount` points, sans descendre sous zéro. S'il
+    /// reste du bouclier, il arrête le coup en entier.
     pub fn take_damage(&mut self, amount: f32) {
-        self.current = (self.current - amount).max(0.0);
+        if self.shield > 0 {
+            self.shield -= 1;
+            return;
+        }
+        self.current = (self.current - amount * self.fragility).max(0.0);
+    }
+
+    /// Rend `amount` points de vie, sans dépasser le maximum.
+    pub fn heal(&mut self, amount: f32) {
+        self.current = (self.current + amount).min(self.max);
+    }
+
+    /// Multiplie par `fragility` les dégâts des prochains coups reçus.
+    ///
+    /// Régler les dégâts du côté de la cible vaut pour toutes les armes à la
+    /// fois, sans que chacune ait à connaître les bonus du moine.
+    pub fn set_fragility(&mut self, fragility: f32) {
+        self.fragility = fragility;
+    }
+
+    /// Nombre de coups que le bouclier peut encore arrêter.
+    #[must_use]
+    pub fn shield(&self) -> u8 {
+        self.shield
+    }
+
+    /// Protège des `hits` prochains coups.
+    pub fn raise_shield(&mut self, hits: u8) {
+        self.shield = hits;
     }
 }
 
@@ -118,6 +156,35 @@ mod tests {
         health.take_damage(5.0);
         assert!(health.current().abs() < 1e-6);
         assert!(health.is_dead());
+    }
+
+    #[test]
+    fn healing_stops_at_full_health() {
+        let mut health = Health::new(6.0);
+        health.take_damage(3.0);
+        health.heal(2.0);
+        assert!((health.current() - 5.0).abs() < 1e-6);
+        health.heal(2.0);
+        assert!((health.current() - 6.0).abs() < 1e-6);
+    }
+
+    #[test]
+    fn a_shield_stops_whole_hits_then_runs_out() {
+        let mut health = Health::new(3.0);
+        health.raise_shield(1);
+        health.take_damage(2.0);
+        assert!((health.current() - 3.0).abs() < 1e-6);
+        assert_eq!(health.shield(), 0);
+        health.take_damage(2.0);
+        assert!((health.current() - 1.0).abs() < 1e-6);
+    }
+
+    #[test]
+    fn fragile_targets_take_more_damage() {
+        let mut health = Health::new(3.0);
+        health.set_fragility(1.5);
+        health.take_damage(1.0);
+        assert!((health.current() - 1.5).abs() < 1e-6);
     }
 
     #[test]
