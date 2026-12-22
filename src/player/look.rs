@@ -1,20 +1,23 @@
 //! Apparence du moine : quelle animation jouer, et de quel côté le tourner.
 //!
 //! On le voit de face quand il va vers le bas ou sur les côtés, de dos quand
-//! il va vers le haut. Quand il lance des hosties, il regarde où il vise.
+//! il va vers le haut. Quand il lance des hosties, il regarde où il vise ;
+//! quand il fait tourner l'encensoir, il regarde où il va.
 
 use bevy::prelude::*;
 
 use super::Player;
 use super::pose::{Facing, Orders, Pose, living_pose};
-use crate::combat::{Health, HitRecovery, HostLauncher};
+use crate::combat::{CenserSwing, EquippedWeapon, Health, HitRecovery, HostLauncher};
 use crate::controls::{AimIntent, MovementIntent};
 use crate::sprites::{
     Clip, ClipLoader, ClipSet, DepthSorted, EFFECT_Z, Pivot, PlaysWhilePaused, SHADOW_IMAGE,
     SheetSource, SpriteAnimation, sheet_source,
 };
 
-const SHEETS: SheetSource = sheet_source!("personnages/moine/hosties", "moine-hosties.json");
+const HOSTS_SHEETS: SheetSource = sheet_source!("personnages/moine/hosties", "moine-hosties.json");
+const CENSER_SHEETS: SheetSource =
+    sheet_source!("personnages/moine/encensoir", "moine-encensoir.json");
 
 /// Hauteur du centre du corps au-dessus des pieds, en pixels.
 pub(super) const BODY_HEIGHT: f32 = 45.0;
@@ -40,32 +43,35 @@ impl TwoSided {
     }
 }
 
-/// Toutes les animations du moine armé de ses hosties.
+/// Toutes les animations du moine, une série par arme.
 #[derive(Resource)]
 pub(super) struct MonkClips {
-    pub(super) arrival: Clip,
     pub(super) shadow: Handle<Image>,
+    hosts: ArmedClips,
+    censer: ArmedClips,
+}
+
+/// Les animations du moine avec une arme en main.
+pub(super) struct ArmedClips {
+    pub(super) arrival: Clip,
     fall: Clip,
     idle: TwoSided,
     walk: TwoSided,
-    throw: TwoSided,
-    walk_and_throw: TwoSided,
+    attack: TwoSided,
+    walk_and_attack: TwoSided,
     hurt: TwoSided,
 }
 
 impl FromWorld for MonkClips {
     fn from_world(world: &mut World) -> Self {
         let mut loader = ClipLoader::new(world);
-        let clips = loader.load(SHEETS, Pivot::AboveGround(BODY_HEIGHT));
+        let mut load = |sheets| loader.load(sheets, Pivot::AboveGround(BODY_HEIGHT));
+        let hosts = ArmedClips::new(&load(HOSTS_SHEETS), "rafale", "marche-rafale");
+        let censer = ArmedClips::new(&load(CENSER_SHEETS), "attaque", "marche-attaque");
         Self {
-            arrival: clips.clip("apparition"),
             shadow: loader.image(SHADOW_IMAGE),
-            fall: clips.clip("mort"),
-            idle: TwoSided::new(&clips, "idle"),
-            walk: TwoSided::new(&clips, "marche"),
-            throw: TwoSided::new(&clips, "rafale"),
-            walk_and_throw: TwoSided::new(&clips, "marche-rafale"),
-            hurt: TwoSided::new(&clips, "degats"),
+            hosts,
+            censer,
         }
     }
 }
@@ -73,13 +79,16 @@ impl FromWorld for MonkClips {
 /// Ce que le moine est en train de faire, et vers où il regarde.
 #[derive(Component, Debug, Default, Clone, Copy, PartialEq)]
 pub(super) struct MonkLook {
+    weapon: EquippedWeapon,
     pose: Pose,
     facing: Facing,
 }
+
 /// Choisit l'animation du moine selon ce qu'il fait.
 pub(super) fn animate_monk(
     mut commands: Commands,
     clips: Res<MonkClips>,
+    weapon: Res<EquippedWeapon>,
     movement: Res<MovementIntent>,
     aim: Res<AimIntent>,
     mut monks: Query<
@@ -89,14 +98,18 @@ pub(super) fn animate_monk(
             &Health,
             &HitRecovery,
             &HostLauncher,
+            &mut CenserSwing,
             &mut MonkLook,
             &mut SpriteAnimation,
         ),
         With<Player>,
     >,
 ) {
-    for (entity, mut transform, health, recovery, launcher, mut look, mut animation) in &mut monks {
-        let next_throw_in = launcher.next_throw_in();
+    let clips = clips.with(*weapon);
+    for (entity, mut transform, health, recovery, launcher, mut censer, mut look, mut animation) in
+        &mut monks
+    {
+        let gesture = Gesture::in_progress(*weapon, launcher, &censer);
         let wincing = recovery
             .since_hit()
             .is_some_and(|elapsed| elapsed < clips.hurt.front.duration());
@@ -108,7 +121,7 @@ pub(super) fn animate_monk(
             None
         };
         let orders = Orders {
-            throwing: next_throw_in.is_some(),
+            attacking: gesture.is_some(),
             walking: movement.0 != Vec2::ZERO,
         };
         let pose = if health.is_dead() {
@@ -116,14 +129,15 @@ pub(super) fn animate_monk(
         } else {
             living_pose(orders, reaction)
         };
-        let direction = match pose {
-            Pose::Falling | Pose::Arriving => Vec2::ZERO,
-            Pose::Throwing { .. } => aim
+        let direction = match (pose, *weapon) {
+            (Pose::Falling | Pose::Arriving, _) => Vec2::ZERO,
+            (Pose::Attacking { .. }, EquippedWeapon::Hosts) => aim
                 .direction_from(transform.translation.truncate())
                 .unwrap_or(Vec2::ZERO),
-            Pose::Idle | Pose::Walking | Pose::Hurt => movement.0,
+            _ => movement.0,
         };
         let wanted = MonkLook {
+            weapon: *weapon,
             pose,
             facing: look.facing.towards(direction),
         };
@@ -131,16 +145,12 @@ pub(super) fn animate_monk(
             continue;
         }
         let clip = clips.for_look(wanted);
-        match (look.pose, pose) {
-            // Il se retourne, ou il se met à marcher en lançant : le geste continue.
-            (Pose::Throwing { .. }, Pose::Throwing { .. }) => {
-                continue_gesture(&mut animation, clip);
-            }
-            (before, after) if before == after => continue_gesture(&mut animation, clip),
-            (_, Pose::Throwing { .. }) => {
-                animation.play_from(clip, throw_progress(clip, next_throw_in.unwrap_or(0.0)));
-            }
-            _ => animation.restart(clip),
+        if wanted.continues(*look) {
+            continue_gesture(&mut animation, clip);
+        } else if let (Pose::Attacking { .. }, Some(gesture)) = (pose, gesture) {
+            animation.play_from(clip, gesture.progress(clip));
+        } else {
+            animation.restart(clip);
         }
         if pose == Pose::Falling {
             // Le jeu se fige à la mort du moine, sauf sa chute, qu'on voit
@@ -156,19 +166,86 @@ pub(super) fn animate_monk(
             Pose::Falling | Pose::Arriving => !wanted.facing.right,
             _ => wanted.facing.is_mirrored(),
         });
+        censer.face(wanted.facing.right, wanted.facing.back);
         *look = wanted;
     }
 }
 
+impl MonkLook {
+    /// Vrai si le moine poursuit le même geste que dans `before` : il s'est
+    /// retourné, ou il s'est mis à marcher en attaquant.
+    fn continues(self, before: Self) -> bool {
+        let both_attack = matches!(
+            (before.pose, self.pose),
+            (Pose::Attacking { .. }, Pose::Attacking { .. })
+        );
+        self.weapon == before.weapon && (both_attack || self.pose == before.pose)
+    }
+}
+
+/// Où en est l'attaque du moine, pour accorder l'animation aux coups.
+#[derive(Debug, Clone, Copy, PartialEq)]
+enum Gesture {
+    /// La prochaine hostie part dans ce nombre de secondes.
+    NextThrowIn(f32),
+    /// L'encensoir tourne depuis ce nombre de secondes.
+    TurningFor(f32),
+}
+
+impl Gesture {
+    fn in_progress(
+        weapon: EquippedWeapon,
+        launcher: &HostLauncher,
+        censer: &CenserSwing,
+    ) -> Option<Self> {
+        match weapon {
+            EquippedWeapon::Hosts => launcher.next_throw_in().map(Self::NextThrowIn),
+            EquippedWeapon::Censer => censer.turn_elapsed().map(Self::TurningFor),
+        }
+    }
+
+    /// Où commencer l'animation d'attaque `clip`, en secondes.
+    fn progress(self, clip: &Clip) -> f32 {
+        match self {
+            Self::NextThrowIn(seconds) => throw_progress(clip, seconds),
+            Self::TurningFor(seconds) => seconds,
+        }
+    }
+}
+
 impl MonkClips {
+    /// Les animations du moine qui porte `weapon`.
+    pub(super) fn with(&self, weapon: EquippedWeapon) -> &ArmedClips {
+        match weapon {
+            EquippedWeapon::Hosts => &self.hosts,
+            EquippedWeapon::Censer => &self.censer,
+        }
+    }
+}
+
+impl ArmedClips {
+    /// Les animations de `clips`, dont celles d'attaque s'appellent `attack`
+    /// et `walk_and_attack`.
+    fn new(clips: &ClipSet, attack: &str, walk_and_attack: &str) -> Self {
+        Self {
+            arrival: clips.clip("apparition"),
+            fall: clips.clip("mort"),
+            idle: TwoSided::new(clips, "idle"),
+            walk: TwoSided::new(clips, "marche"),
+            attack: TwoSided::new(clips, attack),
+            walk_and_attack: TwoSided::new(clips, walk_and_attack),
+            hurt: TwoSided::new(clips, "degats"),
+        }
+    }
+
     fn for_look(&self, look: MonkLook) -> &Clip {
         match look.pose {
             Pose::Arriving => &self.arrival,
             Pose::Falling => &self.fall,
             Pose::Idle => self.idle.facing(look.facing),
             Pose::Walking => self.walk.facing(look.facing),
-            Pose::Throwing { walking: false } => self.throw.facing(look.facing),
-            Pose::Throwing { walking: true } => self.walk_and_throw.facing(look.facing),
+            Pose::Attacking { walking: false } => self.attack.facing(look.facing),
+            Pose::Attacking { walking: true } => self.walk_and_attack.facing(look.facing),
             Pose::Hurt => self.hurt.facing(look.facing),
         }
     }
@@ -188,4 +265,25 @@ fn throw_progress(clip: &Clip, next_throw_in: f32) -> f32 {
         return 0.0;
     }
     (clip.start_of(RELEASE_FRAME) - next_throw_in).rem_euclid(duration)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::combat::CENSER_TURN_SECONDS;
+    use crate::sprites::init_sprite_assets;
+
+    #[test]
+    fn the_drawn_censer_turns_as_fast_as_the_real_one() {
+        let mut app = App::new();
+        app.add_plugins((MinimalPlugins, AssetPlugin::default()));
+        init_sprite_assets(&mut app);
+        let clips = MonkClips::from_world(app.world_mut());
+        let censer = clips.with(EquippedWeapon::Censer);
+        for attack in [&censer.attack, &censer.walk_and_attack] {
+            for clip in [&attack.front, &attack.back] {
+                assert!((clip.duration() - CENSER_TURN_SECONDS).abs() < 1e-4);
+            }
+        }
+    }
 }

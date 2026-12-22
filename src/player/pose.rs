@@ -14,8 +14,8 @@ pub(super) enum Pose {
     Arriving,
     Idle,
     Walking,
-    /// Il lance des hosties en rafale.
-    Throwing {
+    /// Il se sert de son arme.
+    Attacking {
         walking: bool,
     },
     /// Il vient de prendre un coup.
@@ -67,24 +67,24 @@ impl Facing {
 /// Ce que le joueur demande au moine.
 #[derive(Debug, Clone, Copy)]
 pub(super) struct Orders {
-    pub(super) throwing: bool,
+    pub(super) attacking: bool,
     pub(super) walking: bool,
 }
 
 /// La pose du moine en vie, selon ce qu'on lui demande. `reaction` est ce
 /// qu'il fait de lui-même : arriver ou grimacer.
 ///
-/// Lancer passe avant grimacer, pour que la rafale reste lisible, et agir
+/// Attaquer passe avant grimacer, pour que le geste reste lisible, et agir
 /// coupe l'arrivée.
 pub(super) fn living_pose(orders: Orders, reaction: Option<Pose>) -> Pose {
     match (orders, reaction) {
         (
             Orders {
-                throwing: true,
+                attacking: true,
                 walking,
             },
             _,
-        ) => Pose::Throwing { walking },
+        ) => Pose::Attacking { walking },
         (_, Some(Pose::Hurt)) => Pose::Hurt,
         (Orders { walking: true, .. }, _) => Pose::Walking,
         (_, Some(pose)) => pose,
@@ -97,15 +97,15 @@ mod tests {
     use super::*;
 
     const NOTHING: Orders = Orders {
-        throwing: false,
+        attacking: false,
         walking: false,
     };
     const WALK: Orders = Orders {
-        throwing: false,
+        attacking: false,
         walking: true,
     };
-    const THROW: Orders = Orders {
-        throwing: true,
+    const ATTACK: Orders = Orders {
+        attacking: true,
         walking: false,
     };
 
@@ -147,15 +147,18 @@ mod tests {
         assert_eq!(living_pose(NOTHING, arriving), Pose::Arriving);
         assert_eq!(living_pose(WALK, arriving), Pose::Walking);
         assert_eq!(
-            living_pose(THROW, arriving),
-            Pose::Throwing { walking: false }
+            living_pose(ATTACK, arriving),
+            Pose::Attacking { walking: false }
         );
     }
 
     #[test]
-    fn a_wound_interrupts_walking_but_not_throwing() {
+    fn a_wound_interrupts_walking_but_not_attacking() {
         let hurt = Some(Pose::Hurt);
         assert_eq!(living_pose(WALK, hurt), Pose::Hurt);
-        assert_eq!(living_pose(THROW, hurt), Pose::Throwing { walking: false });
+        assert_eq!(
+            living_pose(ATTACK, hurt),
+            Pose::Attacking { walking: false }
+        );
     }
 }
