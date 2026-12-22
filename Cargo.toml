@@ -9,6 +9,10 @@ publish = false
 [dependencies]
 # Version de Bevy figée : on ne change de version que par une PR dédiée.
 bevy = "0.20"
+# Lecture des descriptions de planches de sprites (JSON). Bevy utilise déjà
+# ces deux crates : elles n'ajoutent rien à compiler.
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
 
 # Compilation plus rapide en développement :
 # notre code est peu optimisé (compile vite), les dépendances (Bevy) le sont (le jeu reste fluide).

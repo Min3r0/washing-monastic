@@ -7,7 +7,8 @@
 //! - le reste de l'étage reste invisible.
 //!
 //! - `plan` décide de ce qui est révélé et de l'échelle (logique pure) ;
-//! - `display` dessine la minicarte en haut à droite de l'écran.
+//! - `display` dessine la minicarte en haut à droite de l'écran ;
+//! - `icons` y pose les icônes.
 
 use bevy::prelude::*;
 
@@ -15,6 +16,7 @@ use crate::dungeon::CurrentFloor;
 use crate::player::Player;
 
 mod display;
+mod icons;
 mod plan;
 
 pub use display::Minimap;
@@ -24,20 +26,23 @@ pub struct MinimapPlugin;
 
 impl Plugin for MinimapPlugin {
     fn build(&self, app: &mut App) {
-        app.init_resource::<ExploredRooms>().add_systems(
-            Update,
-            (
-                display::spawn_minimap.run_if(resource_exists_and_changed::<CurrentFloor>),
-                explore_current_room,
+        app.init_resource::<ExploredRooms>()
+            .init_resource::<icons::MinimapImages>()
+            .add_systems(
+                Update,
                 (
-                    display::update_minimap_rooms,
-                    display::update_minimap_corridors,
-                    display::move_minimap_marker,
-                ),
-            )
-                .chain()
-                .run_if(resource_exists::<CurrentFloor>),
-        );
+                    display::spawn_minimap.run_if(resource_exists_and_changed::<CurrentFloor>),
+                    explore_current_room,
+                    (
+                        display::update_minimap_rooms,
+                        icons::update_minimap_icons,
+                        display::update_minimap_corridors,
+                        display::move_minimap_marker,
+                    ),
+                )
+                    .chain()
+                    .run_if(resource_exists::<CurrentFloor>),
+            );
     }
 }
 

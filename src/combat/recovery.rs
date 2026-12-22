@@ -50,6 +50,12 @@ impl HitRecovery {
         self.remaining > 0.0
     }
 
+    /// Temps écoulé depuis le dernier coup, en secondes, pendant le répit.
+    #[must_use]
+    pub fn since_hit(&self) -> Option<f32> {
+        self.is_active().then_some(self.duration - self.remaining)
+    }
+
     fn start(&mut self) {
         self.remaining = self.duration;
     }
@@ -92,9 +98,11 @@ fn tick_recoveries(time: Res<Time>, mut recoveries: Query<&mut HitRecovery>) {
     }
 }
 
-fn blink_while_recovering(mut entities: Query<(&HitRecovery, &mut Visibility)>) {
-    for (recovery, mut visibility) in &mut entities {
-        let wanted = if recovery.is_shown() {
+fn blink_while_recovering(mut entities: Query<(&HitRecovery, Option<&Health>, &mut Visibility)>) {
+    for (recovery, health, mut visibility) in &mut entities {
+        // Un mort ne clignote plus : on doit voir sa chute.
+        let is_dead = health.is_some_and(Health::is_dead);
+        let wanted = if is_dead || recovery.is_shown() {
             Visibility::Inherited
         } else {
             Visibility::Hidden
@@ -135,8 +143,10 @@ mod tests {
         recovery.start();
         recovery.tick(0.6);
         assert!(recovery.is_active());
+        assert!(recovery.since_hit().is_some_and(|t| (t - 0.6).abs() < 1e-6));
         recovery.tick(0.6);
         assert!(!recovery.is_active());
+        assert_eq!(recovery.since_hit(), None);
     }
 
     #[test]

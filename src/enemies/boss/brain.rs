@@ -41,7 +41,7 @@ impl Phase {
     }
 
     /// Temps de préparation avant une charge, en secondes : le joueur
-    /// voit le boss blanchir et a le temps de s'écarter.
+    /// voit le boss se ramasser et a le temps de s'écarter.
     fn wind_up_duration(self) -> f32 {
         match self {
             Self::Calm => 0.8,
@@ -52,8 +52,9 @@ impl Phase {
 
 /// Durée d'une charge, en secondes.
 const CHARGE_DURATION: f32 = 0.6;
-/// Pause avant la toute première attaque : le joueur découvre le boss.
-const FIRST_ATTACK_DELAY: f32 = 1.2;
+/// Pause avant la toute première attaque, une fois le boss sorti de terre :
+/// le joueur le découvre.
+const FIRST_ATTACK_DELAY: f32 = 0.7;
 
 /// Ce que fait le boss en ce moment.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -108,6 +109,22 @@ impl Brain {
     /// Ce que fait le boss en ce moment.
     pub(super) fn action(&self) -> Action {
         self.action
+    }
+
+    /// Temps restant dans l'action en cours, en secondes.
+    pub(super) fn remaining(&self) -> f32 {
+        self.remaining
+    }
+
+    /// La prochaine attaque et le temps qui reste avant elle, en secondes,
+    /// si le boss est entre deux attaques.
+    pub(super) fn upcoming_attack(&self) -> Option<(Attack, f32)> {
+        (self.action == Action::Resting).then(|| {
+            (
+                ATTACK_CYCLE[self.next_attack % ATTACK_CYCLE.len()],
+                self.remaining,
+            )
+        })
     }
 
     /// Passe en seconde phase. Renvoie vrai seulement la première fois.
@@ -210,6 +227,24 @@ mod tests {
         let order = orders_during(&mut brain, Phase::Calm.wind_up_duration() + 0.1);
         assert_eq!(order, vec![Order::Charge]);
         assert_eq!(brain.action(), Action::Charging);
+    }
+
+    #[test]
+    fn announces_the_next_attack_only_while_resting() {
+        let mut brain = Brain::default();
+        assert_eq!(
+            brain.upcoming_attack(),
+            Some((Attack::Fan, FIRST_ATTACK_DELAY))
+        );
+        brain.tick(FIRST_ATTACK_DELAY);
+        assert_eq!(
+            brain.upcoming_attack(),
+            Some((Attack::Ring, Phase::Calm.rest_duration()))
+        );
+        while brain.action() != Action::WindingUp {
+            brain.tick(0.1);
+        }
+        assert_eq!(brain.upcoming_attack(), None);
     }
 
     #[test]

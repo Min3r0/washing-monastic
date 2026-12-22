@@ -8,11 +8,13 @@ use bevy::prelude::*;
 pub mod camera;
 pub mod combat;
 pub mod controls;
+pub mod cursor;
 pub mod dungeon;
 pub mod enemies;
 pub mod minimap;
 pub mod player;
 pub mod run;
+pub mod sprites;
 
 /// Plugin racine : regroupe tous les plugins du jeu.
 pub struct GamePlugin;
@@ -23,11 +25,13 @@ impl Plugin for GamePlugin {
             camera::CameraPlugin,
             combat::CombatPlugin,
             controls::ControlsPlugin,
+            cursor::CursorPlugin,
             dungeon::DungeonPlugin,
             enemies::EnemiesPlugin,
             minimap::MinimapPlugin,
             player::PlayerPlugin,
             run::RunPlugin,
+            sprites::SpritesPlugin,
         ));
     }
 }

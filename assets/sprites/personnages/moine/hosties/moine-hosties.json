@@ -1,0 +1,249 @@
+{
+ "point_au_sol": [
+  128,
+  177
+ ],
+ "animations": {
+  "idle": {
+   "fichier": "moine-hosties-idle.png",
+   "images": 8,
+   "largeur": 256,
+   "hauteur": 220,
+   "durees_ms": [
+    130,
+    130,
+    130,
+    130,
+    130,
+    130,
+    130,
+    130
+   ],
+   "boucle": true
+  },
+  "marche": {
+   "fichier": "moine-hosties-marche.png",
+   "images": 8,
+   "largeur": 256,
+   "hauteur": 220,
+   "durees_ms": [
+    90,
+    90,
+    90,
+    90,
+    90,
+    90,
+    90,
+    90
+   ],
+   "boucle": true
+  },
+  "degats": {
+   "fichier": "moine-hosties-degats.png",
+   "images": 5,
+   "largeur": 256,
+   "hauteur": 220,
+   "durees_ms": [
+    60,
+    80,
+    80,
+    80,
+    80
+   ],
+   "boucle": false
+  },
+  "idle-dos": {
+   "fichier": "moine-hosties-idle-dos.png",
+   "images": 8,
+   "largeur": 256,
+   "hauteur": 220,
+   "durees_ms": [
+    130,
+    130,
+    130,
+    130,
+    130,
+    130,
+    130,
+    130
+   ],
+   "boucle": true
+  },
+  "marche-dos": {
+   "fichier": "moine-hosties-marche-dos.png",
+   "images": 8,
+   "largeur": 256,
+   "hauteur": 220,
+   "durees_ms": [
+    90,
+    90,
+    90,
+    90,
+    90,
+    90,
+    90,
+    90
+   ],
+   "boucle": true
+  },
+  "degats-dos": {
+   "fichier": "moine-hosties-degats-dos.png",
+   "images": 4,
+   "largeur": 256,
+   "hauteur": 220,
+   "durees_ms": [
+    60,
+    80,
+    80,
+    80
+   ],
+   "boucle": false
+  },
+  "rafale": {
+   "fichier": "moine-hosties-rafale.png",
+   "images": 4,
+   "largeur": 256,
+   "hauteur": 220,
+   "durees_ms": [
+    50,
+    50,
+    50,
+    50
+   ],
+   "boucle": true,
+   "depart_du_coup": {
+    "image": 2,
+    "point": [
+     176,
+     111
+    ]
+   }
+  },
+  "marche-rafale": {
+   "fichier": "moine-hosties-marche-rafale.png",
+   "images": 16,
+   "largeur": 256,
+   "hauteur": 220,
+   "durees_ms": [
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50
+   ],
+   "boucle": true,
+   "depart_du_coup": {
+    "image": 2,
+    "point": [
+     176,
+     111
+    ]
+   }
+  },
+  "rafale-dos": {
+   "fichier": "moine-hosties-rafale-dos.png",
+   "images": 4,
+   "largeur": 256,
+   "hauteur": 220,
+   "durees_ms": [
+    50,
+    50,
+    50,
+    50
+   ],
+   "boucle": true,
+   "depart_du_coup": {
+    "image": 2,
+    "point": [
+     118,
+     73
+    ]
+   }
+  },
+  "marche-rafale-dos": {
+   "fichier": "moine-hosties-marche-rafale-dos.png",
+   "images": 16,
+   "largeur": 256,
+   "hauteur": 220,
+   "durees_ms": [
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50
+   ],
+   "boucle": true,
+   "depart_du_coup": {
+    "image": 2,
+    "point": [
+     118,
+     73
+    ]
+   }
+  },
+  "apparition": {
+   "fichier": "moine-hosties-apparition.png",
+   "images": 9,
+   "largeur": 256,
+   "hauteur": 220,
+   "durees_ms": [
+    70,
+    70,
+    80,
+    90,
+    80,
+    80,
+    80,
+    80,
+    120
+   ],
+   "boucle": false
+  },
+  "mort": {
+   "fichier": "moine-hosties-mort.png",
+   "images": 15,
+   "largeur": 256,
+   "hauteur": 220,
+   "durees_ms": [
+    70,
+    90,
+    100,
+    130,
+    150,
+    70,
+    60,
+    110,
+    350,
+    110,
+    110,
+    110,
+    110,
+    120,
+    400
+   ],
+   "boucle": false
+  }
+ }
+}

@@ -13,24 +13,24 @@ use crate::dungeon::{DungeonPlugin, FloorLayout, FloorSeed};
 use crate::enemies::EnemiesPlugin;
 use crate::player::PlayerPlugin;
 use crate::run::{RunPlugin, RunState};
+use crate::sprites::init_sprite_assets;
 
 const SEED: u64 = 42;
 
 fn test_app() -> App {
     let mut app = App::new();
-    app.add_plugins((MinimalPlugins, AssetPlugin::default(), StatesPlugin))
-        .insert_resource(TimeUpdateStrategy::ManualDuration(Duration::from_millis(
-            100,
-        )))
-        .insert_resource(FloorSeed(SEED))
-        .init_asset::<Mesh>()
-        .init_asset::<ColorMaterial>()
-        .init_resource::<MovementIntent>()
-        .init_resource::<AimIntent>()
-        .init_resource::<FireIntent>()
-        .init_resource::<ConfirmIntent>()
-        .add_plugins((RunPlugin, CombatPlugin, EnemiesPlugin, PlayerPlugin))
-        .add_plugins((DungeonPlugin, MinimapPlugin));
+    app.add_plugins((MinimalPlugins, AssetPlugin::default(), StatesPlugin));
+    init_sprite_assets(&mut app);
+    app.insert_resource(TimeUpdateStrategy::ManualDuration(Duration::from_millis(
+        100,
+    )))
+    .insert_resource(FloorSeed(SEED))
+    .init_resource::<MovementIntent>()
+    .init_resource::<AimIntent>()
+    .init_resource::<FireIntent>()
+    .init_resource::<ConfirmIntent>()
+    .add_plugins((RunPlugin, CombatPlugin, EnemiesPlugin, PlayerPlugin))
+    .add_plugins((DungeonPlugin, MinimapPlugin));
     app.update();
     app.update();
     app

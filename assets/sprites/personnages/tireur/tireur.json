@@ -1,0 +1,118 @@
+{
+  "point_au_sol": [
+    90,
+    142
+  ],
+  "animations": {
+    "idle": {
+      "fichier": "tireur-idle.png",
+      "images": 8,
+      "largeur": 176,
+      "hauteur": 160,
+      "durees_ms": [
+        110,
+        110,
+        110,
+        110,
+        110,
+        110,
+        110,
+        110
+      ],
+      "boucle": true
+    },
+    "marche": {
+      "fichier": "tireur-marche.png",
+      "images": 8,
+      "largeur": 176,
+      "hauteur": 160,
+      "durees_ms": [
+        95,
+        95,
+        95,
+        95,
+        95,
+        95,
+        95,
+        95
+      ],
+      "boucle": true
+    },
+    "tir": {
+      "fichier": "tireur-tir.png",
+      "images": 9,
+      "largeur": 176,
+      "hauteur": 160,
+      "durees_ms": [
+        70,
+        80,
+        90,
+        130,
+        50,
+        60,
+        80,
+        90,
+        90
+      ],
+      "boucle": false
+    },
+    "degats": {
+      "fichier": "tireur-degats.png",
+      "images": 4,
+      "largeur": 176,
+      "hauteur": 160,
+      "durees_ms": [
+        50,
+        70,
+        70,
+        80
+      ],
+      "boucle": false
+    },
+    "apparition": {
+      "fichier": "tireur-apparition.png",
+      "images": 10,
+      "largeur": 176,
+      "hauteur": 160,
+      "durees_ms": [
+        70,
+        70,
+        70,
+        70,
+        70,
+        70,
+        70,
+        70,
+        90,
+        100
+      ],
+      "boucle": false
+    },
+    "mort": {
+      "fichier": "tireur-mort.png",
+      "images": 17,
+      "largeur": 176,
+      "hauteur": 160,
+      "durees_ms": [
+        60,
+        80,
+        110,
+        70,
+        70,
+        60,
+        90,
+        200,
+        90,
+        90,
+        90,
+        90,
+        90,
+        90,
+        90,
+        90,
+        300
+      ],
+      "boucle": false
+    }
+  }
+}

@@ -59,8 +59,11 @@ impl RoomStatus {
     }
 }
 
-/// Ferme une salle dormante dès que le moine y est bien entré.
+/// Ferme une salle dormante dès que le moine y est bien entré, et marque au
+/// sol les endroits où ses ennemis vont apparaître.
 pub(super) fn close_room_on_entry(
+    mut commands: Commands,
+    enemy_assets: EnemyAssets,
     floor: Res<CurrentFloor>,
     players: Query<&Transform, With<Player>>,
     mut rooms: Query<(&Room, &mut RoomStatus)>,
@@ -73,10 +76,20 @@ pub(super) fn close_room_on_entry(
         let Some(layout) = floor.0.rooms.get(room.index) else {
             continue;
         };
-        if *status == RoomStatus::Dormant && layout.floor.inflate(-ENTRY_DEPTH).contains(position) {
-            *status = RoomStatus::Closing {
-                remaining: ENEMY_ARRIVAL_DELAY,
-            };
+        if *status != RoomStatus::Dormant || !layout.floor.inflate(-ENTRY_DEPTH).contains(position)
+        {
+            continue;
+        }
+        *status = RoomStatus::Closing {
+            remaining: ENEMY_ARRIVAL_DELAY,
+        };
+        for spawn in &layout.encounter {
+            enemy_assets.announce(
+                &mut commands,
+                spawn.kind,
+                spawn.position,
+                ENEMY_ARRIVAL_DELAY,
+            );
         }
     }
 }
@@ -96,9 +109,6 @@ pub(super) fn spawn_room_enemies(
         let remaining = remaining - time.delta_secs();
         if remaining > 0.0 {
             *status = RoomStatus::Closing { remaining };
-            continue;
-        }
-        if !enemy_assets.is_ready() {
             continue;
         }
         if let Some(layout) = floor.0.rooms.get(room.index) {

@@ -6,15 +6,16 @@
 
 use bevy::prelude::*;
 
-use super::{Health, Hitbox, Projectile, Team};
+use super::{Health, Hitbox, ImpactClip, Projectile, Team};
 use crate::controls::{AimIntent, ControlsSet, FireIntent};
+use crate::sprites::{Clip, ClipLoader, EFFECTS, PROJECTILE_Z, Pivot, SpriteAnimation};
 
 /// Prépare l'apparence des hosties et gère le tir.
 pub(super) struct HostsPlugin;
 
 impl Plugin for HostsPlugin {
     fn build(&self, app: &mut App) {
-        app.add_systems(Startup, load_host_assets)
+        app.init_resource::<HostClips>()
             .add_systems(Update, fire_hosts.after(ControlsSet));
     }
 }
@@ -34,32 +35,26 @@ const HOST_SPEED: f32 = 750.0;
 const HOST_LIFETIME: f32 = 0.8;
 /// Points de vie retirés par une hostie : faible, mais elles partent en rafale.
 const HOST_DAMAGE: f32 = 1.0;
-/// Rayon du disque qui représente l'hostie.
+/// Rayon de l'hostie (et de sa hitbox).
 const HOST_RADIUS: f32 = 7.0;
 /// Distance au centre du lanceur où l'hostie apparaît (au bord du moine).
 const HOST_SPAWN_OFFSET: f32 = 24.0;
-/// Couleur blanc crème de l'hostie.
-const HOST_COLOR: Color = Color::srgb(0.97, 0.94, 0.82);
-/// Les hosties sont dessinées par-dessus le moine.
-const HOST_Z: f32 = 1.0;
 
-/// Forme et couleur partagées par toutes les hosties : créées une seule fois
-/// au démarrage plutôt qu'à chaque tir.
+/// L'hostie qui tournoie et son éclat à l'impact, chargés une seule fois.
 #[derive(Resource)]
-struct HostAssets {
-    mesh: Handle<Mesh>,
-    material: Handle<ColorMaterial>,
+struct HostClips {
+    flight: Clip,
+    impact: Clip,
 }
 
-fn load_host_assets(
-    mut commands: Commands,
-    mut meshes: ResMut<Assets<Mesh>>,
-    mut materials: ResMut<Assets<ColorMaterial>>,
-) {
-    commands.insert_resource(HostAssets {
-        mesh: meshes.add(Circle::new(HOST_RADIUS)),
-        material: materials.add(HOST_COLOR),
-    });
+impl FromWorld for HostClips {
+    fn from_world(world: &mut World) -> Self {
+        let effects = ClipLoader::new(world).load(EFFECTS, Pivot::Center);
+        Self {
+            flight: effects.clip("hostie"),
+            impact: effects.clip("impact-hostie"),
+        }
+    }
 }
 
 fn fire_hosts(
@@ -67,12 +62,9 @@ fn fire_hosts(
     time: Res<Time>,
     fire: Res<FireIntent>,
     aim: Res<AimIntent>,
-    assets: Option<Res<HostAssets>>,
+    clips: Res<HostClips>,
     mut launchers: Query<(&mut HostLauncher, &Transform, Option<&Health>)>,
 ) {
-    let Some(assets) = assets else {
-        return;
-    };
     for (mut launcher, transform, health) in &mut launchers {
         // Un moine tombé ne tire plus.
         if health.is_some_and(Health::is_dead) {
@@ -96,14 +88,23 @@ fn fire_hosts(
             Hitbox {
                 radius: HOST_RADIUS,
             },
-            Mesh2d(assets.mesh.clone()),
-            MeshMaterial2d(assets.material.clone()),
-            Transform::from_translation((origin + direction * HOST_SPAWN_OFFSET).extend(HOST_Z)),
+            SpriteAnimation::new(&clips.flight),
+            ImpactClip(clips.impact.clone()),
+            Transform::from_translation(
+                (origin + direction * HOST_SPAWN_OFFSET).extend(PROJECTILE_Z),
+            ),
         ));
     }
 }
 
 impl HostLauncher {
+    /// Temps restant avant la prochaine hostie, en secondes, ou `None` si le
+    /// moine ne lance plus rien.
+    #[must_use]
+    pub fn next_throw_in(&self) -> Option<f32> {
+        (self.cooldown > 0.0).then_some(self.cooldown)
+    }
+
     /// Recharge sans tirer. On ne cumule pas d'avance : la rafale suivante
     /// partira tout de suite, mais jamais plus vite que la cadence.
     fn rest(&mut self, delta_secs: f32) {
@@ -131,6 +132,7 @@ mod tests {
 
     use super::*;
     use crate::combat::CombatPlugin;
+    use crate::sprites::init_sprite_assets;
 
     /// Durée simulée d'une image : plus courte que l'intervalle entre deux tirs.
     const FRAME: Duration = Duration::from_millis(50);
@@ -138,10 +140,9 @@ mod tests {
     /// App minimale avec le combat, un lanceur en (0, 0) qui vise à droite.
     fn test_app(firing: bool) -> App {
         let mut app = App::new();
-        app.add_plugins((MinimalPlugins, AssetPlugin::default()))
-            .insert_resource(TimeUpdateStrategy::ManualDuration(FRAME))
-            .init_asset::<Mesh>()
-            .init_asset::<ColorMaterial>()
+        app.add_plugins((MinimalPlugins, AssetPlugin::default()));
+        init_sprite_assets(&mut app);
+        app.insert_resource(TimeUpdateStrategy::ManualDuration(FRAME))
             .insert_resource(FireIntent(firing))
             .insert_resource(AimIntent::Direction(Vec2::X))
             .add_plugins(CombatPlugin);

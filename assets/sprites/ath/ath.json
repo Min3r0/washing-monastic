@@ -1,0 +1,54 @@
+{
+ "point_au_sol": [
+  0,
+  0
+ ],
+ "animations": {
+  "barre-de-vie": {
+   "fichier": "ath-barre-de-vie.png",
+   "images": 7,
+   "largeur": 132,
+   "hauteur": 42,
+   "durees_ms": [
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100
+   ],
+   "boucle": false
+  },
+  "barre-de-vie-boss": {
+   "fichier": "ath-barre-de-vie-boss.png",
+   "images": 21,
+   "largeur": 204,
+   "hauteur": 46,
+   "durees_ms": [
+    80,
+    80,
+    80,
+    80,
+    80,
+    80,
+    80,
+    80,
+    80,
+    80,
+    80,
+    80,
+    80,
+    80,
+    80,
+    80,
+    80,
+    80,
+    80,
+    80,
+    80
+   ],
+   "boucle": false
+  }
+ }
+}

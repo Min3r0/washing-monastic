@@ -1,7 +1,8 @@
-//! Écran de fin de run : le jeu se fige, un message s'affiche, et le joueur
-//! valide pour recommencer.
+//! Écran de fin de run : le jeu se fige, le moine tombe, un message
+//! s'affiche, et le joueur valide pour recommencer.
 
 use bevy::prelude::*;
+use bevy::time::Real;
 
 use super::RunState;
 use crate::controls::{ConfirmIntent, ControlsSet};
@@ -18,16 +19,26 @@ impl Plugin for GameOverPlugin {
         .add_systems(OnExit(RunState::GameOver), unfreeze_time)
         .add_systems(
             Update,
-            restart_on_confirm
-                .after(ControlsSet)
+            (
+                reveal_game_over_screen,
+                restart_on_confirm.after(ControlsSet),
+            )
                 .run_if(in_state(RunState::GameOver)),
         );
     }
 }
 
 /// L'écran de fin de run (fond assombri et textes).
+///
+/// Il reste caché un instant, le temps de voir le moine tomber.
 #[derive(Component, Debug)]
-pub struct GameOverScreen;
+pub struct GameOverScreen {
+    /// Temps restant avant qu'il se montre, en secondes.
+    hidden_for: f32,
+}
+
+/// Temps laissé à la chute du moine avant l'écran de fin, en secondes.
+const REVEAL_DELAY: f32 = 1.6;
 
 /// Fond noir à moitié transparent : on devine encore la salle derrière.
 const BACKDROP_COLOR: Color = Color::srgba(0.0, 0.0, 0.0, 0.7);
@@ -56,7 +67,10 @@ fn unfreeze_time(mut time: ResMut<Time<Virtual>>) {
 fn spawn_game_over_screen(mut commands: Commands) {
     info!("Le moine est tombé");
     commands.spawn((
-        GameOverScreen,
+        GameOverScreen {
+            hidden_for: REVEAL_DELAY,
+        },
+        Visibility::Hidden,
         DespawnOnExit(RunState::GameOver),
         BackgroundColor(BACKDROP_COLOR),
         Node {
@@ -83,6 +97,21 @@ fn spawn_game_over_screen(mut commands: Commands) {
     ));
 }
 
+/// Montre l'écran une fois le moine à terre. Le temps du jeu est figé : on
+/// compte en temps réel.
+fn reveal_game_over_screen(
+    time: Res<Time<Real>>,
+    mut screens: Query<(&mut GameOverScreen, &mut Visibility)>,
+) {
+    for (mut screen, mut visibility) in &mut screens {
+        screen.hidden_for -= time.delta_secs();
+        if screen.hidden_for <= 0.0 {
+            visibility.set_if_neq(Visibility::Inherited);
+        }
+    }
+}
+
+/// Le joueur peut recommencer tout de suite, sans attendre l'écran.
 fn restart_on_confirm(confirm: Res<ConfirmIntent>, mut next_state: ResMut<NextState<RunState>>) {
     if confirm.0 {
         info!("Nouvelle run");

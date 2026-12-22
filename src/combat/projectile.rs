@@ -4,6 +4,7 @@ use bevy::prelude::*;
 
 use super::CombatSet;
 use crate::run::RunScoped;
+use crate::sprites::{Clip, EFFECT_Z, SpriteAnimation, one_shot_effect};
 
 /// Fait avancer les projectiles et supprime ceux qui ont fini leur course.
 pub(super) struct ProjectilePlugin;
@@ -35,6 +36,10 @@ pub struct Projectile {
     pub damage: f32,
 }
 
+/// L'éclat d'un projectile, joué là où il finit sa course.
+#[derive(Component, Debug, Clone)]
+pub struct ImpactClip(pub Clip);
+
 impl Projectile {
     /// Vrai quand le projectile a fini sa course (temps écoulé ou cible touchée).
     #[must_use]
@@ -56,10 +61,51 @@ fn move_projectiles(time: Res<Time>, mut projectiles: Query<(&mut Transform, &mu
     }
 }
 
-fn despawn_expired_projectiles(mut commands: Commands, projectiles: Query<(Entity, &Projectile)>) {
-    for (entity, projectile) in &projectiles {
-        if projectile.is_spent() {
-            commands.entity(entity).despawn();
+fn despawn_expired_projectiles(
+    mut commands: Commands,
+    projectiles: Query<(Entity, &Projectile, &Transform, Option<&ImpactClip>)>,
+) {
+    for (entity, projectile, transform, impact) in &projectiles {
+        if !projectile.is_spent() {
+            continue;
         }
+        commands.entity(entity).despawn();
+        if let Some(ImpactClip(clip)) = impact {
+            commands.spawn(one_shot_effect(
+                SpriteAnimation::new(clip),
+                transform.translation.with_z(EFFECT_Z),
+            ));
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::sprites::OneShotEffect;
+
+    #[test]
+    fn a_spent_projectile_leaves_its_impact_where_it_stopped() {
+        let mut app = App::new();
+        app.add_plugins((MinimalPlugins, ProjectilePlugin));
+        let spent = Projectile {
+            velocity: Vec2::ZERO,
+            remaining_lifetime: 0.0,
+            damage: 1.0,
+        };
+        let place = Transform::from_xyz(30.0, 40.0, 0.0);
+        app.world_mut()
+            .spawn((spent, ImpactClip(Clip::default()), place));
+
+        app.update();
+
+        let world = app.world_mut();
+        let impacts: Vec<Vec2> = world
+            .query_filtered::<&Transform, With<OneShotEffect>>()
+            .iter(world)
+            .map(|transform| transform.translation.truncate())
+            .collect();
+        assert_eq!(impacts, vec![Vec2::new(30.0, 40.0)]);
+        assert_eq!(world.query::<&Projectile>().iter(world).count(), 0);
     }
 }
