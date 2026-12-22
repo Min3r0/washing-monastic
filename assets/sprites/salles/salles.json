@@ -1,0 +1,121 @@
+{
+ "point_au_sol": [
+  0,
+  0
+ ],
+ "animations": {
+  "mur-torche": {
+   "fichier": "salles-mur-torche.png",
+   "images": 8,
+   "largeur": 76,
+   "hauteur": 90,
+   "durees_ms": [
+    85,
+    85,
+    85,
+    85,
+    85,
+    85,
+    85,
+    85
+   ],
+   "boucle": true
+  },
+  "barriere-verticale": {
+   "fichier": "salles-barriere-verticale.png",
+   "images": 8,
+   "largeur": 24,
+   "hauteur": 120,
+   "durees_ms": [
+    75,
+    75,
+    75,
+    75,
+    75,
+    75,
+    75,
+    75
+   ],
+   "boucle": true
+  },
+  "barriere-verticale-ouverture": {
+   "fichier": "salles-barriere-verticale-ouverture.png",
+   "images": 5,
+   "largeur": 24,
+   "hauteur": 120,
+   "durees_ms": [
+    70,
+    70,
+    70,
+    70,
+    70
+   ],
+   "boucle": false
+  },
+  "barriere-horizontale": {
+   "fichier": "salles-barriere-horizontale.png",
+   "images": 8,
+   "largeur": 120,
+   "hauteur": 24,
+   "durees_ms": [
+    75,
+    75,
+    75,
+    75,
+    75,
+    75,
+    75,
+    75
+   ],
+   "boucle": true
+  },
+  "barriere-horizontale-ouverture": {
+   "fichier": "salles-barriere-horizontale-ouverture.png",
+   "images": 5,
+   "largeur": 120,
+   "hauteur": 24,
+   "durees_ms": [
+    70,
+    70,
+    70,
+    70,
+    70
+   ],
+   "boucle": false
+  },
+  "decor-candelabre": {
+   "fichier": "salles-decor-candelabre.png",
+   "images": 8,
+   "largeur": 44,
+   "hauteur": 72,
+   "durees_ms": [
+    85,
+    85,
+    85,
+    85,
+    85,
+    85,
+    85,
+    85
+   ],
+   "boucle": true
+  },
+  "decor-benitier": {
+   "fichier": "salles-decor-benitier.png",
+   "images": 8,
+   "largeur": 44,
+   "hauteur": 58,
+   "durees_ms": [
+    110,
+    110,
+    110,
+    110,
+    110,
+    110,
+    110,
+    110
+   ],
+   "boucle": true
+  }
+ }
+}

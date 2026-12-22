@@ -25,38 +25,41 @@ La première compilation est longue (Bevy est gros), les suivantes sont rapides.
 
 ## Vie du moine
 
-Le moine a 6 points de vie (barre en haut à gauche). Un maléfice du tireur ou un coup
+Le moine a 6 points de vie, un par cran de la barre en haut à gauche. Un maléfice du tireur ou un coup
 du fonceur au contact retire 1 point ; ensuite le moine clignote et ne peut pas être
 blessé pendant 1 seconde. À 0, la run est finie : l'écran de fin propose de recommencer
 sur un nouvel étage.
 
-## Ennemis (formes provisoires)
+## Ennemis
 
-| Forme            | Ennemi  | Comportement                                            |
-|------------------|---------|---------------------------------------------------------|
-| carré rouge      | fonceur | court droit sur le moine et le frappe, 3 hosties        |
-| triangle violet  | tireur  | garde ses distances et lance des maléfices, 2 hosties   |
+| Ennemi  | Apparence                       | Comportement                                            |
+|---------|---------------------------------|---------------------------------------------------------|
+| fonceur | goule grise en haillons         | court droit sur le moine et le griffe, 3 hosties        |
+| tireur  | hérétique en robe rouge sombre  | garde ses distances et lance des maléfices violets, 2 hosties |
+
+Un sceau rouge brille au sol là où chaque ennemi va sortir de terre. Tant qu'il en sort, il
+ne bouge pas et n'attaque pas, mais tu peux déjà le toucher.
 
 ## Le boss : le Prieur maudit
 
-Un gros octogone bronze qui attend dans la salle du boss, avec sa barre de vie en haut de
-l'écran (40 hosties). Il enchaîne toujours ses attaques dans le même ordre, pour qu'on
+Un spectre deux fois plus grand que le moine, qui attend dans la salle du boss, avec sa
+barre de vie en haut de l'écran (40 hosties). Il enchaîne toujours ses attaques dans le même ordre, pour qu'on
 puisse les apprendre :
 
-1. **Éventail** : une salve de maléfices dorés vers toi.
+1. **Éventail** : une salve de maléfices verts vers toi.
 2. **Cercle** : des maléfices dans toutes les directions, à esquiver entre les trous.
-3. **Charge** : il devient blanc et s'immobilise, puis fonce là où tu étais. Écarte-toi !
+3. **Charge** : il blanchit et s'immobilise, puis fonce là où tu étais. Écarte-toi !
 
-Entre deux attaques, il se rapproche lentement. À mi-vie il s'énerve : il devient orange,
-attaque plus vite, tire plus de maléfices et appelle deux fonceurs.
+Entre deux attaques, il se rapproche lentement. À mi-vie il s'énerve : des flammes
+l'entourent, il attaque plus vite, tire plus de maléfices et appelle deux fonceurs.
 
 ## L'étage
 
 Chaque partie génère un étage de 5 à 8 salles de tailles variées, reliées par des couloirs.
 
 - Tu commences dans une salle calme (sol clair).
-- Quand tu entres dans une salle sombre, ses portes se ferment et des ennemis apparaissent.
-- Une fois tous les ennemis vaincus, la salle est **purifiée** : son sol s'éclaircit et les portes se rouvrent.
+- Quand tu entres dans une salle sombre, des barrières magiques ferment ses portes et des ennemis apparaissent.
+- Une fois tous les ennemis vaincus, la salle est **purifiée** : son sol s'éclaircit et les barrières se dissipent.
 - La salle au sol rougeâtre, la plus grande et la plus éloignée, est celle du boss.
 - Quand toutes les salles sont purifiées, « Étage purifié ! » s'affiche.
 
@@ -64,10 +67,10 @@ Chaque partie génère un étage de 5 à 8 salles de tailles variées, reliées 
 
 En haut à droite, la minicarte se révèle **salle par salle** :
 
-- une salle où tu es entré est dessinée en entier : grise si elle est encore souillée, claire une fois purifiée, rouge pour le boss ;
-- ses voisines apparaissent en sombre (la salle du boss se devine à sa teinte rouge sombre) ;
+- une salle où tu es entré est dessinée en entier : grise si elle est encore souillée, claire avec une croix une fois purifiée, rouge pour le boss ;
+- ses voisines apparaissent en sombre avec un « ? » (la salle du boss se devine à son crâne et à sa teinte rouge sombre) ;
 - le reste de l'étage reste caché ;
-- ta salle est encadrée en doré, et le point blanc, c'est toi.
+- ta salle est encadrée en doré, et la tête du moine, c'est toi.
 
 ### Graine
 
@@ -77,6 +80,16 @@ Pour rejouer (ou partager) un étage :
 ```sh
 cargo run -- 123456
 ```
+
+## Les sprites
+
+Les images sont dans `assets/sprites/`, un dossier par sujet. Chaque animation est une
+planche PNG (ses images côte à côte), et un fichier JSON par dossier donne la taille et la
+durée de chaque image. Pour retoucher un dessin, modifie le PNG sans changer sa taille :
+aucun code à toucher. Le module `src/sprites/` charge et joue ces planches.
+
+`cargo run` trouve ces images tout seul. Pour donner le jeu à quelqu'un, copie le dossier
+`assets/` à côté de l'exécutable.
 
 ## Avant de proposer une modification
 

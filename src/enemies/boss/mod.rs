@@ -1,26 +1,34 @@
 //! Boss de l'étage : le Prieur maudit.
 //!
-//! Un gros octogone qui enchaîne trois attaques dans un ordre fixe (voir
-//! [`brain`]) : une salve en éventail vers le moine, un cercle de maléfices,
-//! puis une charge annoncée (il blanchit avant de foncer). Entre deux
-//! attaques, il se rapproche lentement.
+//! Il enchaîne trois attaques dans un ordre fixe (voir [`brain`]) : une
+//! salve en éventail vers le moine, un cercle de maléfices, puis une charge
+//! annoncée (il se ramasse avant de foncer). Entre deux attaques, il se
+//! rapproche lentement.
 //!
-//! À mi-vie, il s'énerve : il devient orange, attaque plus vite, tire plus
-//! de maléfices et appelle deux fonceurs à l'aide.
+//! À mi-vie, il s'énerve : une aura de flammes l'entoure, il attaque plus
+//! vite, tire plus de maléfices et appelle deux fonceurs à l'aide.
+//!
+//! - `brain` décide des attaques ;
+//! - `volleys` tire les salves ;
+//! - `look` choisit les animations ;
+//! - `health_bar` affiche sa vie.
 
 use bevy::prelude::*;
 
-use super::charger::{ChargerAssets, spawn_charger};
-use super::{Enemy, player_position};
-use crate::combat::{ContactDamage, Health, Hitbox, Team};
+use super::charger::{self, ChargerAssets, spawn_charger};
+use super::{Emerging, Enemy, emerging_body, player_position};
+use crate::combat::{ContactDamage, DeathClip, Health, Hitbox, HurtFlash, Team};
 use crate::player::Player;
+use crate::sprites::{GROUND_EFFECT_Z, SpriteAnimation, one_shot_effect};
 
 mod brain;
 mod health_bar;
+mod look;
 mod volleys;
 
-use brain::{Action, Brain, Order, Phase};
-use volleys::{CURSE_RADIUS, CurseLook, fire_volley};
+use brain::{Action, Brain, Order};
+pub(super) use look::BossAssets;
+use volleys::fire_volley;
 
 pub use health_bar::{BossHealthBar, BossHealthBarFill};
 
@@ -29,17 +37,19 @@ pub(super) struct BossPlugin;
 
 impl Plugin for BossPlugin {
     fn build(&self, app: &mut App) {
-        app.add_systems(Startup, load_boss_assets).add_systems(
-            Update,
-            (
-                (run_boss_brain, move_boss, enrage_boss, tint_boss).chain(),
+        app.init_resource::<BossAssets>()
+            .init_resource::<health_bar::BossGauge>()
+            .add_systems(
+                Update,
                 (
-                    health_bar::spawn_boss_health_bar,
-                    health_bar::update_boss_health_bar,
-                    health_bar::remove_boss_health_bar,
+                    (run_boss_brain, move_boss, enrage_boss, look::animate_bosses).chain(),
+                    (
+                        health_bar::spawn_boss_health_bar,
+                        health_bar::update_boss_health_bar,
+                        health_bar::remove_boss_health_bar,
+                    ),
                 ),
-            ),
-        );
+            );
     }
 }
 
@@ -59,7 +69,7 @@ const BOSS_NAME: &str = "Le Prieur maudit";
 const BOSS_HEALTH: f32 = 40.0;
 /// Sous cette part de sa vie, le boss passe en seconde phase.
 const ENRAGE_THRESHOLD: f32 = 0.5;
-/// Rayon de l'octogone qui représente le boss (et de sa hitbox).
+/// Rayon de la hitbox du boss.
 const BOSS_RADIUS: f32 = 44.0;
 /// Points de vie retirés au moine au contact.
 const BOSS_CONTACT_DAMAGE: f32 = 1.0;
@@ -72,52 +82,10 @@ const CHARGE_SPEED: f32 = 700.0;
 /// Distance d'apparition des deux fonceurs appelés à mi-vie, de chaque côté.
 const SUMMON_OFFSET: f32 = 110.0;
 
-/// Bronze terni du boss au calme.
-const CALM_COLOR: Color = Color::srgb(0.62, 0.46, 0.16);
-/// Orange ardent du boss énervé.
-const ENRAGED_COLOR: Color = Color::srgb(0.9, 0.32, 0.1);
-/// Blanc d'avertissement pendant qu'il se prépare à charger.
-const WIND_UP_COLOR: Color = Color::srgb(0.96, 0.95, 0.88);
-/// Or vif des maléfices du boss (différents de ceux du tireur).
-const CURSE_COLOR: Color = Color::srgb(0.98, 0.7, 0.2);
-
-/// Formes et couleurs du boss et de ses maléfices.
-#[derive(Resource)]
-pub(super) struct BossAssets {
-    mesh: Handle<Mesh>,
-    calm: Handle<ColorMaterial>,
-    enraged: Handle<ColorMaterial>,
-    wind_up: Handle<ColorMaterial>,
-    curse: CurseLook,
-}
-
-impl BossAssets {
-    /// La couleur qui correspond à ce que fait le boss.
-    fn material_for(&self, phase: Phase, action: Action) -> &Handle<ColorMaterial> {
-        match (action, phase) {
-            (Action::WindingUp, _) => &self.wind_up,
-            (_, Phase::Calm) => &self.calm,
-            (_, Phase::Enraged) => &self.enraged,
-        }
-    }
-}
-
-fn load_boss_assets(
-    mut commands: Commands,
-    mut meshes: ResMut<Assets<Mesh>>,
-    mut materials: ResMut<Assets<ColorMaterial>>,
-) {
-    commands.insert_resource(BossAssets {
-        mesh: meshes.add(RegularPolygon::new(BOSS_RADIUS, 8)),
-        calm: materials.add(CALM_COLOR),
-        enraged: materials.add(ENRAGED_COLOR),
-        wind_up: materials.add(WIND_UP_COLOR),
-        curse: CurseLook {
-            mesh: meshes.add(Circle::new(CURSE_RADIUS)),
-            material: materials.add(CURSE_COLOR),
-        },
-    });
-}
+/// Hauteur du centre du corps au-dessus des pieds, en pixels.
+pub(super) const BODY_HEIGHT: f32 = 70.0;
+/// Taille de l'ombre par rapport à celle du moine.
+const SHADOW_SCALE: f32 = 2.0;
 
 /// Fait apparaître le boss à `position`.
 pub(super) fn spawn_boss(commands: &mut Commands, assets: &BossAssets, position: Vec2) {
@@ -132,9 +100,15 @@ pub(super) fn spawn_boss(commands: &mut Commands, assets: &BossAssets, position:
         ContactDamage {
             damage: BOSS_CONTACT_DAMAGE,
         },
-        Mesh2d(assets.mesh.clone()),
-        MeshMaterial2d(assets.calm.clone()),
-        Transform::from_translation(position.extend(0.0)),
+        HurtFlash::default(),
+        DeathClip(assets.death.clone()),
+        emerging_body(
+            &assets.arrival,
+            &assets.shadow,
+            position,
+            BODY_HEIGHT,
+            SHADOW_SCALE,
+        ),
     ));
 }
 
@@ -142,11 +116,11 @@ pub(super) fn spawn_boss(commands: &mut Commands, assets: &BossAssets, position:
 fn run_boss_brain(
     mut commands: Commands,
     time: Res<Time>,
-    assets: Option<Res<BossAssets>>,
+    assets: Res<BossAssets>,
     players: Query<&Transform, (With<Player>, Without<Enemy>)>,
-    mut bosses: Query<(&mut Boss, &Transform)>,
+    mut bosses: Query<(&mut Boss, &Transform), Without<Emerging>>,
 ) {
-    let (Some(assets), Some(target)) = (assets, player_position(&players)) else {
+    let Some(target) = player_position(&players) else {
         return;
     };
     for (mut boss, transform) in &mut bosses {
@@ -154,7 +128,7 @@ fn run_boss_brain(
         match boss.brain.tick(time.delta_secs()) {
             Some(Order::Volley(attack)) => {
                 let phase = boss.brain.phase();
-                fire_volley(&mut commands, &assets.curse, attack, phase, origin, target);
+                fire_volley(&mut commands, &assets, attack, phase, origin, target);
             }
             Some(Order::WindUp) => {
                 boss.charge_direction = (target - origin).try_normalize().unwrap_or(Vec2::NEG_Y);
@@ -169,7 +143,7 @@ fn run_boss_brain(
 fn move_boss(
     time: Res<Time>,
     players: Query<&Transform, (With<Player>, Without<Enemy>)>,
-    mut bosses: Query<(&Boss, &mut Transform), Without<Player>>,
+    mut bosses: Query<(&Boss, &mut Transform), (Without<Player>, Without<Emerging>)>,
 ) {
     let target = player_position(&players);
     let delta = time.delta_secs();
@@ -197,37 +171,30 @@ fn drift_step(position: Vec2, target: Vec2, max_step: f32) -> Vec2 {
 /// Passe le boss en seconde phase à mi-vie, et appelle deux fonceurs.
 fn enrage_boss(
     mut commands: Commands,
-    charger_assets: Option<Res<ChargerAssets>>,
-    mut bosses: Query<(&mut Boss, &Health, &Transform), Changed<Health>>,
+    assets: Res<BossAssets>,
+    charger_assets: Res<ChargerAssets>,
+    mut bosses: Query<
+        (Entity, &mut Boss, &Health, &Transform, &mut SpriteAnimation),
+        Changed<Health>,
+    >,
 ) {
-    for (mut boss, health, transform) in &mut bosses {
+    for (entity, mut boss, health, transform, mut animation) in &mut bosses {
         if health.is_dead() || health.fraction() > ENRAGE_THRESHOLD || !boss.brain.enrage() {
             continue;
         }
         info!("Le boss s'énerve !");
-        let Some(charger_assets) = &charger_assets else {
-            continue;
-        };
+        animation.restart(&assets.enrage);
+        commands
+            .entity(entity)
+            .with_child(look::enraged_aura(&assets));
         let origin = transform.translation.truncate();
         for side in [Vec2::X, Vec2::NEG_X] {
-            spawn_charger(&mut commands, charger_assets, origin + side * SUMMON_OFFSET);
-        }
-    }
-}
-
-/// Change la couleur du boss selon sa phase et ce qu'il fait.
-fn tint_boss(
-    assets: Option<Res<BossAssets>>,
-    mut bosses: Query<(&Boss, &mut MeshMaterial2d<ColorMaterial>)>,
-) {
-    let Some(assets) = assets else {
-        return;
-    };
-    for (boss, mut material) in &mut bosses {
-        let wanted = assets.material_for(boss.brain.phase(), boss.brain.action());
-        // On ne touche au matériau que s'il change : Bevy repère les changements.
-        if material.0 != *wanted {
-            material.0 = wanted.clone();
+            let position = origin + side * SUMMON_OFFSET;
+            spawn_charger(&mut commands, &charger_assets, position);
+            commands.spawn(one_shot_effect(
+                SpriteAnimation::new(&assets.summoning_seal),
+                (position - Vec2::new(0.0, charger::BODY_HEIGHT)).extend(GROUND_EFFECT_Z),
+            ));
         }
     }
 }

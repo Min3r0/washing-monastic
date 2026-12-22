@@ -4,6 +4,7 @@
 use bevy::prelude::*;
 
 use super::CombatSet;
+use crate::sprites::{Clip, SpriteAnimation, one_shot_effect};
 
 /// Retire du jeu les entités qui n'ont plus de vie.
 pub(super) struct HealthPlugin;
@@ -25,6 +26,13 @@ pub struct Health {
 /// module s'occupe de sa mort (le moine : l'écran de fin de run).
 #[derive(Component, Debug, Default, Clone, Copy, PartialEq, Eq)]
 pub struct KeepWhenDead;
+
+/// L'animation de chute d'une entité, jouée à sa place quand elle disparaît.
+///
+/// L'entité est retirée tout de suite, seule son image reste : une salle est
+/// purifiée dès que le dernier ennemi tombe, sans attendre la fin de sa chute.
+#[derive(Component, Debug, Clone)]
+pub struct DeathClip(pub Clip);
 
 impl Health {
     /// Une entité en pleine forme avec `max` points de vie.
@@ -67,10 +75,26 @@ impl Health {
     }
 }
 
-fn despawn_dead(mut commands: Commands, entities: Query<(Entity, &Health), Without<KeepWhenDead>>) {
-    for (entity, health) in &entities {
-        if health.is_dead() {
-            commands.entity(entity).despawn();
+/// Ce qu'il faut savoir d'une entité pour jouer sa chute à sa place.
+type FallingLook = (
+    &'static DeathClip,
+    &'static Transform,
+    &'static SpriteAnimation,
+);
+
+fn despawn_dead(
+    mut commands: Commands,
+    entities: Query<(Entity, &Health, Option<FallingLook>), Without<KeepWhenDead>>,
+) {
+    for (entity, health, look) in &entities {
+        if !health.is_dead() {
+            continue;
+        }
+        commands.entity(entity).despawn();
+        if let Some((DeathClip(clip), transform, animation)) = look {
+            // Il tombe du côté où il regardait.
+            let fall = SpriteAnimation::new(clip).mirrored(animation.is_mirrored());
+            commands.spawn(one_shot_effect(fall, transform.translation));
         }
     }
 }
@@ -78,6 +102,7 @@ fn despawn_dead(mut commands: Commands, entities: Query<(Entity, &Health), Witho
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::sprites::OneShotEffect;
 
     #[test]
     fn damage_lowers_health() {
@@ -108,6 +133,31 @@ mod tests {
 
         assert!(app.world().get_entity(dead).is_err());
         assert!(app.world().get_entity(alive).is_ok());
+    }
+
+    #[test]
+    fn a_dead_entity_leaves_its_fall_behind() {
+        let mut app = App::new();
+        app.add_plugins(HealthPlugin);
+        let mut health = Health::new(1.0);
+        health.take_damage(1.0);
+        let place = Transform::from_xyz(10.0, 20.0, 0.0);
+        app.world_mut().spawn((
+            health,
+            DeathClip(Clip::default()),
+            SpriteAnimation::default().mirrored(true),
+            place,
+        ));
+
+        app.update();
+
+        let world = app.world_mut();
+        let falls: Vec<(Vec3, bool)> = world
+            .query_filtered::<(&Transform, &SpriteAnimation), With<OneShotEffect>>()
+            .iter(world)
+            .map(|(transform, animation)| (transform.translation, animation.is_mirrored()))
+            .collect();
+        assert_eq!(falls, vec![(place.translation, true)]);
     }
 
     #[test]

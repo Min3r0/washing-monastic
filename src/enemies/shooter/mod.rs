@@ -5,17 +5,24 @@
 
 use bevy::prelude::*;
 
-use super::{Enemy, player_position};
-use crate::combat::{Health, Hitbox, Projectile, Team};
+use super::{Emerging, Enemy, emerging_body, player_position};
+use crate::combat::{DeathClip, Health, Hitbox, ImpactClip, Projectile, Team};
 use crate::player::Player;
+use crate::sprites::{PROJECTILE_Z, SpriteAnimation};
+
+mod look;
+
+pub(super) use look::ShooterAssets;
 
 /// Prépare l'apparence des tireurs et gère leur déplacement et leurs tirs.
 pub(super) struct ShooterPlugin;
 
 impl Plugin for ShooterPlugin {
     fn build(&self, app: &mut App) {
-        app.add_systems(Startup, load_shooter_assets)
-            .add_systems(Update, (move_shooters, fire_curses));
+        app.init_resource::<ShooterAssets>().add_systems(
+            Update,
+            (move_shooters, fire_curses, look::animate_shooters).chain(),
+        );
     }
 }
 
@@ -30,10 +37,8 @@ pub struct Shooter {
 const SHOOTER_SPEED: f32 = 120.0;
 /// Points de vie : deux hosties pour l'abattre.
 const SHOOTER_HEALTH: f32 = 2.0;
-/// Rayon du triangle qui représente le tireur (et de sa hitbox).
+/// Rayon de la hitbox du tireur.
 const SHOOTER_RADIUS: f32 = 18.0;
-/// Violet sombre du tireur.
-const SHOOTER_COLOR: Color = Color::srgb(0.45, 0.2, 0.6);
 /// En dessous de cette distance au moine, le tireur recule.
 const MIN_DISTANCE: f32 = 220.0;
 /// Au-delà de cette distance au moine, le tireur se rapproche.
@@ -51,36 +56,15 @@ const CURSE_SPEED: f32 = 320.0;
 const CURSE_LIFETIME: f32 = 2.5;
 /// Points de vie retirés au moine par un maléfice.
 const CURSE_DAMAGE: f32 = 1.0;
-/// Rayon du disque qui représente le maléfice.
+/// Rayon de la hitbox du maléfice.
 const CURSE_RADIUS: f32 = 6.0;
 /// Le maléfice part du bord du tireur.
 const CURSE_SPAWN_OFFSET: f32 = 22.0;
-/// Rouge violacé du maléfice.
-const CURSE_COLOR: Color = Color::srgb(0.85, 0.2, 0.55);
-/// Les maléfices sont dessinés par-dessus les personnages.
-const CURSE_Z: f32 = 1.0;
 
-/// Formes et couleurs partagées par tous les tireurs et leurs maléfices.
-#[derive(Resource)]
-pub(super) struct ShooterAssets {
-    mesh: Handle<Mesh>,
-    material: Handle<ColorMaterial>,
-    curse_mesh: Handle<Mesh>,
-    curse_material: Handle<ColorMaterial>,
-}
-
-fn load_shooter_assets(
-    mut commands: Commands,
-    mut meshes: ResMut<Assets<Mesh>>,
-    mut materials: ResMut<Assets<ColorMaterial>>,
-) {
-    commands.insert_resource(ShooterAssets {
-        mesh: meshes.add(RegularPolygon::new(SHOOTER_RADIUS, 3)),
-        material: materials.add(SHOOTER_COLOR),
-        curse_mesh: meshes.add(Circle::new(CURSE_RADIUS)),
-        curse_material: materials.add(CURSE_COLOR),
-    });
-}
+/// Hauteur du centre du corps au-dessus des pieds, en pixels.
+pub(super) const BODY_HEIGHT: f32 = 45.0;
+/// Taille de l'ombre par rapport à celle du moine.
+const SHADOW_SCALE: f32 = 0.9;
 
 /// Fait apparaître un tireur à `position`.
 pub(super) fn spawn_shooter(commands: &mut Commands, assets: &ShooterAssets, position: Vec2) {
@@ -94,16 +78,21 @@ pub(super) fn spawn_shooter(commands: &mut Commands, assets: &ShooterAssets, pos
             radius: SHOOTER_RADIUS,
         },
         Health::new(SHOOTER_HEALTH),
-        Mesh2d(assets.mesh.clone()),
-        MeshMaterial2d(assets.material.clone()),
-        Transform::from_translation(position.extend(0.0)),
+        DeathClip(assets.death.clone()),
+        emerging_body(
+            &assets.arrival,
+            &assets.shadow,
+            position,
+            BODY_HEIGHT,
+            SHADOW_SCALE,
+        ),
     ));
 }
 
 fn move_shooters(
     time: Res<Time>,
     players: Query<&Transform, (With<Player>, Without<Enemy>)>,
-    mut shooters: Query<&mut Transform, (With<Shooter>, Without<Player>)>,
+    mut shooters: Query<&mut Transform, (With<Shooter>, Without<Player>, Without<Emerging>)>,
 ) {
     let Some(target) = player_position(&players) else {
         return;
@@ -132,11 +121,11 @@ fn keep_distance(to_player: Vec2) -> Vec2 {
 fn fire_curses(
     mut commands: Commands,
     time: Res<Time>,
-    assets: Option<Res<ShooterAssets>>,
+    assets: Res<ShooterAssets>,
     players: Query<&Transform, (With<Player>, Without<Enemy>)>,
-    mut shooters: Query<(&mut Shooter, &Transform)>,
+    mut shooters: Query<(&mut Shooter, &Transform), Without<Emerging>>,
 ) {
-    let (Some(assets), Some(target)) = (assets, player_position(&players)) else {
+    let Some(target) = player_position(&players) else {
         return;
     };
     for (mut shooter, transform) in &mut shooters {
@@ -159,9 +148,13 @@ fn fire_curses(
             Hitbox {
                 radius: CURSE_RADIUS,
             },
-            Mesh2d(assets.curse_mesh.clone()),
-            MeshMaterial2d(assets.curse_material.clone()),
-            Transform::from_translation((origin + direction * CURSE_SPAWN_OFFSET).extend(CURSE_Z)),
+            SpriteAnimation::new(&assets.curse),
+            ImpactClip(assets.curse_impact.clone()),
+            // L'image du maléfice pointe vers la droite : on la tourne vers sa cible.
+            Transform::from_translation(
+                (origin + direction * CURSE_SPAWN_OFFSET).extend(PROJECTILE_Z),
+            )
+            .with_rotation(Quat::from_rotation_z(direction.to_angle())),
         ));
     }
 }
@@ -173,6 +166,7 @@ mod tests {
     use bevy::time::TimeUpdateStrategy;
 
     use super::*;
+    use crate::sprites::init_sprite_assets;
 
     #[test]
     fn backs_away_when_the_monk_is_too_close() {
@@ -193,13 +187,12 @@ mod tests {
     /// App avec un moine en (0, 0) et un tireur à bonne distance, à droite.
     fn test_app() -> App {
         let mut app = App::new();
-        app.add_plugins((MinimalPlugins, AssetPlugin::default()))
-            .insert_resource(TimeUpdateStrategy::ManualDuration(Duration::from_millis(
-                100,
-            )))
-            .init_asset::<Mesh>()
-            .init_asset::<ColorMaterial>()
-            .add_plugins(ShooterPlugin);
+        app.add_plugins((MinimalPlugins, AssetPlugin::default()));
+        init_sprite_assets(&mut app);
+        app.insert_resource(TimeUpdateStrategy::ManualDuration(Duration::from_millis(
+            100,
+        )))
+        .add_plugins(ShooterPlugin);
         app.world_mut().spawn((Player, Transform::default()));
         app.world_mut().spawn((
             Shooter { cooldown: 0.0 },

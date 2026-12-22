@@ -1,160 +1,205 @@
-//! Apparence de l'étage : murs, sols, couloirs et portes, en formes simples.
+//! Dessine l'étage : dalles, murs, mobilier, torches et barrières des portes.
 //!
-//! Le sol d'une salle change de couleur quand elle est purifiée, et ses
-//! portes n'apparaissent que tant qu'elles sont fermées.
+//! Le sol d'une salle change quand elle est purifiée, et les barrières de ses
+//! portes ne brillent que tant qu'elles sont fermées.
 
 use bevy::prelude::*;
+use bevy::sprite::Anchor;
 
-use super::layout::{RoomKind, WALL_THICKNESS};
+use super::FloorSeed;
+use super::decor::{DecorKind, DecorSpot, plan_decor, torch_places};
+use super::layout::{RoomKind, doors_of};
+use super::look::{Barrier, DecorLook, DungeonLook};
+use super::masonry::{
+    CORRIDOR_FLOOR_Z, FACE_HEIGHT, MasonryPiece, ROOM_FLOOR_Z, corridor_walls, room_walls,
+};
 use super::rooms::{CurrentFloor, Room, RoomStatus};
+use crate::player::Player;
 use crate::run::RunScoped;
+use crate::sprites::{
+    FRONT_WALL_Z, GROUND_EFFECT_Z, SpriteAnimation, depth_of_ground, one_shot_effect,
+};
 
-/// Profondeur d'affichage : les murs sous les sols, les portes par-dessus,
-/// et tout cela sous les personnages (à 0).
-const WALL_Z: f32 = -3.0;
-const FLOOR_Z: f32 = -2.0;
-const DOOR_Z: f32 = -1.0;
+/// Le tapis est posé sur les dalles, les torches sur les murs, et les
+/// barrières par-dessus, sous les personnages.
+const CARPET_Z: f32 = -2.9;
+const TORCH_Z: f32 = -2.1;
+const BARRIER_Z: f32 = -2.0;
 
 /// Le vide autour des salles : presque noir, pour que les murs ressortent.
-pub(super) const VOID_COLOR: Color = Color::srgb(0.05, 0.05, 0.06);
-/// Pierre des murs.
-const WALL_COLOR: Color = Color::srgb(0.38, 0.35, 0.40);
-/// Dalles d'une salle encore souillée.
-const FLOOR_COLOR: Color = Color::srgb(0.27, 0.25, 0.30);
-/// Dalles rougeâtres de la salle du boss.
-const BOSS_FLOOR_COLOR: Color = Color::srgb(0.33, 0.19, 0.20);
-/// Dalles claires d'une salle purifiée.
-const PURIFIED_FLOOR_COLOR: Color = Color::srgb(0.47, 0.45, 0.40);
-/// Bois des portes fermées.
-const DOOR_COLOR: Color = Color::srgb(0.42, 0.26, 0.12);
+pub(super) const VOID_COLOR: Color = Color::srgb(0.03, 0.03, 0.04);
+/// Taille d'un morceau de tapis, en pixels.
+const CARPET_TILE: Vec2 = Vec2::new(72.0, 64.0);
+/// Nombre de morceaux entre l'autel et le bout du tapis.
+const CARPET_LENGTH: f32 = 5.0;
 
-/// Une porte dans le mur de la salle `room` : visible quand elle est fermée.
+/// Une porte dans le mur de la salle `room` : sa barrière est visible quand
+/// elle est fermée.
 #[derive(Component, Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Door {
     /// Index de la salle à laquelle appartient la porte.
     pub room: usize,
 }
 
-/// Les couleurs partagées par tout l'étage.
-#[derive(Resource)]
-pub(super) struct DungeonPalette {
-    wall: Handle<ColorMaterial>,
-    floor: Handle<ColorMaterial>,
-    boss_floor: Handle<ColorMaterial>,
-    purified_floor: Handle<ColorMaterial>,
-    door: Handle<ColorMaterial>,
-}
+/// L'animation d'une barrière qui se dissipe, prête à être jouée.
+#[derive(Component, Debug)]
+pub(super) struct BarrierLook(Barrier);
 
-/// Un rectangle plein de la couleur `material`, à la profondeur `z`.
-/// Il appartient à la run en cours : il disparaît quand on recommence.
-fn painted_rect(
-    meshes: &mut Assets<Mesh>,
-    rect: Rect,
-    z: f32,
-    material: &Handle<ColorMaterial>,
-) -> impl Bundle {
+/// `image` répétée sur tout `rect`, à la profondeur `z`.
+/// Elle appartient à la run en cours : elle disparaît quand on recommence.
+fn tiled(image: &Handle<Image>, rect: Rect, z: f32) -> impl Bundle + use<> {
     (
         RunScoped,
-        Mesh2d(meshes.add(Rectangle::from_size(rect.size()))),
-        MeshMaterial2d(material.clone()),
+        Sprite {
+            image: image.clone(),
+            custom_size: Some(rect.size()),
+            image_mode: SpriteImageMode::Tiled {
+                tile_x: true,
+                tile_y: true,
+                stretch_value: 1.0,
+            },
+            ..default()
+        },
         Transform::from_translation(rect.center().extend(z)),
     )
 }
 
-/// Dessine l'étage en cours : un sol et un mur par salle et par couloir,
-/// et les portes (cachées tant qu'elles sont ouvertes).
+/// Dessine les salles et les couloirs de l'étage en cours.
 pub(super) fn spawn_floor_visuals(
     mut commands: Commands,
     floor: Res<CurrentFloor>,
-    mut meshes: ResMut<Assets<Mesh>>,
-    mut materials: ResMut<Assets<ColorMaterial>>,
+    look: Res<DungeonLook>,
 ) {
-    let palette = DungeonPalette {
-        wall: materials.add(WALL_COLOR),
-        floor: materials.add(FLOOR_COLOR),
-        boss_floor: materials.add(BOSS_FLOOR_COLOR),
-        purified_floor: materials.add(PURIFIED_FLOOR_COLOR),
-        door: materials.add(DOOR_COLOR),
-    };
-
-    for (index, room) in floor.0.rooms.iter().enumerate() {
+    let layout = &floor.0;
+    for (index, room) in layout.rooms.iter().enumerate() {
         let status = RoomStatus::initial(room.kind);
-        let floor_material = floor_material_for(&palette, room.kind, status);
-        commands.spawn(painted_rect(
-            &mut meshes,
-            room.floor.inflate(WALL_THICKNESS),
-            WALL_Z,
-            &palette.wall,
-        ));
         commands.spawn((
             Room { index },
             status,
-            painted_rect(&mut meshes, room.floor, FLOOR_Z, &floor_material),
+            tiled(look.floor(room.kind, status), room.floor, ROOM_FLOOR_Z),
         ));
-    }
-
-    for corridor in &floor.0.corridors {
-        let walls = if corridor.horizontal {
-            Vec2::new(0.0, WALL_THICKNESS)
-        } else {
-            Vec2::new(WALL_THICKNESS, 0.0)
-        };
-        let wall_rect = Rect::from_corners(corridor.floor.min - walls, corridor.floor.max + walls);
-        commands.spawn(painted_rect(&mut meshes, wall_rect, WALL_Z, &palette.wall));
-        commands.spawn(painted_rect(
-            &mut meshes,
-            corridor.floor,
-            FLOOR_Z,
-            &palette.purified_floor,
-        ));
-        for (room, door) in corridor.doors {
+        let doors: Vec<Rect> = doors_of(&layout.corridors, index).collect();
+        spawn_masonry(&mut commands, &look, room_walls(room.floor, &doors));
+        for x in torch_places(layout, index) {
             commands.spawn((
-                Door { room },
-                Visibility::Hidden,
-                painted_rect(&mut meshes, door, DOOR_Z, &palette.door),
+                RunScoped,
+                SpriteAnimation::new(&look.torch),
+                Transform::from_xyz(x, room.floor.max.y + FACE_HEIGHT / 2.0, TORCH_Z),
             ));
         }
     }
-
-    commands.insert_resource(palette);
-}
-
-/// Couleur du sol d'une salle selon son rôle et son statut.
-fn floor_material_for(
-    palette: &DungeonPalette,
-    kind: RoomKind,
-    status: RoomStatus,
-) -> Handle<ColorMaterial> {
-    match (status, kind) {
-        (RoomStatus::Purified, _) => palette.purified_floor.clone(),
-        (_, RoomKind::Boss) => palette.boss_floor.clone(),
-        _ => palette.floor.clone(),
+    for corridor in &layout.corridors {
+        commands.spawn(tiled(
+            look.corridor_floor(),
+            corridor.floor,
+            CORRIDOR_FLOOR_Z,
+        ));
+        spawn_masonry(&mut commands, &look, corridor_walls(corridor));
+        for (room, door) in corridor.doors {
+            // La porte d'un mur du bas passe devant les personnages, comme lui.
+            let in_front = !corridor.horizontal && door.center().y > corridor.floor.center().y;
+            let z = if in_front { FRONT_WALL_Z } else { BARRIER_Z };
+            let barrier = look.barrier(door);
+            commands.spawn((
+                RunScoped,
+                Door { room },
+                BarrierLook(barrier.clone()),
+                SpriteAnimation::new(&barrier.closed),
+                Visibility::Hidden,
+                Transform::from_translation(door.center().extend(z)),
+            ));
+        }
     }
 }
 
-/// Met à jour le sol et les portes des salles qui changent de statut.
-pub(super) fn update_room_visuals(
+fn spawn_masonry(commands: &mut Commands, look: &DungeonLook, pieces: Vec<MasonryPiece>) {
+    for piece in pieces {
+        commands.spawn(tiled(look.wall(piece.block), piece.rect, piece.z));
+    }
+}
+
+/// Meuble les salles, et déroule un tapis devant l'autel du boss.
+pub(super) fn spawn_decor(
+    mut commands: Commands,
     floor: Res<CurrentFloor>,
-    palette: Option<Res<DungeonPalette>>,
-    mut rooms: Query<(&Room, &RoomStatus, &mut MeshMaterial2d<ColorMaterial>), Changed<RoomStatus>>,
-    mut doors: Query<(&Door, &mut Visibility)>,
+    seed: Res<FloorSeed>,
+    look: Res<DungeonLook>,
 ) {
-    let Some(palette) = palette else {
-        return;
-    };
-    for (room, status, mut material) in &mut rooms {
-        let Some(layout) = floor.0.rooms.get(room.index) else {
-            continue;
-        };
-        material.0 = floor_material_for(&palette, layout.kind, *status);
-        let visibility = if status.doors_closed() {
-            Visibility::Inherited
-        } else {
-            Visibility::Hidden
-        };
-        for (_, mut door_visibility) in doors.iter_mut().filter(|(door, _)| door.room == room.index)
-        {
-            door_visibility.set_if_neq(visibility);
+    for DecorSpot { kind, base } in plan_decor(&floor.0, seed.0) {
+        let place = (
+            RunScoped,
+            Transform::from_translation(base.extend(depth_of_ground(base.y))),
+        );
+        match look.decor(kind) {
+            DecorLook::Still(image) => {
+                commands.spawn((place, Sprite::from_image(image), Anchor::BOTTOM_CENTER));
+            }
+            DecorLook::Animated(clip) => {
+                commands.spawn((place, SpriteAnimation::new(&clip)));
+            }
+        }
+        if kind == DecorKind::Altar {
+            spawn_carpet(&mut commands, &look, base);
+        }
+    }
+}
+
+/// Déroule le tapis vers le bas depuis `top`, le milieu de son bord haut.
+fn spawn_carpet(commands: &mut Commands, look: &DungeonLook, top: Vec2) {
+    let length = CARPET_TILE.y * CARPET_LENGTH;
+    let middle = top - Vec2::new(0.0, length / 2.0);
+    let end = top - Vec2::new(0.0, length + CARPET_TILE.y / 2.0);
+    commands.spawn(tiled(
+        &look.carpet,
+        Rect::from_center_size(middle, Vec2::new(CARPET_TILE.x, length)),
+        CARPET_Z,
+    ));
+    commands.spawn(tiled(
+        &look.carpet_end,
+        Rect::from_center_size(end, CARPET_TILE),
+        CARPET_Z,
+    ));
+}
+
+/// Met à jour le sol et les barrières des salles qui changent de statut.
+pub(super) fn update_room_visuals(
+    mut commands: Commands,
+    floor: Res<CurrentFloor>,
+    look: Res<DungeonLook>,
+    mut rooms: Query<(&Room, Ref<RoomStatus>, &mut Sprite), Changed<RoomStatus>>,
+    mut doors: Query<(&Door, &BarrierLook, &Transform, &mut Visibility)>,
+    players: Query<&Transform, With<Player>>,
+) {
+    for (room, status, mut sprite) in &mut rooms {
+        let kind = floor
+            .0
+            .rooms
+            .get(room.index)
+            .map_or(RoomKind::Combat, |layout| layout.kind);
+        sprite.image = look.floor(kind, *status).clone();
+        // La salle de départ est déjà purifiée quand elle apparaît : pas d'effet.
+        let just_purified = *status == RoomStatus::Purified && !status.is_added();
+        if just_purified && let Ok(monk) = players.single() {
+            commands.spawn(one_shot_effect(
+                SpriteAnimation::new(&look.purification),
+                monk.translation.with_z(GROUND_EFFECT_Z),
+            ));
+        }
+        for (door, barrier, transform, mut visibility) in &mut doors {
+            if door.room != room.index {
+                continue;
+            }
+            visibility.set_if_neq(if status.doors_closed() {
+                Visibility::Inherited
+            } else {
+                Visibility::Hidden
+            });
+            if just_purified {
+                commands.spawn(one_shot_effect(
+                    SpriteAnimation::new(&barrier.0.opening),
+                    transform.translation,
+                ));
+            }
         }
     }
 }

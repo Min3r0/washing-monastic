@@ -2,7 +2,9 @@
 //!
 //! - `layout` décide du plan (salles, tailles, couloirs) ;
 //! - `encounters` place les ennemis de chaque salle ;
-//! - `visuals` dessine l'étage ;
+//! - `masonry` découpe les murs en morceaux à dessiner ;
+//! - `decor` place le mobilier et les torches ;
+//! - `look` charge les images de l'étage, `visuals` les pose ;
 //! - `rooms` fait vivre les salles (portes qui se ferment, purification) ;
 //! - `walls` empêche de traverser les murs ;
 //! - `hud` affiche la graine et la fin de l'étage.
@@ -19,9 +21,12 @@ use crate::camera::CameraSet;
 use crate::combat::CombatSet;
 use crate::run::RunState;
 
+mod decor;
 mod encounters;
 mod hud;
 mod layout;
+mod look;
+mod masonry;
 mod rng;
 mod rooms;
 mod visuals;
@@ -41,12 +46,17 @@ impl Plugin for DungeonPlugin {
     fn build(&self, app: &mut App) {
         app.init_resource::<FloorSeed>()
             .init_resource::<WalkableArea>()
+            .init_resource::<look::DungeonLook>()
             .insert_resource(ClearColor(visuals::VOID_COLOR))
             .add_systems(
                 OnEnter(RunState::Playing),
                 (
                     generate_floor,
-                    (visuals::spawn_floor_visuals, hud::spawn_seed_label),
+                    (
+                        visuals::spawn_floor_visuals,
+                        visuals::spawn_decor,
+                        hud::spawn_seed_label,
+                    ),
                 )
                     .chain(),
             )

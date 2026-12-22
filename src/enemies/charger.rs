@@ -5,17 +5,20 @@
 
 use bevy::prelude::*;
 
-use super::{Enemy, player_position};
-use crate::combat::{ContactDamage, Health, Hitbox, Team};
+use super::{Emerging, Enemy, emerging_body, faces_right, player_position};
+use crate::combat::{ContactDamage, DeathClip, Health, Hitbox, Team};
 use crate::player::Player;
+use crate::sprites::{
+    Clip, ClipLoader, Pivot, SHADOW_IMAGE, SheetSource, SpriteAnimation, sheet_source,
+};
 
 /// Prépare l'apparence des fonceurs et les fait courir.
 pub(super) struct ChargerPlugin;
 
 impl Plugin for ChargerPlugin {
     fn build(&self, app: &mut App) {
-        app.add_systems(Startup, load_charger_assets)
-            .add_systems(Update, move_chargers);
+        app.init_resource::<ChargerAssets>()
+            .add_systems(Update, (move_chargers, animate_chargers).chain());
     }
 }
 
@@ -29,30 +32,46 @@ const CHARGER_SPEED: f32 = 170.0;
 const CHARGER_HEALTH: f32 = 3.0;
 /// Points de vie retirés au moine à chaque coup au contact.
 const CHARGER_CONTACT_DAMAGE: f32 = 1.0;
-/// Demi-côté du carré qui représente le fonceur (et rayon de sa hitbox).
-const CHARGER_HALF_SIZE: f32 = 18.0;
-/// Rouge sang du fonceur.
-const CHARGER_COLOR: Color = Color::srgb(0.75, 0.15, 0.15);
+/// Rayon de la hitbox du fonceur.
+const CHARGER_RADIUS: f32 = 18.0;
 /// Le fonceur s'arrête à cette distance du centre du moine : au contact,
 /// sans lui passer dessus.
 const CONTACT_DISTANCE: f32 = 38.0;
+/// Il griffe dès qu'il est à cette distance : un peu avant le contact.
+const CLAW_DISTANCE: f32 = CONTACT_DISTANCE + 6.0;
+/// Hauteur du centre du corps au-dessus des pieds, en pixels.
+pub(super) const BODY_HEIGHT: f32 = 45.0;
+/// Taille de l'ombre par rapport à celle du moine.
+const SHADOW_SCALE: f32 = 1.0;
 
-/// Forme et couleur partagées par tous les fonceurs.
+const SHEETS: SheetSource = sheet_source!("personnages/fonceur", "fonceur.json");
+
+/// Les animations partagées par tous les fonceurs.
 #[derive(Resource)]
 pub(super) struct ChargerAssets {
-    mesh: Handle<Mesh>,
-    material: Handle<ColorMaterial>,
+    arrival: Clip,
+    idle: Clip,
+    run: Clip,
+    claw: Clip,
+    hurt: Clip,
+    death: Clip,
+    shadow: Handle<Image>,
 }
 
-fn load_charger_assets(
-    mut commands: Commands,
-    mut meshes: ResMut<Assets<Mesh>>,
-    mut materials: ResMut<Assets<ColorMaterial>>,
-) {
-    commands.insert_resource(ChargerAssets {
-        mesh: meshes.add(Rectangle::from_length(CHARGER_HALF_SIZE * 2.0)),
-        material: materials.add(CHARGER_COLOR),
-    });
+impl FromWorld for ChargerAssets {
+    fn from_world(world: &mut World) -> Self {
+        let mut loader = ClipLoader::new(world);
+        let clips = loader.load(SHEETS, Pivot::AboveGround(BODY_HEIGHT));
+        Self {
+            arrival: clips.clip("apparition"),
+            idle: clips.clip("idle"),
+            run: clips.clip("course"),
+            claw: clips.clip("attaque"),
+            hurt: clips.clip("degats"),
+            death: clips.clip("mort"),
+            shadow: loader.image(SHADOW_IMAGE),
+        }
+    }
 }
 
 /// Fait apparaître un fonceur à `position`.
@@ -62,22 +81,27 @@ pub(super) fn spawn_charger(commands: &mut Commands, assets: &ChargerAssets, pos
         Charger,
         Team::Enemies,
         Hitbox {
-            radius: CHARGER_HALF_SIZE,
+            radius: CHARGER_RADIUS,
         },
         Health::new(CHARGER_HEALTH),
         ContactDamage {
             damage: CHARGER_CONTACT_DAMAGE,
         },
-        Mesh2d(assets.mesh.clone()),
-        MeshMaterial2d(assets.material.clone()),
-        Transform::from_translation(position.extend(0.0)),
+        DeathClip(assets.death.clone()),
+        emerging_body(
+            &assets.arrival,
+            &assets.shadow,
+            position,
+            BODY_HEIGHT,
+            SHADOW_SCALE,
+        ),
     ));
 }
 
 fn move_chargers(
     time: Res<Time>,
     players: Query<&Transform, (With<Player>, Without<Enemy>)>,
-    mut chargers: Query<&mut Transform, (With<Charger>, Without<Player>)>,
+    mut chargers: Query<&mut Transform, (With<Charger>, Without<Player>, Without<Emerging>)>,
 ) {
     let Some(target) = player_position(&players) else {
         return;
@@ -95,6 +119,37 @@ fn charge_step(position: Vec2, target: Vec2, max_step: f32) -> Vec2 {
     let offset = target - position;
     let room_left = (offset.length() - CONTACT_DISTANCE).max(0.0);
     offset.normalize_or_zero() * max_step.min(room_left)
+}
+
+/// Choisit l'animation de chaque fonceur : il court, griffe au contact et
+/// recule la tête quand il est blessé.
+fn animate_chargers(
+    assets: Res<ChargerAssets>,
+    players: Query<&Transform, (With<Player>, Without<Enemy>)>,
+    mut chargers: Query<
+        (&Transform, Ref<Health>, &mut SpriteAnimation),
+        (With<Charger>, Without<Emerging>),
+    >,
+) {
+    let target = player_position(&players);
+    for (transform, health, mut animation) in &mut chargers {
+        if health.is_changed() && health.fraction() < 1.0 {
+            animation.restart(&assets.hurt);
+        }
+        let Some(to_player) = target.map(|t| t - transform.translation.truncate()) else {
+            animation.play(&assets.idle);
+            continue;
+        };
+        animation.set_mirrored(faces_right(to_player));
+        if animation.is_busy_with(&assets.hurt) {
+            continue;
+        }
+        if to_player.length() <= CLAW_DISTANCE {
+            animation.repeat(&assets.claw);
+        } else if !animation.is_busy_with(&assets.claw) {
+            animation.play(&assets.run);
+        }
+    }
 }
 
 #[cfg(test)]

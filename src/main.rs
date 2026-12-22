@@ -10,13 +10,19 @@ fn main() -> AppExit {
     if let Some(seed) = FloorSeed::from_args(std::env::args().skip(1)) {
         app.insert_resource(seed);
     }
-    app.add_plugins(DefaultPlugins.set(WindowPlugin {
+    let window = WindowPlugin {
         primary_window: Some(Window {
             title: "Washing Monastic".into(),
             ..default()
         }),
         ..default()
-    }))
+    };
+    app.add_plugins(
+        DefaultPlugins
+            .set(window)
+            // Pixel art : chaque pixel reste net au lieu d'être flouté.
+            .set(ImagePlugin::default_nearest()),
+    )
     .add_plugins(GamePlugin)
     .run()
 }

@@ -7,6 +7,7 @@
 use bevy::prelude::*;
 
 mod contact;
+mod flash;
 mod health;
 mod hits;
 mod hosts;
@@ -14,10 +15,11 @@ mod projectile;
 mod recovery;
 
 pub use contact::ContactDamage;
-pub use health::{Health, KeepWhenDead};
+pub use flash::HurtFlash;
+pub use health::{DeathClip, Health, KeepWhenDead};
 pub use hits::{Hitbox, Team};
 pub use hosts::HostLauncher;
-pub use projectile::Projectile;
+pub use projectile::{ImpactClip, Projectile};
 pub use recovery::HitRecovery;
 
 /// Gère le tir des armes, la vie des projectiles et les dégâts.
@@ -30,6 +32,7 @@ impl Plugin for CombatPlugin {
             projectile::ProjectilePlugin,
             hits::HitsPlugin,
             contact::ContactPlugin,
+            flash::FlashPlugin,
             recovery::RecoveryPlugin,
             health::HealthPlugin,
         ));

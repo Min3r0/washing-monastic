@@ -11,6 +11,7 @@ use crate::controls::{AimIntent, ConfirmIntent, FireIntent, MovementIntent};
 use crate::enemies::{EnemiesPlugin, Enemy};
 use crate::player::{Player, PlayerPlugin};
 use crate::run::RunPlugin;
+use crate::sprites::{OneShotEffect, init_sprite_assets};
 
 /// Graine fixe : les tests voient toujours le même étage.
 const SEED: u64 = 42;
@@ -18,11 +19,10 @@ const FRAME: Duration = Duration::from_millis(100);
 
 fn test_app() -> App {
     let mut app = App::new();
-    app.add_plugins((MinimalPlugins, AssetPlugin::default()))
-        .insert_resource(TimeUpdateStrategy::ManualDuration(FRAME))
+    app.add_plugins((MinimalPlugins, AssetPlugin::default()));
+    init_sprite_assets(&mut app);
+    app.insert_resource(TimeUpdateStrategy::ManualDuration(FRAME))
         .insert_resource(FloorSeed(SEED))
-        .init_asset::<Mesh>()
-        .init_asset::<ColorMaterial>()
         .init_resource::<MovementIntent>()
         .init_resource::<AimIntent>()
         .init_resource::<FireIntent>()
@@ -91,6 +91,11 @@ fn despawn_all_enemies(app: &mut App) {
     for enemy in enemies {
         world.despawn(enemy);
     }
+}
+
+fn effect_count(app: &mut App) -> usize {
+    let world = app.world_mut();
+    world.query::<&OneShotEffect>().iter(world).count()
 }
 
 fn visible_doors(app: &mut App) -> Vec<usize> {
@@ -175,6 +180,32 @@ fn clearing_a_room_purifies_it_and_opens_the_doors() {
     assert_eq!(visible_doors(&mut app).len(), 0);
     let area = app.world().resource::<WalkableArea>().clone();
     assert_eq!(area, WalkableArea::whole_floor(&layout(&app)));
+}
+
+#[test]
+fn a_seal_marks_each_arrival_before_the_enemies() {
+    let mut app = test_app();
+    let index = combat_room(&app);
+    let room = layout(&app).rooms[index].clone();
+    assert_eq!(effect_count(&mut app), 0);
+
+    teleport_player(&mut app, room.floor.center());
+    app.update();
+
+    assert_eq!(effect_count(&mut app), room.encounter.len());
+    assert_eq!(enemy_count(&mut app), 0);
+}
+
+#[test]
+fn purifying_a_room_spreads_light_and_dissolves_each_barrier() {
+    let mut app = test_app();
+    let index = combat_room(&app);
+    let doors = layout::doors_of(&layout(&app).corridors, index).count();
+
+    set_room_status(&mut app, index, RoomStatus::Purified);
+    app.update();
+
+    assert_eq!(effect_count(&mut app), 1 + doors);
 }
 
 #[test]

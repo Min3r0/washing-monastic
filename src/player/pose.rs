@@ -1,0 +1,161 @@
+//! La pose du moine et le côté où il est tourné (logique pure).
+
+use bevy::prelude::*;
+
+/// Il se tourne de dos quand il va plus vers le haut que sur les côtés, avec
+/// une petite préférence pour le dos en diagonale.
+const BACK_VIEW_SLOPE: f32 = 0.7;
+
+/// Ce que le moine est en train de faire.
+#[derive(Debug, Default, Clone, Copy, PartialEq)]
+pub(super) enum Pose {
+    /// Il apparaît au début de la run.
+    #[default]
+    Arriving,
+    Idle,
+    Walking,
+    /// Il lance des hosties en rafale.
+    Throwing {
+        walking: bool,
+    },
+    /// Il vient de prendre un coup.
+    Hurt,
+    /// Il tombe : la run est finie.
+    Falling,
+}
+
+/// De quel côté le moine est tourné.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) struct Facing {
+    pub(super) right: bool,
+    pub(super) back: bool,
+}
+
+impl Default for Facing {
+    fn default() -> Self {
+        Self {
+            right: true,
+            back: false,
+        }
+    }
+}
+
+impl Facing {
+    /// Se tourne vers `direction`. Tout droit vers le haut ou le bas, il
+    /// garde son côté gauche ou droit.
+    pub(super) fn towards(self, direction: Vec2) -> Self {
+        if direction == Vec2::ZERO {
+            return self;
+        }
+        Self {
+            right: if direction.x == 0.0 {
+                self.right
+            } else {
+                direction.x > 0.0
+            },
+            back: direction.y > BACK_VIEW_SLOPE * direction.x.abs(),
+        }
+    }
+
+    /// Faut-il retourner l'image ? De face, il est dessiné tourné vers la
+    /// droite ; de dos, vers la gauche.
+    pub(super) fn is_mirrored(self) -> bool {
+        self.right == self.back
+    }
+}
+
+/// Ce que le joueur demande au moine.
+#[derive(Debug, Clone, Copy)]
+pub(super) struct Orders {
+    pub(super) throwing: bool,
+    pub(super) walking: bool,
+}
+
+/// La pose du moine en vie, selon ce qu'on lui demande. `reaction` est ce
+/// qu'il fait de lui-même : arriver ou grimacer.
+///
+/// Lancer passe avant grimacer, pour que la rafale reste lisible, et agir
+/// coupe l'arrivée.
+pub(super) fn living_pose(orders: Orders, reaction: Option<Pose>) -> Pose {
+    match (orders, reaction) {
+        (
+            Orders {
+                throwing: true,
+                walking,
+            },
+            _,
+        ) => Pose::Throwing { walking },
+        (_, Some(Pose::Hurt)) => Pose::Hurt,
+        (Orders { walking: true, .. }, _) => Pose::Walking,
+        (_, Some(pose)) => pose,
+        (_, None) => Pose::Idle,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const NOTHING: Orders = Orders {
+        throwing: false,
+        walking: false,
+    };
+    const WALK: Orders = Orders {
+        throwing: false,
+        walking: true,
+    };
+    const THROW: Orders = Orders {
+        throwing: true,
+        walking: false,
+    };
+
+    #[test]
+    fn he_shows_his_back_when_going_up() {
+        let up = Facing::default().towards(Vec2::Y);
+        assert!(up.back);
+        assert!(!Facing::default().towards(Vec2::NEG_Y).back);
+        assert!(!Facing::default().towards(Vec2::X).back);
+    }
+
+    #[test]
+    fn he_keeps_his_side_when_going_straight_down() {
+        let left = Facing::default().towards(Vec2::NEG_X);
+        assert!(!left.right);
+        assert_eq!(left.towards(Vec2::NEG_Y), left);
+        assert_eq!(left.towards(Vec2::ZERO), left);
+    }
+
+    #[test]
+    fn images_are_mirrored_on_the_side_they_are_not_drawn_for() {
+        let front_right = Facing::default();
+        let front_left = front_right.towards(Vec2::NEG_X);
+        assert!(!front_right.is_mirrored());
+        assert!(front_left.is_mirrored());
+        // De dos, c'est l'inverse.
+        assert!(front_right.towards(Vec2::Y).is_mirrored());
+        assert!(!front_left.towards(Vec2::Y).is_mirrored());
+    }
+
+    #[test]
+    fn he_stands_still_without_orders() {
+        assert_eq!(living_pose(NOTHING, None), Pose::Idle);
+    }
+
+    #[test]
+    fn acting_cuts_the_arrival_short() {
+        let arriving = Some(Pose::Arriving);
+        assert_eq!(living_pose(NOTHING, arriving), Pose::Arriving);
+        assert_eq!(living_pose(WALK, arriving), Pose::Walking);
+        assert_eq!(
+            living_pose(THROW, arriving),
+            Pose::Throwing { walking: false }
+        );
+    }
+
+    #[test]
+    fn a_wound_interrupts_walking_but_not_throwing() {
+        let hurt = Some(Pose::Hurt);
+        assert_eq!(living_pose(WALK, hurt), Pose::Hurt);
+        assert_eq!(living_pose(THROW, hurt), Pose::Throwing { walking: false });
+    }
+}

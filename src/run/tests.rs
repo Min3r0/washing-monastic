@@ -11,25 +11,25 @@ use crate::controls::{AimIntent, ConfirmIntent, FireIntent, MovementIntent};
 use crate::dungeon::{DungeonPlugin, FloorSeed, Room, SeedLabel};
 use crate::enemies::EnemiesPlugin;
 use crate::player::{Player, PlayerPlugin};
+use crate::sprites::init_sprite_assets;
 
 const SEED: u64 = 42;
 
 /// Le jeu complet sans fenêtre : moine, combat, ennemis, donjon et run.
 fn test_app() -> App {
     let mut app = App::new();
-    app.add_plugins((MinimalPlugins, AssetPlugin::default(), StatesPlugin))
-        .insert_resource(TimeUpdateStrategy::ManualDuration(Duration::from_millis(
-            100,
-        )))
-        .insert_resource(FloorSeed(SEED))
-        .init_asset::<Mesh>()
-        .init_asset::<ColorMaterial>()
-        .init_resource::<MovementIntent>()
-        .init_resource::<AimIntent>()
-        .init_resource::<FireIntent>()
-        .init_resource::<ConfirmIntent>()
-        .add_plugins((RunPlugin, CombatPlugin, EnemiesPlugin, PlayerPlugin))
-        .add_plugins(DungeonPlugin);
+    app.add_plugins((MinimalPlugins, AssetPlugin::default(), StatesPlugin));
+    init_sprite_assets(&mut app);
+    app.insert_resource(TimeUpdateStrategy::ManualDuration(Duration::from_millis(
+        100,
+    )))
+    .insert_resource(FloorSeed(SEED))
+    .init_resource::<MovementIntent>()
+    .init_resource::<AimIntent>()
+    .init_resource::<FireIntent>()
+    .init_resource::<ConfirmIntent>()
+    .add_plugins((RunPlugin, CombatPlugin, EnemiesPlugin, PlayerPlugin))
+    .add_plugins(DungeonPlugin);
     app.update();
     app
 }
@@ -71,6 +71,26 @@ fn the_monk_falling_freezes_the_game_and_shows_the_screen() {
     assert_eq!(run_state(&app), RunState::GameOver);
     assert!(app.world().resource::<Time<Virtual>>().is_paused());
     assert_eq!(count::<GameOverScreen>(&mut app), 1);
+}
+
+#[test]
+fn the_screen_waits_for_the_monk_to_fall() {
+    let mut app = test_app();
+    kill_the_monk(&mut app);
+    let is_shown = |app: &mut App| {
+        let world = app.world_mut();
+        world
+            .query_filtered::<&Visibility, With<GameOverScreen>>()
+            .iter(world)
+            .all(|visibility| *visibility != Visibility::Hidden)
+    };
+    assert!(!is_shown(&mut app));
+
+    for _ in 0..20 {
+        app.update();
+    }
+
+    assert!(is_shown(&mut app));
 }
 
 #[test]

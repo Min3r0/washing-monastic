@@ -10,10 +10,14 @@ use bevy::prelude::*;
 use crate::combat::{CombatSet, Health, HitRecovery, Hitbox, HostLauncher, KeepWhenDead, Team};
 use crate::controls::{ControlsSet, MovementIntent};
 use crate::run::{RunScoped, RunState};
+use crate::sprites::{DepthSorted, SpriteAnimation, body_shadow};
 
 mod health_bar;
+mod look;
+mod pose;
 
-pub use health_bar::{HealthBarFill, HealthLabel};
+pub use health_bar::HealthBar;
+use look::{MonkClips, MonkLook};
 
 /// Fait apparaître le moine, le déplace selon les contrôles et termine la
 /// run à sa mort.
@@ -21,7 +25,9 @@ pub struct PlayerPlugin;
 
 impl Plugin for PlayerPlugin {
     fn build(&self, app: &mut App) {
-        app.add_systems(Startup, health_bar::spawn_health_bar)
+        app.init_resource::<MonkClips>()
+            .init_resource::<health_bar::HealthGauge>()
+            .add_systems(Startup, health_bar::spawn_health_bar)
             .add_systems(OnEnter(RunState::Playing), spawn_player)
             .add_systems(
                 Update,
@@ -31,6 +37,8 @@ impl Plugin for PlayerPlugin {
                         .after(CombatSet::ResolveHits)
                         .run_if(in_state(RunState::Playing)),
                     health_bar::update_health_bar,
+                    // Après les coups et les lancers : il réagit à l'image même.
+                    look::animate_monk.after(CombatSet::Cleanup),
                 ),
             );
     }
@@ -43,20 +51,19 @@ pub struct Player;
 
 /// Vitesse maximale du moine, en pixels par seconde.
 const PLAYER_SPEED: f32 = 300.0;
-/// Rayon du cercle qui représente le moine (en attendant un vrai sprite).
+/// Rayon de la hitbox du moine.
 const PLAYER_RADIUS: f32 = 20.0;
-/// Couleur de bure brune du moine.
-const PLAYER_COLOR: Color = Color::srgb(0.55, 0.38, 0.22);
+/// Les ennemis collés au moine, même un peu plus bas que lui, sont dessinés
+/// derrière lui sur cette distance, en pixels : on ne le perd jamais de vue.
+const FRONT_LEAD: f32 = 45.0;
+/// Taille de l'ombre du moine par rapport à son image.
+const SHADOW_SCALE: f32 = 1.0;
 /// Points de vie du moine (la future stat « Vie ») : six coups pour le tuer.
 const PLAYER_HEALTH: f32 = 6.0;
 /// Durée du répit après un coup, en secondes.
 const HIT_RECOVERY_SECONDS: f32 = 1.0;
 
-fn spawn_player(
-    mut commands: Commands,
-    mut meshes: ResMut<Assets<Mesh>>,
-    mut materials: ResMut<Assets<ColorMaterial>>,
-) {
+fn spawn_player(mut commands: Commands, clips: Res<MonkClips>) {
     commands.spawn((
         Player,
         HostLauncher::default(),
@@ -68,9 +75,17 @@ fn spawn_player(
         // À zéro PV, le moine reste à l'écran sous l'écran de fin de run.
         KeepWhenDead,
         HitRecovery::new(HIT_RECOVERY_SECONDS),
-        Mesh2d(meshes.add(Circle::new(PLAYER_RADIUS))),
-        MeshMaterial2d(materials.add(PLAYER_COLOR)),
+        MonkLook::default(),
+        SpriteAnimation::new(&clips.arrival),
+        DepthSorted {
+            body_height: look::BODY_HEIGHT + FRONT_LEAD,
+        },
         Transform::default(),
+        children![body_shadow(
+            clips.shadow.clone(),
+            look::BODY_HEIGHT,
+            SHADOW_SCALE
+        )],
     ));
 }
 
@@ -104,8 +119,9 @@ mod tests {
     use bevy::time::TimeUpdateStrategy;
 
     use super::*;
-    use crate::controls::ConfirmIntent;
+    use crate::controls::{AimIntent, ConfirmIntent};
     use crate::run::RunPlugin;
+    use crate::sprites::{SpritesPlugin, init_sprite_assets};
 
     /// Durée simulée d'une image dans les tests (sous 250 ms, le maximum
     /// que Bevy accepte pour une image).
@@ -115,11 +131,11 @@ mod tests {
     /// où chaque `app.update()` fait avancer le temps de [`FRAME`].
     fn test_app() -> App {
         let mut app = App::new();
-        app.add_plugins((MinimalPlugins, AssetPlugin::default()))
-            .insert_resource(TimeUpdateStrategy::ManualDuration(FRAME))
-            .init_asset::<Mesh>()
-            .init_asset::<ColorMaterial>()
+        app.add_plugins((MinimalPlugins, AssetPlugin::default()));
+        init_sprite_assets(&mut app);
+        app.insert_resource(TimeUpdateStrategy::ManualDuration(FRAME))
             .init_resource::<MovementIntent>()
+            .init_resource::<AimIntent>()
             .init_resource::<ConfirmIntent>()
             .add_plugins((StatesPlugin, RunPlugin, PlayerPlugin));
         app
@@ -198,5 +214,30 @@ mod tests {
         assert_eq!(run_state(&app), RunState::GameOver);
         // Le moine reste à l'écran, sous l'écran de fin.
         player_position(&mut app);
+    }
+
+    #[test]
+    fn the_monk_keeps_falling_while_the_game_is_frozen() {
+        let mut app = test_app();
+        app.add_plugins(SpritesPlugin);
+        app.update();
+        hurt_player(&mut app, PLAYER_HEALTH);
+        app.update();
+        app.update();
+        assert!(app.world().resource::<Time<Virtual>>().is_paused());
+        let has_fallen = |app: &mut App| {
+            let world = app.world_mut();
+            world
+                .query_filtered::<&SpriteAnimation, With<Player>>()
+                .iter(world)
+                .all(SpriteAnimation::is_finished)
+        };
+        assert!(!has_fallen(&mut app));
+
+        for _ in 0..30 {
+            app.update();
+        }
+
+        assert!(has_fallen(&mut app));
     }
 }

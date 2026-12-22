@@ -5,8 +5,10 @@ use std::f32::consts::TAU;
 
 use bevy::prelude::*;
 
+use super::BossAssets;
 use super::brain::{Attack, Phase};
-use crate::combat::{Hitbox, Projectile, Team};
+use crate::combat::{Hitbox, ImpactClip, Projectile, Team};
+use crate::sprites::{PROJECTILE_Z, SpriteAnimation};
 
 /// Vitesse d'un maléfice du boss, en pixels par seconde.
 const CURSE_SPEED: f32 = 280.0;
@@ -14,12 +16,10 @@ const CURSE_SPEED: f32 = 280.0;
 const CURSE_LIFETIME: f32 = 4.0;
 /// Points de vie retirés au moine par un maléfice.
 const CURSE_DAMAGE: f32 = 1.0;
-/// Rayon du disque qui représente un maléfice du boss.
-pub(super) const CURSE_RADIUS: f32 = 9.0;
+/// Rayon de la hitbox d'un maléfice du boss.
+const CURSE_RADIUS: f32 = 9.0;
 /// Les maléfices partent du bord du boss.
 const CURSE_SPAWN_OFFSET: f32 = 50.0;
-/// Les maléfices sont dessinés par-dessus les personnages.
-const CURSE_Z: f32 = 1.0;
 
 /// Nombre de maléfices et ouverture de l'éventail (en radians), par phase.
 const CALM_FAN: (u16, f32) = (5, 0.9);
@@ -28,16 +28,10 @@ const ENRAGED_FAN: (u16, f32) = (7, 1.2);
 const CALM_RING: u16 = 12;
 const ENRAGED_RING: u16 = 18;
 
-/// Forme et couleur des maléfices du boss.
-pub(super) struct CurseLook {
-    pub(super) mesh: Handle<Mesh>,
-    pub(super) material: Handle<ColorMaterial>,
-}
-
 /// Tire la salve `attack` depuis `origin`, en visant `target` pour l'éventail.
 pub(super) fn fire_volley(
     commands: &mut Commands,
-    look: &CurseLook,
+    assets: &BossAssets,
     attack: Attack,
     phase: Phase,
     origin: Vec2,
@@ -63,9 +57,13 @@ pub(super) fn fire_volley(
             Hitbox {
                 radius: CURSE_RADIUS,
             },
-            Mesh2d(look.mesh.clone()),
-            MeshMaterial2d(look.material.clone()),
-            Transform::from_translation((origin + direction * CURSE_SPAWN_OFFSET).extend(CURSE_Z)),
+            SpriteAnimation::new(&assets.curse),
+            ImpactClip(assets.curse_impact.clone()),
+            // L'image du maléfice pointe vers la droite : on la tourne vers sa cible.
+            Transform::from_translation(
+                (origin + direction * CURSE_SPAWN_OFFSET).extend(PROJECTILE_Z),
+            )
+            .with_rotation(Quat::from_rotation_z(direction.to_angle())),
         ));
     }
 }

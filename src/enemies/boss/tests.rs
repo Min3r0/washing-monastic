@@ -5,7 +5,9 @@ use bevy::time::TimeUpdateStrategy;
 
 use super::*;
 use crate::combat::Projectile;
-use crate::enemies::charger::{Charger, ChargerPlugin};
+use crate::enemies::EnemiesPlugin;
+use crate::enemies::charger::Charger;
+use crate::sprites::init_sprite_assets;
 
 #[test]
 fn drifts_towards_the_monk() {
@@ -23,13 +25,12 @@ fn keeps_some_distance_while_drifting() {
 /// 0,1 s à chaque image.
 fn test_app() -> App {
     let mut app = App::new();
-    app.add_plugins((MinimalPlugins, AssetPlugin::default()))
-        .insert_resource(TimeUpdateStrategy::ManualDuration(Duration::from_millis(
-            100,
-        )))
-        .init_asset::<Mesh>()
-        .init_asset::<ColorMaterial>()
-        .add_plugins((BossPlugin, ChargerPlugin));
+    app.add_plugins((MinimalPlugins, AssetPlugin::default()));
+    init_sprite_assets(&mut app);
+    app.insert_resource(TimeUpdateStrategy::ManualDuration(Duration::from_millis(
+        100,
+    )))
+    .add_plugins(EnemiesPlugin);
     app.update();
     app.world_mut().spawn((Player, Transform::default()));
     app.world_mut()
@@ -60,7 +61,8 @@ fn hurt_boss(app: &mut App, amount: f32) {
 #[test]
 fn fires_curses_after_a_short_delay() {
     let mut app = test_app();
-    for _ in 0..20 {
+    // Il sort de terre, marque une courte pause, puis attaque.
+    for _ in 0..25 {
         app.update();
     }
     assert!(count::<Projectile>(&mut app) > 0);

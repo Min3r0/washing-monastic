@@ -7,31 +7,41 @@ use bevy::prelude::*;
 use super::{BOSS_NAME, Boss};
 use crate::combat::Health;
 use crate::run::RunScoped;
+use crate::sprites::{Clip, ClipLoader, Pivot, UI_SHEETS};
 
 /// Le bloc « nom + barre » du boss.
 #[derive(Component, Debug)]
 #[require(RunScoped)]
 pub struct BossHealthBar;
 
-/// La partie colorée de la barre : sa largeur suit la vie du boss.
+/// La jauge : son image suit la vie du boss.
 #[derive(Component, Debug)]
 pub struct BossHealthBarFill;
 
+/// Les images de la jauge, de pleine à vide.
+#[derive(Resource)]
+pub(super) struct BossGauge(Clip);
+
+impl FromWorld for BossGauge {
+    fn from_world(world: &mut World) -> Self {
+        Self(
+            ClipLoader::new(world)
+                .load(UI_SHEETS, Pivot::Center)
+                .clip("barre-de-vie-boss"),
+        )
+    }
+}
+
 /// Distance entre le haut de la fenêtre et le nom du boss, en pixels.
-const BAR_TOP: f32 = 12.0;
-const BAR_WIDTH: f32 = 420.0;
-const BAR_HEIGHT: f32 = 18.0;
+const BAR_TOP: f32 = 8.0;
 /// Espace entre le nom et la barre.
-const NAME_GAP: f32 = 4.0;
+const NAME_GAP: f32 = 0.0;
 const NAME_FONT_SIZE: f32 = 22.0;
-/// Fond sombre : la vie perdue.
-const BAR_BACKGROUND_COLOR: Color = Color::srgb(0.15, 0.1, 0.05);
-/// Or de la vie restante, comme les maléfices du boss.
-const BAR_FILL_COLOR: Color = Color::srgb(0.9, 0.62, 0.15);
 
 /// Affiche la barre quand un boss apparaît.
 pub(super) fn spawn_boss_health_bar(
     mut commands: Commands,
+    gauge: Res<BossGauge>,
     new_bosses: Query<(), Added<Boss>>,
     bars: Query<(), With<BossHealthBar>>,
 ) {
@@ -54,37 +64,22 @@ pub(super) fn spawn_boss_health_bar(
                 Text::new(BOSS_NAME),
                 TextFont::from_font_size(NAME_FONT_SIZE),
             ),
-            (
-                Node {
-                    width: Val::Px(BAR_WIDTH),
-                    height: Val::Px(BAR_HEIGHT),
-                    ..default()
-                },
-                BackgroundColor(BAR_BACKGROUND_COLOR),
-                children![(
-                    BossHealthBarFill,
-                    Node {
-                        width: Val::Percent(100.0),
-                        height: Val::Percent(100.0),
-                        ..default()
-                    },
-                    BackgroundColor(BAR_FILL_COLOR),
-                )],
-            ),
+            (BossHealthBarFill, gauge.0.ui_node()),
         ],
     ));
 }
 
 /// Met la barre à jour quand la vie du boss change.
 pub(super) fn update_boss_health_bar(
+    gauge: Res<BossGauge>,
     bosses: Query<&Health, (With<Boss>, Changed<Health>)>,
-    mut fills: Query<&mut Node, With<BossHealthBarFill>>,
+    mut fills: Query<&mut ImageNode, With<BossHealthBarFill>>,
 ) {
     let Some(health) = bosses.iter().next() else {
         return;
     };
     for mut fill in &mut fills {
-        fill.width = Val::Percent(health.fraction() * 100.0);
+        gauge.0.show_gauge(&mut fill, health.fraction());
     }
 }
 
