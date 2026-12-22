@@ -27,6 +27,8 @@ pub enum EquippedWeapon {
     Hosts,
     /// L'encensoir, qui tourne autour du moine.
     Censer,
+    /// La patène, qui ricoche sur les murs et revient.
+    Paten,
 }
 
 impl EquippedWeapon {
@@ -34,7 +36,8 @@ impl EquippedWeapon {
     fn next(self) -> Self {
         match self {
             Self::Hosts => Self::Censer,
-            Self::Censer => Self::Hosts,
+            Self::Censer => Self::Paten,
+            Self::Paten => Self::Hosts,
         }
     }
 }
@@ -65,6 +68,9 @@ mod tests {
 
         app.update();
         assert_eq!(weapon(&app), EquippedWeapon::Censer);
+
+        app.update();
+        assert_eq!(weapon(&app), EquippedWeapon::Paten);
 
         app.update();
         assert_eq!(weapon(&app), EquippedWeapon::Hosts);

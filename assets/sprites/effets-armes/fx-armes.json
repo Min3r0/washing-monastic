@@ -50,6 +50,39 @@
         70
       ],
       "boucle": false
+    },
+    "patene-vol": {
+      "fichier": "fx-armes-patene-vol.png",
+      "images": 8,
+      "largeur": 56,
+      "hauteur": 40,
+      "durees_ms": [
+        40,
+        40,
+        40,
+        40,
+        40,
+        40,
+        40,
+        40
+      ],
+      "boucle": true
+    },
+    "patene-ricochet": {
+      "fichier": "fx-armes-patene-ricochet.png",
+      "images": 7,
+      "largeur": 64,
+      "hauteur": 64,
+      "durees_ms": [
+        40,
+        40,
+        40,
+        40,
+        40,
+        40,
+        40
+      ],
+      "boucle": false
     }
   }
 }

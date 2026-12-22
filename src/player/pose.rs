@@ -18,6 +18,10 @@ pub(super) enum Pose {
     Attacking {
         walking: bool,
     },
+    /// Il rattrape l'arme qu'il avait lancée.
+    Catching {
+        walking: bool,
+    },
     /// Il vient de prendre un coup.
     Hurt,
     /// Il tombe : la run est finie.
@@ -64,28 +68,42 @@ impl Facing {
     }
 }
 
+/// Ce que le moine fait de son arme.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum Action {
+    Attack,
+    Catch,
+}
+
 /// Ce que le joueur demande au moine.
 #[derive(Debug, Clone, Copy)]
 pub(super) struct Orders {
-    pub(super) attacking: bool,
+    pub(super) action: Option<Action>,
     pub(super) walking: bool,
 }
 
 /// La pose du moine en vie, selon ce qu'on lui demande. `reaction` est ce
 /// qu'il fait de lui-même : arriver ou grimacer.
 ///
-/// Attaquer passe avant grimacer, pour que le geste reste lisible, et agir
-/// coupe l'arrivée.
+/// Attaquer passe avant grimacer, pour que le geste reste lisible, grimacer
+/// avant rattraper son arme, et agir coupe l'arrivée.
 pub(super) fn living_pose(orders: Orders, reaction: Option<Pose>) -> Pose {
     match (orders, reaction) {
         (
             Orders {
-                attacking: true,
+                action: Some(Action::Attack),
                 walking,
             },
             _,
         ) => Pose::Attacking { walking },
         (_, Some(Pose::Hurt)) => Pose::Hurt,
+        (
+            Orders {
+                action: Some(Action::Catch),
+                walking,
+            },
+            _,
+        ) => Pose::Catching { walking },
         (Orders { walking: true, .. }, _) => Pose::Walking,
         (_, Some(pose)) => pose,
         (_, None) => Pose::Idle,
@@ -97,15 +115,15 @@ mod tests {
     use super::*;
 
     const NOTHING: Orders = Orders {
-        attacking: false,
+        action: None,
         walking: false,
     };
     const WALK: Orders = Orders {
-        attacking: false,
+        action: None,
         walking: true,
     };
     const ATTACK: Orders = Orders {
-        attacking: true,
+        action: Some(Action::Attack),
         walking: false,
     };
 
@@ -160,5 +178,14 @@ mod tests {
             living_pose(ATTACK, hurt),
             Pose::Attacking { walking: false }
         );
+    }
+    #[test]
+    fn a_wound_interrupts_catching_but_walking_does_not() {
+        let catch = Orders {
+            action: Some(Action::Catch),
+            walking: true,
+        };
+        assert_eq!(living_pose(catch, None), Pose::Catching { walking: true });
+        assert_eq!(living_pose(catch, Some(Pose::Hurt)), Pose::Hurt);
     }
 }

@@ -1,0 +1,84 @@
+//! Le geste d'attaque en cours, pour accorder l'animation du moine aux coups.
+
+use bevy::ecs::query::QueryData;
+
+use super::pose::Action;
+use crate::combat::{CenserSwing, EquippedWeapon, HostLauncher, PatenGesture, PatenThrower};
+use crate::sprites::Clip;
+
+/// L'image des animations de lancer où l'hostie quitte la main.
+const HOST_RELEASE_FRAME: usize = 2;
+/// L'image de l'attaque où la patène quitte la main.
+const PATEN_RELEASE_FRAME: usize = 5;
+/// L'image du rattrapage où la patène est de retour dans la main.
+const PATEN_CATCH_FRAME: usize = 1;
+
+/// Les armes du moine.
+#[derive(QueryData)]
+#[query_data(mutable)]
+pub(super) struct Weapons {
+    launcher: &'static HostLauncher,
+    pub(super) censer: &'static mut CenserSwing,
+    thrower: &'static PatenThrower,
+}
+
+impl WeaponsItem<'_, '_> {
+    /// Vrai si l'arme a quitté la main du moine.
+    pub(super) fn is_empty_handed(&self) -> bool {
+        self.thrower.is_empty_handed()
+    }
+
+    /// Le geste en cours avec `weapon`, s'il y en a un.
+    pub(super) fn gesture(&self, weapon: EquippedWeapon) -> Option<Gesture> {
+        match weapon {
+            EquippedWeapon::Hosts => self.launcher.next_throw_in().map(Gesture::NextThrowIn),
+            EquippedWeapon::Censer => self.censer.turn_elapsed().map(Gesture::TurningFor),
+            EquippedWeapon::Paten => self.thrower.gesture().map(Gesture::Paten),
+        }
+    }
+}
+
+/// Où en est l'attaque du moine.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub(super) enum Gesture {
+    /// La prochaine hostie part dans ce nombre de secondes.
+    NextThrowIn(f32),
+    /// L'encensoir tourne depuis ce nombre de secondes.
+    TurningFor(f32),
+    /// Le moine lance ou rattrape la patène.
+    Paten(PatenGesture),
+}
+
+impl Gesture {
+    /// Attaquer, ou rattraper son arme ?
+    pub(super) fn action(self) -> Action {
+        match self {
+            Self::Paten(PatenGesture::Catching(_)) => Action::Catch,
+            Self::NextThrowIn(_) | Self::TurningFor(_) | Self::Paten(_) => Action::Attack,
+        }
+    }
+
+    /// Où commencer l'animation `clip` de ce geste, en secondes.
+    pub(super) fn progress(self, clip: &Clip) -> f32 {
+        match self {
+            Self::NextThrowIn(seconds) => throw_progress(clip, seconds),
+            Self::TurningFor(seconds) => seconds,
+            Self::Paten(PatenGesture::Throwing(seconds)) => {
+                (clip.start_of(PATEN_RELEASE_FRAME) + seconds).max(0.0)
+            }
+            Self::Paten(PatenGesture::Catching(seconds)) => {
+                clip.start_of(PATEN_CATCH_FRAME) + seconds
+            }
+        }
+    }
+}
+
+/// Où commencer l'animation de lancer, en secondes, pour que la prochaine
+/// hostie (dans `next_throw_in` secondes) parte quand la main se tend.
+fn throw_progress(clip: &Clip, next_throw_in: f32) -> f32 {
+    let duration = clip.duration();
+    if duration <= 0.0 {
+        return 0.0;
+    }
+    (clip.start_of(HOST_RELEASE_FRAME) - next_throw_in).rem_euclid(duration)
+}
