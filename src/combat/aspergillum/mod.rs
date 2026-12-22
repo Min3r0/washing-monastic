@@ -1,0 +1,165 @@
+//! Goupillon : arrose d'eau bénite tout ce qui est devant le moine.
+//!
+//! Chaque coup (voir [`swing`]) touche d'un seul coup tous les ennemis dans un
+//! [`cone`] : il les blesse, les repousse et les « lave » (voir [`washed`]),
+//! ce qui les rend plus fragiles pendant quelques secondes.
+
+use bevy::prelude::*;
+
+use super::recovery::inflict;
+use super::weapon::WeaponSet;
+use super::{
+    CombatSet, EquippedWeapon, Health, HitRecovery, Hitbox, Knockback, Team, WEAPON_EFFECTS,
+};
+use crate::controls::{AimIntent, ControlsSet, FireIntent};
+use crate::sprites::{Clip, ClipLoader, EFFECT_Z, Pivot, SpriteAnimation, one_shot_effect};
+
+mod cone;
+mod swing;
+mod washed;
+
+use cone::Cone;
+pub use swing::AspergillumSwing;
+use washed::{Washed, wash};
+
+/// Fait donner les coups de goupillon et sécher les ennemis lavés.
+pub(super) struct AspergillumPlugin;
+
+impl Plugin for AspergillumPlugin {
+    fn build(&self, app: &mut App) {
+        app.init_resource::<AspergillumClips>()
+            .add_message::<Splash>()
+            .add_plugins(washed::WashedPlugin)
+            .add_systems(
+                Update,
+                (
+                    swing_aspergillums
+                        .in_set(CombatSet::Tick)
+                        .after(ControlsSet)
+                        .after(WeaponSet),
+                    (show_splashes, hit_with_splashes).in_set(CombatSet::ResolveHits),
+                ),
+            );
+    }
+}
+
+/// Points de vie retirés à chaque ennemi arrosé.
+const SPLASH_DAMAGE: f32 = 2.0;
+/// Distance dont recule un ennemi arrosé, en pixels.
+const PUSH_DISTANCE: f32 = 80.0;
+/// Distance au centre du moine où commence le dessin de l'eau, en pixels :
+/// au bout du goupillon.
+const SPLASH_OFFSET: f32 = 34.0;
+/// Le pixel du dessin de l'eau d'où elle jaillit : au milieu du bord gauche.
+const SPLASH_PIVOT: Vec2 = Vec2::new(0.0, 100.0);
+
+/// De l'eau vient de quitter le goupillon.
+#[derive(Message, Debug, Clone, Copy)]
+struct Splash(Cone);
+
+/// L'eau du goupillon, chargée une seule fois.
+#[derive(Resource)]
+struct AspergillumClips {
+    splash: Clip,
+    impact: Clip,
+    drops: Clip,
+}
+
+impl FromWorld for AspergillumClips {
+    fn from_world(world: &mut World) -> Self {
+        let clips = ClipLoader::new(world).load(WEAPON_EFFECTS, Pivot::Center);
+        Self {
+            splash: clips.clip("goupillon-gerbe").with_pivot(SPLASH_PIVOT),
+            impact: clips.clip("impact-eau"),
+            drops: clips.clip("etat-lave"),
+        }
+    }
+}
+
+fn swing_aspergillums(
+    time: Res<Time>,
+    fire: Res<FireIntent>,
+    aim: Res<AimIntent>,
+    weapon: Res<EquippedWeapon>,
+    mut splashes: MessageWriter<Splash>,
+    mut swings: Query<(&mut AspergillumSwing, &Transform, Option<&Health>)>,
+) {
+    let is_equipped = *weapon == EquippedWeapon::Aspergillum;
+    for (mut swing, transform, health) in &mut swings {
+        let can_swing = is_equipped && !health.is_some_and(Health::is_dead);
+        if !can_swing {
+            swing.cancel();
+        }
+        let origin = transform.translation.truncate();
+        let aimed = aim.direction_from(origin);
+        // Le bras se repose même si le moine a changé d'arme : en changer
+        // deux fois ne fait pas gagner de coup.
+        if let Some(direction) = swing.advance(time.delta_secs(), fire.0 && can_swing, aimed) {
+            splashes.write(Splash(Cone { origin, direction }));
+        }
+    }
+}
+
+/// Dessine l'eau qui jaillit.
+fn show_splashes(
+    mut commands: Commands,
+    clips: Res<AspergillumClips>,
+    mut splashes: MessageReader<Splash>,
+) {
+    for Splash(Cone { origin, direction }) in splashes.read() {
+        let start = origin + direction * SPLASH_OFFSET;
+        // L'image pointe vers la droite : on la tourne vers la visée.
+        commands
+            .spawn(one_shot_effect(
+                SpriteAnimation::new(&clips.splash),
+                start.extend(EFFECT_Z),
+            ))
+            .insert(
+                Transform::from_translation(start.extend(EFFECT_Z))
+                    .with_rotation(Quat::from_rotation_z(direction.to_angle())),
+            );
+    }
+}
+
+/// Blesse, repousse et lave les ennemis arrosés.
+fn hit_with_splashes(
+    mut commands: Commands,
+    clips: Res<AspergillumClips>,
+    mut splashes: MessageReader<Splash>,
+    mut targets: Query<(
+        Entity,
+        &Transform,
+        &Hitbox,
+        &Team,
+        &mut Health,
+        Option<&mut HitRecovery>,
+        Option<&mut Knockback>,
+        Option<&mut Washed>,
+    )>,
+) {
+    for Splash(cone) in splashes.read() {
+        for (target, transform, hitbox, team, mut health, mut recovery, knockback, washed) in
+            &mut targets
+        {
+            let position = transform.translation.truncate();
+            if *team != Team::Enemies || health.is_dead() || !cone.reaches(position, *hitbox) {
+                continue;
+            }
+            inflict(&mut health, recovery.as_deref_mut(), SPLASH_DAMAGE);
+            commands.spawn(one_shot_effect(
+                SpriteAnimation::new(&clips.impact),
+                position.extend(EFFECT_Z),
+            ));
+            if health.is_dead() {
+                continue;
+            }
+            if let Some(mut knockback) = knockback {
+                knockback.start(cone.push_direction(position) * PUSH_DISTANCE);
+            }
+            wash(&mut commands, &clips, target, *hitbox, &mut health, washed);
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests;

@@ -34,6 +34,7 @@ la run, on en change à tout moment avec Tab ou (Y).
 | hosties   | à distance     | une rafale vers la visée, 1 point de dégâts par hostie                 |
 | encensoir | corps à corps  | tourne autour du moine et sème des nuages d'encens, 2 points par coup  |
 | patène    | à distance     | ricoche sur les murs et revient, 3 points à chaque passage             |
+| goupillon | en cône        | repousse et « lave » les ennemis devant le moine, 2 points par coup    |
 
 L'encensoir touche tous les ennemis à portée, une fois par tour. Ses nuages restent 2 secondes
 au sol : les ennemis qui les traversent sont deux fois plus lents et perdent 1 point de vie
@@ -43,6 +44,11 @@ La patène traverse les ennemis et les blesse tous, une fois par trajet entre de
 troisième ricochet (ou après 1,5 seconde de vol), elle revient droit vers le moine, en passant
 par-dessus les murs s'il le faut, et blesse encore ceux qu'elle croise. Tant qu'elle vole, le
 moine a les mains vides : il faut la rattraper avant de la relancer.
+
+Le goupillon arrose d'eau bénite tous les ennemis devant le moine, à courte distance. Il les
+fait reculer et les « lave » : pendant 3 secondes, des gouttes les entourent et tous les coups,
+même ceux d'une autre arme, leur font moitié plus mal. Le Prieur maudit peut être lavé, mais il
+est trop lourd pour être repoussé.
 
 ## Vie du moine
 

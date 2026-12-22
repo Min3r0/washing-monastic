@@ -29,6 +29,8 @@ pub enum EquippedWeapon {
     Censer,
     /// La patène, qui ricoche sur les murs et revient.
     Paten,
+    /// Le goupillon, qui arrose devant le moine.
+    Aspergillum,
 }
 
 impl EquippedWeapon {
@@ -37,7 +39,8 @@ impl EquippedWeapon {
         match self {
             Self::Hosts => Self::Censer,
             Self::Censer => Self::Paten,
-            Self::Paten => Self::Hosts,
+            Self::Paten => Self::Aspergillum,
+            Self::Aspergillum => Self::Hosts,
         }
     }
 }
@@ -71,6 +74,9 @@ mod tests {
 
         app.update();
         assert_eq!(weapon(&app), EquippedWeapon::Paten);
+
+        app.update();
+        assert_eq!(weapon(&app), EquippedWeapon::Aspergillum);
 
         app.update();
         assert_eq!(weapon(&app), EquippedWeapon::Hosts);

@@ -20,6 +20,8 @@ impl Plugin for HealthPlugin {
 pub struct Health {
     current: f32,
     max: f32,
+    /// Par combien sont multipliés les dégâts reçus.
+    damage_factor: f32,
 }
 
 /// Une entité qui reste en jeu quand sa vie tombe à zéro, parce qu'un autre
@@ -38,7 +40,11 @@ impl Health {
     /// Une entité en pleine forme avec `max` points de vie.
     #[must_use]
     pub fn new(max: f32) -> Self {
-        Self { current: max, max }
+        Self {
+            current: max,
+            max,
+            damage_factor: 1.0,
+        }
     }
 
     /// Points de vie quand l'entité est en pleine forme.
@@ -69,9 +75,16 @@ impl Health {
         self.current <= 0.0
     }
 
-    /// Retire `amount` points de vie, sans descendre sous zéro.
+    /// Retire `amount` points de vie, sans descendre sous zéro. Une entité
+    /// fragilisée en perd davantage.
     pub fn take_damage(&mut self, amount: f32) {
-        self.current = (self.current - amount).max(0.0);
+        self.current = (self.current - amount * self.damage_factor).max(0.0);
+    }
+
+    /// Multiplie par `factor` tous les dégâts reçus à partir de maintenant
+    /// (1 : dégâts normaux).
+    pub(super) fn set_damage_factor(&mut self, factor: f32) {
+        self.damage_factor = factor;
     }
 }
 
@@ -110,6 +123,17 @@ mod tests {
         health.take_damage(1.0);
         assert!((health.current() - 2.0).abs() < 1e-6);
         assert!(!health.is_dead());
+    }
+
+    #[test]
+    fn a_weakened_entity_loses_more_health() {
+        let mut health = Health::new(5.0);
+        health.set_damage_factor(1.5);
+        health.take_damage(2.0);
+        assert!((health.current() - 2.0).abs() < 1e-6);
+        health.set_damage_factor(1.0);
+        health.take_damage(1.0);
+        assert!((health.current() - 1.0).abs() < 1e-6);
     }
 
     #[test]

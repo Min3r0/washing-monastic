@@ -6,7 +6,7 @@
 use bevy::prelude::*;
 
 use super::{Emerging, Enemy, emerging_body, faces_right, player_position};
-use crate::combat::{ContactDamage, DeathClip, Health, Hitbox, Incensed, Team};
+use crate::combat::{ContactDamage, DeathClip, Health, Hitbox, Incensed, Knockback, Team};
 use crate::player::Player;
 use crate::sprites::{
     Clip, ClipLoader, Pivot, SHADOW_IMAGE, SheetSource, SpriteAnimation, sheet_source,
@@ -84,6 +84,7 @@ pub(super) fn spawn_charger(commands: &mut Commands, assets: &ChargerAssets, pos
             radius: CHARGER_RADIUS,
         },
         Health::new(CHARGER_HEALTH),
+        Knockback::default(),
         ContactDamage {
             damage: CHARGER_CONTACT_DAMAGE,
         },

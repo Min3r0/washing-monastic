@@ -6,7 +6,7 @@
 use bevy::prelude::*;
 
 use super::{Emerging, Enemy, emerging_body, player_position};
-use crate::combat::{DeathClip, Health, Hitbox, ImpactClip, Incensed, Projectile, Team};
+use crate::combat::{DeathClip, Health, Hitbox, ImpactClip, Incensed, Knockback, Projectile, Team};
 use crate::player::Player;
 use crate::sprites::{PROJECTILE_Z, SpriteAnimation};
 
@@ -78,6 +78,7 @@ pub(super) fn spawn_shooter(commands: &mut Commands, assets: &ShooterAssets, pos
             radius: SHOOTER_RADIUS,
         },
         Health::new(SHOOTER_HEALTH),
+        Knockback::default(),
         DeathClip(assets.death.clone()),
         emerging_body(
             &assets.arrival,
