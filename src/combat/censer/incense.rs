@@ -6,14 +6,9 @@
 use bevy::prelude::*;
 
 use crate::combat::recovery::inflict;
-use crate::combat::{CombatSet, Health, HitRecovery, Hitbox, Team};
+use crate::combat::{CombatSet, Health, HitRecovery, Hitbox, Team, WEAPON_EFFECTS};
 use crate::run::RunScoped;
-use crate::sprites::{
-    Clip, ClipLoader, DepthSorted, Pivot, SheetSource, SpriteAnimation, one_shot_effect,
-    sheet_source,
-};
-
-const SHEETS: SheetSource = sheet_source!("effets-armes", "fx-armes.json");
+use crate::sprites::{Clip, ClipLoader, DepthSorted, Pivot, SpriteAnimation, one_shot_effect};
 
 /// Durée de vie d'un nuage, en secondes, avant qu'il se dissipe.
 const CLOUD_LIFETIME: f32 = 2.0;
@@ -90,7 +85,7 @@ pub(super) struct IncenseClips {
 
 impl FromWorld for IncenseClips {
     fn from_world(world: &mut World) -> Self {
-        let clips = ClipLoader::new(world).load(SHEETS, Pivot::Center);
+        let clips = ClipLoader::new(world).load(WEAPON_EFFECTS, Pivot::Center);
         let cloud = |name| clips.clip(name).with_pivot(CLOUD_PIVOT);
         Self {
             arrival: cloud("encens-apparition"),

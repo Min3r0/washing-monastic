@@ -1,0 +1,376 @@
+{
+  "point_au_sol": [
+    128,
+    177
+  ],
+  "animations": {
+    "idle": {
+      "fichier": "moine-patene-idle.png",
+      "images": 8,
+      "largeur": 256,
+      "hauteur": 220,
+      "durees_ms": [
+        130,
+        130,
+        130,
+        130,
+        130,
+        130,
+        130,
+        130
+      ],
+      "boucle": true
+    },
+    "marche": {
+      "fichier": "moine-patene-marche.png",
+      "images": 8,
+      "largeur": 256,
+      "hauteur": 220,
+      "durees_ms": [
+        90,
+        90,
+        90,
+        90,
+        90,
+        90,
+        90,
+        90
+      ],
+      "boucle": true
+    },
+    "attaque": {
+      "fichier": "moine-patene-attaque.png",
+      "images": 9,
+      "largeur": 256,
+      "hauteur": 220,
+      "durees_ms": [
+        50,
+        60,
+        70,
+        90,
+        45,
+        60,
+        90,
+        80,
+        80
+      ],
+      "boucle": false,
+      "depart_du_coup": {
+        "image": 5,
+        "point": [
+          163,
+          107
+        ]
+      }
+    },
+    "marche-attaque": {
+      "fichier": "moine-patene-marche-attaque.png",
+      "images": 9,
+      "largeur": 256,
+      "hauteur": 220,
+      "durees_ms": [
+        50,
+        60,
+        70,
+        90,
+        45,
+        60,
+        90,
+        80,
+        80
+      ],
+      "boucle": false
+    },
+    "degats-attente": {
+      "fichier": "moine-patene-degats-attente.png",
+      "images": 4,
+      "largeur": 256,
+      "hauteur": 220,
+      "durees_ms": [
+        60,
+        80,
+        80,
+        80
+      ],
+      "boucle": false
+    },
+    "attente": {
+      "fichier": "moine-patene-attente.png",
+      "images": 8,
+      "largeur": 256,
+      "hauteur": 220,
+      "durees_ms": [
+        130,
+        130,
+        130,
+        130,
+        130,
+        130,
+        130,
+        130
+      ],
+      "boucle": true
+    },
+    "marche-attente": {
+      "fichier": "moine-patene-marche-attente.png",
+      "images": 8,
+      "largeur": 256,
+      "hauteur": 220,
+      "durees_ms": [
+        90,
+        90,
+        90,
+        90,
+        90,
+        90,
+        90,
+        90
+      ],
+      "boucle": true
+    },
+    "rattrapage": {
+      "fichier": "moine-patene-rattrapage.png",
+      "images": 4,
+      "largeur": 256,
+      "hauteur": 220,
+      "durees_ms": [
+        60,
+        70,
+        80,
+        80
+      ],
+      "boucle": false
+    },
+    "marche-rattrapage": {
+      "fichier": "moine-patene-marche-rattrapage.png",
+      "images": 4,
+      "largeur": 256,
+      "hauteur": 220,
+      "durees_ms": [
+        60,
+        70,
+        80,
+        80
+      ],
+      "boucle": false
+    },
+    "degats": {
+      "fichier": "moine-patene-degats.png",
+      "images": 4,
+      "largeur": 256,
+      "hauteur": 220,
+      "durees_ms": [
+        60,
+        80,
+        80,
+        80
+      ],
+      "boucle": false
+    },
+    "idle-dos": {
+      "fichier": "moine-patene-idle-dos.png",
+      "images": 8,
+      "largeur": 256,
+      "hauteur": 220,
+      "durees_ms": [
+        130,
+        130,
+        130,
+        130,
+        130,
+        130,
+        130,
+        130
+      ],
+      "boucle": true
+    },
+    "marche-dos": {
+      "fichier": "moine-patene-marche-dos.png",
+      "images": 8,
+      "largeur": 256,
+      "hauteur": 220,
+      "durees_ms": [
+        90,
+        90,
+        90,
+        90,
+        90,
+        90,
+        90,
+        90
+      ],
+      "boucle": true
+    },
+    "attaque-dos": {
+      "fichier": "moine-patene-attaque-dos.png",
+      "images": 9,
+      "largeur": 256,
+      "hauteur": 220,
+      "durees_ms": [
+        50,
+        60,
+        70,
+        90,
+        45,
+        60,
+        90,
+        80,
+        80
+      ],
+      "boucle": false,
+      "depart_du_coup": {
+        "image": 5,
+        "point": [
+          104,
+          71
+        ]
+      }
+    },
+    "marche-attaque-dos": {
+      "fichier": "moine-patene-marche-attaque-dos.png",
+      "images": 9,
+      "largeur": 256,
+      "hauteur": 220,
+      "durees_ms": [
+        50,
+        60,
+        70,
+        90,
+        45,
+        60,
+        90,
+        80,
+        80
+      ],
+      "boucle": false
+    },
+    "degats-attente-dos": {
+      "fichier": "moine-patene-degats-attente-dos.png",
+      "images": 4,
+      "largeur": 256,
+      "hauteur": 220,
+      "durees_ms": [
+        60,
+        80,
+        80,
+        80
+      ],
+      "boucle": false
+    },
+    "attente-dos": {
+      "fichier": "moine-patene-attente-dos.png",
+      "images": 8,
+      "largeur": 256,
+      "hauteur": 220,
+      "durees_ms": [
+        130,
+        130,
+        130,
+        130,
+        130,
+        130,
+        130,
+        130
+      ],
+      "boucle": true
+    },
+    "marche-attente-dos": {
+      "fichier": "moine-patene-marche-attente-dos.png",
+      "images": 8,
+      "largeur": 256,
+      "hauteur": 220,
+      "durees_ms": [
+        90,
+        90,
+        90,
+        90,
+        90,
+        90,
+        90,
+        90
+      ],
+      "boucle": true
+    },
+    "rattrapage-dos": {
+      "fichier": "moine-patene-rattrapage-dos.png",
+      "images": 4,
+      "largeur": 256,
+      "hauteur": 220,
+      "durees_ms": [
+        60,
+        70,
+        80,
+        80
+      ],
+      "boucle": false
+    },
+    "marche-rattrapage-dos": {
+      "fichier": "moine-patene-marche-rattrapage-dos.png",
+      "images": 4,
+      "largeur": 256,
+      "hauteur": 220,
+      "durees_ms": [
+        60,
+        70,
+        80,
+        80
+      ],
+      "boucle": false
+    },
+    "degats-dos": {
+      "fichier": "moine-patene-degats-dos.png",
+      "images": 4,
+      "largeur": 256,
+      "hauteur": 220,
+      "durees_ms": [
+        60,
+        80,
+        80,
+        80
+      ],
+      "boucle": false
+    },
+    "apparition": {
+      "fichier": "moine-patene-apparition.png",
+      "images": 9,
+      "largeur": 256,
+      "hauteur": 220,
+      "durees_ms": [
+        70,
+        70,
+        80,
+        90,
+        80,
+        80,
+        80,
+        80,
+        120
+      ],
+      "boucle": false
+    },
+    "mort": {
+      "fichier": "moine-patene-mort.png",
+      "images": 15,
+      "largeur": 256,
+      "hauteur": 220,
+      "durees_ms": [
+        70,
+        90,
+        100,
+        130,
+        150,
+        70,
+        60,
+        110,
+        350,
+        110,
+        110,
+        110,
+        110,
+        120,
+        400
+      ],
+      "boucle": false
+    }
+  }
+}

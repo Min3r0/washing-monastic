@@ -1,5 +1,5 @@
 //! Murs : le moine et les ennemis restent sur le sol, les projectiles
-//! s'écrasent contre les murs.
+//! s'écrasent contre les murs, et la patène ricoche dessus.
 //!
 //! Le sol praticable est une liste de rectangles (salles et couloirs). Une
 //! entité qui en sort, par exemple en marchant dans un mur, est ramenée au
@@ -8,7 +8,7 @@
 use bevy::prelude::*;
 
 use super::layout::{Corridor, FloorLayout, WALL_THICKNESS};
-use crate::combat::{Hitbox, Projectile};
+use crate::combat::{Hitbox, PATEN_RADIUS, Paten, Projectile};
 
 /// Un couloir déborde de cette longueur dans chaque salle qu'il relie, pour
 /// que le passage de la salle au couloir soit continu même pour un gros
@@ -88,6 +88,25 @@ impl WalkableArea {
             })
             .unwrap_or(point)
     }
+
+    /// Vrai si un cercle de rayon `radius` posé en `point` tient entièrement
+    /// sur le sol.
+    fn fits(&self, point: Vec2, radius: f32) -> bool {
+        self.nearest_standing_point(point, radius) == point
+    }
+
+    /// La direction que prend un cercle après avoir ricoché, quand il allait
+    /// de `from`, où il tient, vers `to`, où il ne tient plus.
+    fn bounce(&self, direction: Vec2, from: Vec2, to: Vec2, radius: f32) -> Vec2 {
+        let hits_side = !self.fits(Vec2::new(to.x, from.y), radius);
+        let hits_top_or_bottom = !self.fits(Vec2::new(from.x, to.y), radius);
+        match (hits_side, hits_top_or_bottom) {
+            (true, false) => Vec2::new(-direction.x, direction.y),
+            (false, true) => Vec2::new(direction.x, -direction.y),
+            // Dans un coin, ou pile sur l'angle d'un mur : demi-tour.
+            _ => -direction,
+        }
+    }
 }
 
 /// Le sol praticable d'un couloir : il déborde dans les salles ouvertes et
@@ -139,86 +158,28 @@ pub(super) fn stop_projectiles_at_walls(
     }
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn two_rooms_and_a_corridor() -> WalkableArea {
-        WalkableArea {
-            rects: vec![
-                Rect::new(-500.0, -300.0, -100.0, 300.0),
-                Rect::new(100.0, -300.0, 500.0, 300.0),
-                // Couloir horizontal de x = -100 à 100, débordant dans les salles.
-                Rect::new(-180.0, -60.0, 180.0, 60.0),
-            ],
+/// Fait ricocher sur les murs les patènes qui ne sont pas sur le retour.
+pub(super) fn bounce_patens_off_walls(
+    area: Res<WalkableArea>,
+    mut patens: Query<(&mut Transform, &mut Paten)>,
+) {
+    for (mut transform, mut paten) in &mut patens {
+        let position = transform.translation.truncate();
+        if paten.is_returning() || area.fits(position, PATEN_RADIUS) {
+            continue;
         }
-    }
-
-    #[test]
-    fn a_body_on_the_floor_stays_put() {
-        let area = two_rooms_and_a_corridor();
-        let point = Vec2::new(-300.0, 100.0);
-        assert_eq!(area.nearest_standing_point(point, 20.0), point);
-    }
-
-    #[test]
-    fn a_body_in_a_wall_slides_along_it() {
-        let area = two_rooms_and_a_corridor();
-        let pushed = area.nearest_standing_point(Vec2::new(-300.0, 295.0), 20.0);
-        assert_eq!(pushed, Vec2::new(-300.0, 280.0));
-    }
-
-    #[test]
-    fn a_body_can_walk_through_the_corridor() {
-        let area = two_rooms_and_a_corridor();
-        // Pas à pas d'une salle à l'autre, en restant au milieu du couloir.
-        let mut position = Vec2::new(-300.0, 0.0);
-        while position.x < 300.0 {
-            let next = position + Vec2::new(5.0, 0.0);
-            position = area.nearest_standing_point(next, 20.0);
-            assert_eq!(position, next, "bloqué en {position}");
+        let previous = paten.previous_position();
+        let from = area.nearest_standing_point(previous, PATEN_RADIUS);
+        if from.distance(previous) > PATEN_RADIUS {
+            // Les portes se sont fermées en la laissant dehors.
+            paten.recall();
+            continue;
         }
-    }
-
-    #[test]
-    fn projectiles_stop_outside_the_floor() {
-        let area = two_rooms_and_a_corridor();
-        assert!(area.contains(Vec2::new(0.0, 0.0)));
-        assert!(!area.contains(Vec2::new(0.0, 200.0)));
-    }
-
-    #[test]
-    fn a_closed_room_has_no_way_out() {
-        let layout = FloorLayout::generate(5);
-        let room = WalkableArea::single_room(&layout, 0);
-        for corridor in &layout.corridors {
-            assert!(!room.contains(corridor.floor.center()));
-        }
-        let whole = WalkableArea::whole_floor(&layout);
-        for corridor in &layout.corridors {
-            assert!(whole.contains(corridor.floor.center()));
-        }
-    }
-
-    #[test]
-    fn a_sealed_room_blocks_only_its_own_doors() {
-        // Plusieurs graines : la salle du boss est tour à tour de chaque côté.
-        for seed in 0..50 {
-            let layout = FloorLayout::generate(seed);
-            for sealed in 0..layout.rooms.len() {
-                let area = WalkableArea::floor_without_room(&layout, sealed);
-                assert!(!area.contains(layout.rooms[sealed].floor.center()));
-                for corridor in &layout.corridors {
-                    assert!(area.contains(corridor.floor.center()));
-                    for (room, door) in corridor.doors {
-                        assert_eq!(
-                            area.contains(door.center()),
-                            room != sealed,
-                            "graine {seed}, salle {sealed} scellée, porte de {room}"
-                        );
-                    }
-                }
-            }
-        }
+        let bounced = area.bounce(paten.direction(), from, position, PATEN_RADIUS);
+        paten.ricochet(bounced);
+        transform.translation = from.extend(transform.translation.z);
     }
 }
+
+#[cfg(test)]
+mod tests;

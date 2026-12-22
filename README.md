@@ -33,10 +33,16 @@ la run, on en change à tout moment avec Tab ou (Y).
 |-----------|----------------|------------------------------------------------------------------------|
 | hosties   | à distance     | une rafale vers la visée, 1 point de dégâts par hostie                 |
 | encensoir | corps à corps  | tourne autour du moine et sème des nuages d'encens, 2 points par coup  |
+| patène    | à distance     | ricoche sur les murs et revient, 3 points à chaque passage             |
 
 L'encensoir touche tous les ennemis à portée, une fois par tour. Ses nuages restent 2 secondes
 au sol : les ennemis qui les traversent sont deux fois plus lents et perdent 1 point de vie
 toutes les demi-secondes. Le Prieur maudit brûle aussi, mais il n'est pas ralenti.
+
+La patène traverse les ennemis et les blesse tous, une fois par trajet entre deux murs. Au
+troisième ricochet (ou après 1,5 seconde de vol), elle revient droit vers le moine, en passant
+par-dessus les murs s'il le faut, et blesse encore ceux qu'elle croise. Tant qu'elle vole, le
+moine a les mains vides : il faut la rattraper avant de la relancer.
 
 ## Vie du moine
 

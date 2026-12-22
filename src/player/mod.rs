@@ -1,5 +1,5 @@
 //! Le moine joué : apparition, déplacement, vie et mort. Il peut
-//! lancer des hosties ou faire tourner un encensoir.
+//! lancer des hosties, faire tourner un encensoir ou lancer une patène.
 //!
 //! Il apparaît au début de chaque run. Les ennemis le blessent ; après
 //! chaque coup, il a un court répit (il clignote). Quand sa vie tombe à
@@ -9,18 +9,21 @@ use bevy::prelude::*;
 
 use crate::combat::{
     CenserSwing, CombatSet, EquippedWeapon, Health, HitRecovery, Hitbox, HostLauncher,
-    KeepWhenDead, Team,
+    KeepWhenDead, PatenThrower, Team,
 };
 use crate::controls::{ControlsSet, MovementIntent};
 use crate::run::{RunScoped, RunState};
 use crate::sprites::{DepthSorted, SpriteAnimation, body_shadow};
 
+mod clips;
+mod gesture;
 mod health_bar;
 mod look;
 mod pose;
 
+use clips::{BODY_HEIGHT, MonkClips};
 pub use health_bar::HealthBar;
-use look::{MonkClips, MonkLook};
+use look::MonkLook;
 
 /// Fait apparaître le moine, le déplace selon les contrôles et termine la
 /// run à sa mort.
@@ -71,6 +74,7 @@ fn spawn_player(mut commands: Commands, clips: Res<MonkClips>, weapon: Res<Equip
         Player,
         HostLauncher::default(),
         CenserSwing::default(),
+        PatenThrower::default(),
         Team::Monk,
         Hitbox {
             radius: PLAYER_RADIUS,
@@ -82,14 +86,10 @@ fn spawn_player(mut commands: Commands, clips: Res<MonkClips>, weapon: Res<Equip
         MonkLook::default(),
         SpriteAnimation::new(&clips.with(*weapon).arrival),
         DepthSorted {
-            body_height: look::BODY_HEIGHT + FRONT_LEAD,
+            body_height: BODY_HEIGHT + FRONT_LEAD,
         },
         Transform::default(),
-        children![body_shadow(
-            clips.shadow.clone(),
-            look::BODY_HEIGHT,
-            SHADOW_SCALE
-        )],
+        children![body_shadow(clips.shadow.clone(), BODY_HEIGHT, SHADOW_SCALE)],
     ));
 }
 
