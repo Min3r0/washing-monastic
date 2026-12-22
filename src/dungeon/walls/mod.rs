@@ -1,5 +1,6 @@
 //! Murs : le moine et les ennemis restent sur le sol, les projectiles
-//! s'écrasent contre les murs, et la patène ricoche dessus.
+//! s'écrasent contre les murs, la patène ricoche dessus et le rayon de
+//! l'ostensoir s'y arrête.
 //!
 //! Le sol praticable est une liste de rectangles (salles et couloirs). Une
 //! entité qui en sort, par exemple en marchant dans un mur, est ramenée au
@@ -8,7 +9,7 @@
 use bevy::prelude::*;
 
 use super::layout::{Corridor, FloorLayout, WALL_THICKNESS};
-use crate::combat::{Hitbox, PATEN_RADIUS, Paten, Projectile};
+use crate::combat::{Hitbox, MonstranceBeam, PATEN_RADIUS, Paten, Projectile};
 
 /// Un couloir déborde de cette longueur dans chaque salle qu'il relie, pour
 /// que le passage de la salle au couloir soit continu même pour un gros
@@ -95,6 +96,25 @@ impl WalkableArea {
         self.nearest_standing_point(point, radius) == point
     }
 
+    /// La longueur de sol devant `origin`, dans la `direction` donnée (de
+    /// longueur 1), avant le premier mur.
+    fn distance_to_wall(&self, origin: Vec2, direction: Vec2) -> f32 {
+        let crossings: Vec<_> = self
+            .rects
+            .iter()
+            .filter_map(|rect| crossing(*rect, origin, direction))
+            .collect();
+        // D'un rectangle à l'autre, tant qu'ils se touchent sur le trajet.
+        let mut reach = 0.0;
+        while let Some(&(_, exit)) = crossings
+            .iter()
+            .find(|(entry, exit)| *entry <= reach && *exit > reach)
+        {
+            reach = exit;
+        }
+        reach
+    }
+
     /// La direction que prend un cercle après avoir ricoché, quand il allait
     /// de `from`, où il tient, vers `to`, où il ne tient plus.
     fn bounce(&self, direction: Vec2, from: Vec2, to: Vec2, radius: f32) -> Vec2 {
@@ -107,6 +127,26 @@ impl WalkableArea {
             _ => -direction,
         }
     }
+}
+
+/// Les distances où la demi-droite partie de `origin` entre dans `rect` et en
+/// sort, ou `None` si elle ne le traverse pas.
+fn crossing(rect: Rect, origin: Vec2, direction: Vec2) -> Option<(f32, f32)> {
+    let (mut entry, mut exit) = (0.0_f32, f32::INFINITY);
+    for axis in 0..2 {
+        let (from, step) = (origin[axis], direction[axis]);
+        let (low, high) = (rect.min[axis], rect.max[axis]);
+        if step == 0.0 {
+            if from < low || from > high {
+                return None;
+            }
+            continue;
+        }
+        let (a, b) = ((low - from) / step, (high - from) / step);
+        entry = entry.max(a.min(b));
+        exit = exit.min(a.max(b));
+    }
+    (entry < exit).then_some((entry, exit))
 }
 
 /// Le sol praticable d'un couloir : il déborde dans les salles ouvertes et
@@ -154,6 +194,19 @@ pub(super) fn stop_projectiles_at_walls(
     for (transform, mut projectile) in &mut projectiles {
         if !area.contains(transform.translation.truncate()) {
             projectile.spend();
+        }
+    }
+}
+
+/// Arrête les rayons de l'ostensoir au premier mur.
+pub(super) fn stop_beams_at_walls(
+    area: Res<WalkableArea>,
+    mut beams: Query<(&Transform, &mut MonstranceBeam)>,
+) {
+    for (transform, mut beam) in &mut beams {
+        if let Some(direction) = beam.direction() {
+            let origin = transform.translation.truncate();
+            beam.block_at(area.distance_to_wall(origin, direction));
         }
     }
 }

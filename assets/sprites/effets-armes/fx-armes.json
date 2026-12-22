@@ -83,6 +83,141 @@
         40
       ],
       "boucle": false
+    },
+    "rayon-depart-1": {
+      "fichier": "fx-armes-rayon-depart-1.png",
+      "images": 6,
+      "largeur": 48,
+      "hauteur": 56,
+      "durees_ms": [
+        50,
+        50,
+        50,
+        50,
+        50,
+        50
+      ],
+      "boucle": true
+    },
+    "rayon-segment-1": {
+      "fichier": "fx-armes-rayon-segment-1.png",
+      "images": 6,
+      "largeur": 32,
+      "hauteur": 40,
+      "durees_ms": [
+        50,
+        50,
+        50,
+        50,
+        50,
+        50
+      ],
+      "boucle": true
+    },
+    "rayon-impact-1": {
+      "fichier": "fx-armes-rayon-impact-1.png",
+      "images": 6,
+      "largeur": 52,
+      "hauteur": 52,
+      "durees_ms": [
+        50,
+        50,
+        50,
+        50,
+        50,
+        50
+      ],
+      "boucle": true
+    },
+    "rayon-depart-2": {
+      "fichier": "fx-armes-rayon-depart-2.png",
+      "images": 6,
+      "largeur": 48,
+      "hauteur": 56,
+      "durees_ms": [
+        50,
+        50,
+        50,
+        50,
+        50,
+        50
+      ],
+      "boucle": true
+    },
+    "rayon-segment-2": {
+      "fichier": "fx-armes-rayon-segment-2.png",
+      "images": 6,
+      "largeur": 32,
+      "hauteur": 40,
+      "durees_ms": [
+        50,
+        50,
+        50,
+        50,
+        50,
+        50
+      ],
+      "boucle": true
+    },
+    "rayon-impact-2": {
+      "fichier": "fx-armes-rayon-impact-2.png",
+      "images": 6,
+      "largeur": 68,
+      "hauteur": 68,
+      "durees_ms": [
+        50,
+        50,
+        50,
+        50,
+        50,
+        50
+      ],
+      "boucle": true
+    },
+    "rayon-depart-3": {
+      "fichier": "fx-armes-rayon-depart-3.png",
+      "images": 6,
+      "largeur": 48,
+      "hauteur": 56,
+      "durees_ms": [
+        50,
+        50,
+        50,
+        50,
+        50,
+        50
+      ],
+      "boucle": true
+    },
+    "rayon-segment-3": {
+      "fichier": "fx-armes-rayon-segment-3.png",
+      "images": 6,
+      "largeur": 32,
+      "hauteur": 40,
+      "durees_ms": [
+        50,
+        50,
+        50,
+        50,
+        50,
+        50
+      ],
+      "boucle": true
+    },
+    "rayon-impact-3": {
+      "fichier": "fx-armes-rayon-impact-3.png",
+      "images": 6,
+      "largeur": 88,
+      "hauteur": 88,
+      "durees_ms": [
+        50,
+        50,
+        50,
+        50,
+        50,
+        50
+      ],
+      "boucle": true
     }
   }
 }

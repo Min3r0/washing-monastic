@@ -1,8 +1,8 @@
 //! Apparence du moine : quelle animation jouer, et de quel côté le tourner.
 //!
 //! On le voit de face quand il va vers le bas ou sur les côtés, de dos quand
-//! il va vers le haut. Quand il lance des hosties ou la patène, il regarde où
-//! il vise ; quand il fait tourner l'encensoir, il regarde où il va.
+//! il va vers le haut. Quand il lance des hosties ou la patène, ou qu'il lève
+//! l'ostensoir, il regarde où il vise ; quand il fait tourner l'encensoir, il regarde où il va.
 
 use bevy::prelude::*;
 
@@ -70,7 +70,11 @@ pub(super) fn animate_monk(
         };
         let direction = match (pose, *weapon) {
             (Pose::Falling | Pose::Arriving, _) => Vec2::ZERO,
-            (Pose::Attacking { .. }, EquippedWeapon::Hosts | EquippedWeapon::Paten) => aim
+            (Pose::Attacking { .. }, EquippedWeapon::Hosts | EquippedWeapon::Paten)
+            | (
+                Pose::Raising { .. } | Pose::Attacking { .. } | Pose::Lowering { .. },
+                EquippedWeapon::Monstrance,
+            ) => aim
                 .direction_from(transform.translation.truncate())
                 .unwrap_or(Vec2::ZERO),
             _ => movement.0,
@@ -87,9 +91,7 @@ pub(super) fn animate_monk(
         let clip = clips.for_look(wanted);
         if wanted.continues(*look) {
             continue_gesture(&mut animation, clip);
-        } else if let (Pose::Attacking { .. } | Pose::Catching { .. }, Some(gesture)) =
-            (pose, gesture)
-        {
+        } else if let Some(gesture) = gesture.filter(|_| pose.is_gesture()) {
             animation.play_from(clip, gesture.progress(clip));
         } else {
             animation.restart(clip);
@@ -109,6 +111,9 @@ pub(super) fn animate_monk(
             _ => wanted.facing.is_mirrored(),
         });
         weapons.censer.face(wanted.facing.right, wanted.facing.back);
+        weapons
+            .monstrance
+            .face(wanted.facing.right, wanted.facing.back);
         *look = wanted;
     }
 }
@@ -120,6 +125,8 @@ impl MonkLook {
         let same_gesture = matches!(
             (before.pose, self.pose),
             (Pose::Attacking { .. }, Pose::Attacking { .. })
+                | (Pose::Raising { .. }, Pose::Raising { .. })
+                | (Pose::Lowering { .. }, Pose::Lowering { .. })
                 | (Pose::Catching { .. }, Pose::Catching { .. })
         );
         self.weapon == before.weapon && (same_gesture || self.pose == before.pose)

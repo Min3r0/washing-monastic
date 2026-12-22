@@ -69,6 +69,7 @@ impl Plugin for DungeonPlugin {
                         walls::bounce_patens_off_walls,
                     )
                         .in_set(CombatSet::ResolveHits),
+                    walls::stop_beams_at_walls.in_set(CombatSet::MoveProjectiles),
                     // La purification passe avant l'arrivée des ennemis : une
                     // salle qui vient d'être remplie n'est jamais jugée vide.
                     (

@@ -2,8 +2,8 @@
 //! et au corps à corps, répit après un coup.
 //!
 //! Le moine porte une seule arme à la fois ([`EquippedWeapon`]) : les hosties,
-//! lancées vers la visée, l'encensoir, qui tourne autour de lui, ou la patène,
-//! qui ricoche sur les murs et lui revient.
+//! lancées vers la visée, l'encensoir, qui tourne autour de lui, la patène, qui
+//! ricoche sur les murs et lui revient, ou l'ostensoir et son rayon de lumière.
 //! Les projectiles sont génériques : les ennemis tireurs s'en servent aussi.
 
 use bevy::prelude::*;
@@ -16,6 +16,7 @@ mod flash;
 mod health;
 mod hits;
 mod hosts;
+mod monstrance;
 mod paten;
 mod projectile;
 mod recovery;
@@ -29,12 +30,17 @@ pub use flash::HurtFlash;
 pub use health::{DeathClip, Health, KeepWhenDead};
 pub use hits::{Hitbox, Team};
 pub use hosts::HostLauncher;
+#[cfg(test)]
+pub(crate) use monstrance::{
+    LOWER_SECONDS as MONSTRANCE_LOWER_SECONDS, RAISE_SECONDS as MONSTRANCE_RAISE_SECONDS,
+};
+pub use monstrance::{MonstranceBeam, MonstranceGesture};
 pub use paten::{PATEN_RADIUS, Paten, PatenGesture, PatenThrower};
 pub use projectile::{ImpactClip, Projectile};
 pub use recovery::HitRecovery;
 pub use weapon::EquippedWeapon;
 
-/// Les effets propres aux armes du moine : encens, patène en vol…
+/// Les effets propres aux armes du moine : encens, patène en vol, rayon…
 const WEAPON_EFFECTS: SheetSource = sheet_source!("effets-armes", "fx-armes.json");
 
 /// Gère le tir des armes, la vie des projectiles et les dégâts.
@@ -47,6 +53,7 @@ impl Plugin for CombatPlugin {
             hosts::HostsPlugin,
             censer::CenserPlugin,
             paten::PatenPlugin,
+            monstrance::MonstrancePlugin,
             projectile::ProjectilePlugin,
             hits::HitsPlugin,
             contact::ContactPlugin,

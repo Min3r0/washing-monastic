@@ -3,7 +3,10 @@
 use bevy::ecs::query::QueryData;
 
 use super::pose::Action;
-use crate::combat::{CenserSwing, EquippedWeapon, HostLauncher, PatenGesture, PatenThrower};
+use crate::combat::{
+    CenserSwing, EquippedWeapon, HostLauncher, MonstranceBeam, MonstranceGesture, PatenGesture,
+    PatenThrower,
+};
 use crate::sprites::Clip;
 
 /// L'image des animations de lancer où l'hostie quitte la main.
@@ -20,6 +23,7 @@ pub(super) struct Weapons {
     launcher: &'static HostLauncher,
     pub(super) censer: &'static mut CenserSwing,
     thrower: &'static PatenThrower,
+    pub(super) monstrance: &'static mut MonstranceBeam,
 }
 
 impl WeaponsItem<'_, '_> {
@@ -34,6 +38,7 @@ impl WeaponsItem<'_, '_> {
             EquippedWeapon::Hosts => self.launcher.next_throw_in().map(Gesture::NextThrowIn),
             EquippedWeapon::Censer => self.censer.turn_elapsed().map(Gesture::TurningFor),
             EquippedWeapon::Paten => self.thrower.gesture().map(Gesture::Paten),
+            EquippedWeapon::Monstrance => self.monstrance.gesture().map(Gesture::Monstrance),
         }
     }
 }
@@ -47,14 +52,21 @@ pub(super) enum Gesture {
     TurningFor(f32),
     /// Le moine lance ou rattrape la patène.
     Paten(PatenGesture),
+    /// Le moine lève, tient ou baisse l'ostensoir.
+    Monstrance(MonstranceGesture),
 }
 
 impl Gesture {
-    /// Attaquer, ou rattraper son arme ?
+    /// Ce que le moine fait de son arme.
     pub(super) fn action(self) -> Action {
         match self {
             Self::Paten(PatenGesture::Catching(_)) => Action::Catch,
-            Self::NextThrowIn(_) | Self::TurningFor(_) | Self::Paten(_) => Action::Attack,
+            Self::Monstrance(MonstranceGesture::Raising(_)) => Action::Raise,
+            Self::Monstrance(MonstranceGesture::Lowering(_)) => Action::Lower,
+            Self::NextThrowIn(_)
+            | Self::TurningFor(_)
+            | Self::Paten(_)
+            | Self::Monstrance(MonstranceGesture::Shining(_)) => Action::Attack,
         }
     }
 
@@ -62,7 +74,12 @@ impl Gesture {
     pub(super) fn progress(self, clip: &Clip) -> f32 {
         match self {
             Self::NextThrowIn(seconds) => throw_progress(clip, seconds),
-            Self::TurningFor(seconds) => seconds,
+            Self::TurningFor(seconds)
+            | Self::Monstrance(
+                MonstranceGesture::Raising(seconds)
+                | MonstranceGesture::Shining(seconds)
+                | MonstranceGesture::Lowering(seconds),
+            ) => seconds,
             Self::Paten(PatenGesture::Throwing(seconds)) => {
                 (clip.start_of(PATEN_RELEASE_FRAME) + seconds).max(0.0)
             }
