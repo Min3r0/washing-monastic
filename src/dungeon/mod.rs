@@ -69,6 +69,7 @@ impl Plugin for DungeonPlugin {
                     // salle qui vient d'être remplie n'est jamais jugée vide.
                     (
                         rooms::purify_cleared_rooms,
+                        rooms::unseal_boss_room,
                         rooms::close_room_on_entry,
                         rooms::spawn_room_enemies,
                         (

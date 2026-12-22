@@ -50,11 +50,12 @@ struct Furniture {
     font: Clip,
 }
 
-/// La barrière magique qui ferme une porte pendant le combat.
+/// La barrière magique qui ferme une porte : pendant le combat, ou tant que
+/// la salle du boss est scellée.
 #[derive(Debug, Clone)]
 pub(super) struct Barrier {
     pub(super) closed: Clip,
-    /// Elle se dissipe quand la salle est purifiée.
+    /// Elle se dissipe quand la porte s'ouvre.
     pub(super) opening: Clip,
 }
 

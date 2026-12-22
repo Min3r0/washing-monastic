@@ -177,8 +177,9 @@ pub(super) fn update_room_visuals(
             .get(room.index)
             .map_or(RoomKind::Combat, |layout| layout.kind);
         sprite.image = look.floor(kind, *status).clone();
-        // La salle de départ est déjà purifiée quand elle apparaît : pas d'effet.
-        let just_purified = *status == RoomStatus::Purified && !status.is_added();
+        // Une salle déjà ouverte quand elle apparaît (le départ) : pas d'effet.
+        let just_opened = !status.doors_closed() && !status.is_added();
+        let just_purified = just_opened && *status == RoomStatus::Purified;
         if just_purified && let Ok(monk) = players.single() {
             commands.spawn(one_shot_effect(
                 SpriteAnimation::new(&look.purification),
@@ -194,7 +195,7 @@ pub(super) fn update_room_visuals(
             } else {
                 Visibility::Hidden
             });
-            if just_purified {
+            if just_opened {
                 commands.spawn(one_shot_effect(
                     SpriteAnimation::new(&barrier.0.opening),
                     transform.translation,
