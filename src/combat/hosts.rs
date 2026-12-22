@@ -6,7 +6,8 @@
 
 use bevy::prelude::*;
 
-use super::{Health, Hitbox, ImpactClip, Projectile, Team};
+use super::weapon::WeaponSet;
+use super::{EquippedWeapon, Health, Hitbox, ImpactClip, Projectile, Team};
 use crate::controls::{AimIntent, ControlsSet, FireIntent};
 use crate::sprites::{Clip, ClipLoader, EFFECTS, PROJECTILE_Z, Pivot, SpriteAnimation};
 
@@ -16,7 +17,7 @@ pub(super) struct HostsPlugin;
 impl Plugin for HostsPlugin {
     fn build(&self, app: &mut App) {
         app.init_resource::<HostClips>()
-            .add_systems(Update, fire_hosts.after(ControlsSet));
+            .add_systems(Update, fire_hosts.after(ControlsSet).after(WeaponSet));
     }
 }
 
@@ -62,16 +63,18 @@ fn fire_hosts(
     time: Res<Time>,
     fire: Res<FireIntent>,
     aim: Res<AimIntent>,
+    weapon: Res<EquippedWeapon>,
     clips: Res<HostClips>,
     mut launchers: Query<(&mut HostLauncher, &Transform, Option<&Health>)>,
 ) {
+    let wanted = fire.0 && *weapon == EquippedWeapon::Hosts;
     for (mut launcher, transform, health) in &mut launchers {
         // Un moine tombé ne tire plus.
         if health.is_some_and(Health::is_dead) {
             continue;
         }
         let origin = transform.translation.truncate();
-        let Some(direction) = aim.direction_from(origin).filter(|_| fire.0) else {
+        let Some(direction) = aim.direction_from(origin).filter(|_| wanted) else {
             launcher.rest(time.delta_secs());
             continue;
         };
@@ -132,6 +135,7 @@ mod tests {
 
     use super::*;
     use crate::combat::CombatPlugin;
+    use crate::controls::SwitchWeaponIntent;
     use crate::sprites::init_sprite_assets;
 
     /// Durée simulée d'une image : plus courte que l'intervalle entre deux tirs.
@@ -145,6 +149,7 @@ mod tests {
         app.insert_resource(TimeUpdateStrategy::ManualDuration(FRAME))
             .insert_resource(FireIntent(firing))
             .insert_resource(AimIntent::Direction(Vec2::X))
+            .init_resource::<SwitchWeaponIntent>()
             .add_plugins(CombatPlugin);
         app.world_mut()
             .spawn((HostLauncher::default(), Transform::default()));
@@ -179,6 +184,14 @@ mod tests {
     fn does_not_fire_without_fire_intent() {
         let mut app = test_app(false);
         app.update();
+        app.update();
+        assert_eq!(projectiles(&mut app).len(), 0);
+    }
+
+    #[test]
+    fn does_not_fire_with_another_weapon() {
+        let mut app = test_app(true);
+        app.insert_resource(EquippedWeapon::Censer);
         app.update();
         assert_eq!(projectiles(&mut app).len(), 0);
     }

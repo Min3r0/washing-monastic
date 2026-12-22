@@ -1,11 +1,13 @@
 //! Combat : armes du moine, projectiles, points de vie, touches à distance
 //! et au corps à corps, répit après un coup.
 //!
-//! Pour le MVP, une seule arme : les hosties, lancées vers la visée.
+//! Le moine porte une seule arme à la fois ([`EquippedWeapon`]) : les hosties,
+//! lancées vers la visée, ou l'encensoir, qui tourne autour de lui.
 //! Les projectiles sont génériques : les ennemis tireurs s'en servent aussi.
 
 use bevy::prelude::*;
 
+mod censer;
 mod contact;
 mod flash;
 mod health;
@@ -13,7 +15,11 @@ mod hits;
 mod hosts;
 mod projectile;
 mod recovery;
+mod weapon;
 
+#[cfg(test)]
+pub(crate) use censer::TURN_SECONDS as CENSER_TURN_SECONDS;
+pub use censer::{CenserSwing, Incensed};
 pub use contact::ContactDamage;
 pub use flash::HurtFlash;
 pub use health::{DeathClip, Health, KeepWhenDead};
@@ -21,6 +27,7 @@ pub use hits::{Hitbox, Team};
 pub use hosts::HostLauncher;
 pub use projectile::{ImpactClip, Projectile};
 pub use recovery::HitRecovery;
+pub use weapon::EquippedWeapon;
 
 /// Gère le tir des armes, la vie des projectiles et les dégâts.
 pub struct CombatPlugin;
@@ -28,7 +35,9 @@ pub struct CombatPlugin;
 impl Plugin for CombatPlugin {
     fn build(&self, app: &mut App) {
         app.add_plugins((
+            weapon::WeaponPlugin,
             hosts::HostsPlugin,
+            censer::CenserPlugin,
             projectile::ProjectilePlugin,
             hits::HitsPlugin,
             contact::ContactPlugin,

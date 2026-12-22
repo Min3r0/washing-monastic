@@ -6,7 +6,7 @@
 use bevy::prelude::*;
 
 use super::{Emerging, Enemy, emerging_body, player_position};
-use crate::combat::{DeathClip, Health, Hitbox, ImpactClip, Projectile, Team};
+use crate::combat::{DeathClip, Health, Hitbox, ImpactClip, Incensed, Projectile, Team};
 use crate::player::Player;
 use crate::sprites::{PROJECTILE_Z, SpriteAnimation};
 
@@ -92,13 +92,17 @@ pub(super) fn spawn_shooter(commands: &mut Commands, assets: &ShooterAssets, pos
 fn move_shooters(
     time: Res<Time>,
     players: Query<&Transform, (With<Player>, Without<Enemy>)>,
-    mut shooters: Query<&mut Transform, (With<Shooter>, Without<Player>, Without<Emerging>)>,
+    mut shooters: Query<
+        (&mut Transform, Has<Incensed>),
+        (With<Shooter>, Without<Player>, Without<Emerging>),
+    >,
 ) {
     let Some(target) = player_position(&players) else {
         return;
     };
     let step = SHOOTER_SPEED * time.delta_secs();
-    for mut transform in &mut shooters {
+    for (mut transform, is_incensed) in &mut shooters {
+        let step = step * Incensed::speed_factor(is_incensed);
         let position = transform.translation.truncate();
         transform.translation += (keep_distance(target - position) * step).extend(0.0);
     }

@@ -1,8 +1,8 @@
 //! Contrôles : traduit le clavier, la souris et la manette en intentions de jeu.
 //!
 //! Les autres modules ne lisent jamais les touches directement : ils lisent
-//! les ressources [`MovementIntent`], [`AimIntent`], [`FireIntent`] et
-//! [`ConfirmIntent`]. On peut ainsi changer les touches, ou ajouter un autre
+//! les ressources [`MovementIntent`], [`AimIntent`], [`FireIntent`],
+//! [`SwitchWeaponIntent`] et [`ConfirmIntent`]. On peut ainsi changer les touches, ou ajouter un autre
 //! périphérique, sans toucher au code du moine ni à celui du combat.
 
 use bevy::prelude::*;
@@ -10,10 +10,12 @@ use bevy::prelude::*;
 mod aim;
 mod confirm;
 mod movement;
+mod switch_weapon;
 
 pub use aim::{AimIntent, FireIntent};
 pub use confirm::ConfirmIntent;
 pub use movement::MovementIntent;
+pub use switch_weapon::SwitchWeaponIntent;
 
 /// Lit les périphériques à chaque image et remplit les intentions.
 pub struct ControlsPlugin;
@@ -23,6 +25,7 @@ impl Plugin for ControlsPlugin {
         app.init_resource::<MovementIntent>()
             .init_resource::<AimIntent>()
             .init_resource::<FireIntent>()
+            .init_resource::<SwitchWeaponIntent>()
             .init_resource::<ConfirmIntent>()
             .add_systems(
                 Update,
@@ -30,6 +33,7 @@ impl Plugin for ControlsPlugin {
                     movement::read_movement_intent,
                     aim::read_aim_intent,
                     aim::read_fire_intent,
+                    switch_weapon::read_switch_weapon_intent,
                     confirm::read_confirm_intent,
                 )
                     .in_set(ControlsSet),

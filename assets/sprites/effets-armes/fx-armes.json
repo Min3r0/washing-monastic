@@ -1,0 +1,55 @@
+{
+  "point_au_sol": [
+    0,
+    0
+  ],
+  "animations": {
+    "encens-apparition": {
+      "fichier": "fx-armes-encens-apparition.png",
+      "images": 4,
+      "largeur": 96,
+      "hauteur": 64,
+      "durees_ms": [
+        60,
+        60,
+        60,
+        60
+      ],
+      "boucle": false
+    },
+    "encens-boucle": {
+      "fichier": "fx-armes-encens-boucle.png",
+      "images": 10,
+      "largeur": 96,
+      "hauteur": 64,
+      "durees_ms": [
+        110,
+        110,
+        110,
+        110,
+        110,
+        110,
+        110,
+        110,
+        110,
+        110
+      ],
+      "boucle": true
+    },
+    "encens-dissipation": {
+      "fichier": "fx-armes-encens-dissipation.png",
+      "images": 6,
+      "largeur": 96,
+      "hauteur": 64,
+      "durees_ms": [
+        70,
+        70,
+        70,
+        70,
+        70,
+        70
+      ],
+      "boucle": false
+    }
+  }
+}

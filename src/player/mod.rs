@@ -1,5 +1,5 @@
-//! Le moine joué : apparition, déplacement, vie et mort. Il porte un
-//! lanceur d'hosties.
+//! Le moine joué : apparition, déplacement, vie et mort. Il peut
+//! lancer des hosties ou faire tourner un encensoir.
 //!
 //! Il apparaît au début de chaque run. Les ennemis le blessent ; après
 //! chaque coup, il a un court répit (il clignote). Quand sa vie tombe à
@@ -7,7 +7,10 @@
 
 use bevy::prelude::*;
 
-use crate::combat::{CombatSet, Health, HitRecovery, Hitbox, HostLauncher, KeepWhenDead, Team};
+use crate::combat::{
+    CenserSwing, CombatSet, EquippedWeapon, Health, HitRecovery, Hitbox, HostLauncher,
+    KeepWhenDead, Team,
+};
 use crate::controls::{ControlsSet, MovementIntent};
 use crate::run::{RunScoped, RunState};
 use crate::sprites::{DepthSorted, SpriteAnimation, body_shadow};
@@ -63,10 +66,11 @@ const PLAYER_HEALTH: f32 = 6.0;
 /// Durée du répit après un coup, en secondes.
 const HIT_RECOVERY_SECONDS: f32 = 1.0;
 
-fn spawn_player(mut commands: Commands, clips: Res<MonkClips>) {
+fn spawn_player(mut commands: Commands, clips: Res<MonkClips>, weapon: Res<EquippedWeapon>) {
     commands.spawn((
         Player,
         HostLauncher::default(),
+        CenserSwing::default(),
         Team::Monk,
         Hitbox {
             radius: PLAYER_RADIUS,
@@ -76,7 +80,7 @@ fn spawn_player(mut commands: Commands, clips: Res<MonkClips>) {
         KeepWhenDead,
         HitRecovery::new(HIT_RECOVERY_SECONDS),
         MonkLook::default(),
-        SpriteAnimation::new(&clips.arrival),
+        SpriteAnimation::new(&clips.with(*weapon).arrival),
         DepthSorted {
             body_height: look::BODY_HEIGHT + FRONT_LEAD,
         },
@@ -136,6 +140,7 @@ mod tests {
         app.insert_resource(TimeUpdateStrategy::ManualDuration(FRAME))
             .init_resource::<MovementIntent>()
             .init_resource::<AimIntent>()
+            .init_resource::<EquippedWeapon>()
             .init_resource::<ConfirmIntent>()
             .add_plugins((StatesPlugin, RunPlugin, PlayerPlugin));
         app

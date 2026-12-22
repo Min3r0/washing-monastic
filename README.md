@@ -20,8 +20,23 @@ La première compilation est longue (Bevy est gros), les suivantes sont rapides.
 |---------------------|----------------------------------------------|--------------------------------|
 | Se déplacer         | ZQSD (AZERTY) / WASD (QWERTY) ou les flèches | stick gauche                   |
 | Viser               | curseur de la souris                         | stick droit                    |
-| Lancer des hosties  | clic gauche (maintenu = rafale)              | incliner le stick droit        |
+| Attaquer            | clic gauche (maintenu)                       | incliner le stick droit        |
+| Changer d'arme      | Tab                                          | (Y)                            |
 | Recommencer (mort)  | Espace ou Entrée                             | (A) ou Start                   |
+
+## Les armes
+
+Le moine porte une seule arme à la fois. En attendant le monastère, où on la choisira avant
+la run, on en change à tout moment avec Tab ou (Y).
+
+| Arme      | Portée         | Effet                                                                  |
+|-----------|----------------|------------------------------------------------------------------------|
+| hosties   | à distance     | une rafale vers la visée, 1 point de dégâts par hostie                 |
+| encensoir | corps à corps  | tourne autour du moine et sème des nuages d'encens, 2 points par coup  |
+
+L'encensoir touche tous les ennemis à portée, une fois par tour. Ses nuages restent 2 secondes
+au sol : les ennemis qui les traversent sont deux fois plus lents et perdent 1 point de vie
+toutes les demi-secondes. Le Prieur maudit brûle aussi, mais il n'est pas ralenti.
 
 ## Vie du moine
 

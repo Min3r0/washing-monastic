@@ -7,7 +7,7 @@ use bevy::time::TimeUpdateStrategy;
 
 use super::*;
 use crate::combat::{CombatPlugin, Health};
-use crate::controls::{AimIntent, ConfirmIntent, FireIntent, MovementIntent};
+use crate::controls::{AimIntent, ConfirmIntent, FireIntent, MovementIntent, SwitchWeaponIntent};
 use crate::dungeon::{DungeonPlugin, FloorSeed, Room, SeedLabel};
 use crate::enemies::EnemiesPlugin;
 use crate::player::{Player, PlayerPlugin};
@@ -27,6 +27,7 @@ fn test_app() -> App {
     .init_resource::<MovementIntent>()
     .init_resource::<AimIntent>()
     .init_resource::<FireIntent>()
+    .init_resource::<SwitchWeaponIntent>()
     .init_resource::<ConfirmIntent>()
     .add_plugins((RunPlugin, CombatPlugin, EnemiesPlugin, PlayerPlugin))
     .add_plugins(DungeonPlugin);
