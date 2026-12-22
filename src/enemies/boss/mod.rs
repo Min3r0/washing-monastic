@@ -18,6 +18,7 @@ use bevy::prelude::*;
 use super::charger::{self, ChargerAssets, spawn_charger};
 use super::{Emerging, Enemy, emerging_body, player_position};
 use crate::combat::{ContactDamage, DeathClip, Health, Hitbox, HurtFlash, Team};
+use crate::faith::FaithReward;
 use crate::player::Player;
 use crate::sprites::{GROUND_EFFECT_Z, SpriteAnimation, one_shot_effect};
 
@@ -67,6 +68,8 @@ pub struct Boss {
 const BOSS_NAME: &str = "Le Prieur maudit";
 /// Points de vie : une quarantaine d'hosties.
 const BOSS_HEALTH: f32 = 40.0;
+/// Foi gagnée par le moine à la mort du boss.
+const BOSS_FAITH: u32 = 50;
 /// Sous cette part de sa vie, le boss passe en seconde phase.
 const ENRAGE_THRESHOLD: f32 = 0.5;
 /// Rayon de la hitbox du boss.
@@ -97,6 +100,7 @@ pub(super) fn spawn_boss(commands: &mut Commands, assets: &BossAssets, position:
             radius: BOSS_RADIUS,
         },
         Health::new(BOSS_HEALTH),
+        FaithReward(BOSS_FAITH),
         ContactDamage {
             damage: BOSS_CONTACT_DAMAGE,
         },

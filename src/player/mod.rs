@@ -12,6 +12,7 @@ use crate::combat::{
     KeepWhenDead, PatenThrower, Team,
 };
 use crate::controls::{ControlsSet, MovementIntent};
+use crate::faith::Faith;
 use crate::run::{RunScoped, RunState};
 use crate::sprites::{DepthSorted, SpriteAnimation, body_shadow};
 
@@ -66,6 +67,8 @@ const FRONT_LEAD: f32 = 45.0;
 const SHADOW_SCALE: f32 = 1.0;
 /// Points de vie du moine (la future stat « Vie ») : six coups pour le tuer.
 const PLAYER_HEALTH: f32 = 6.0;
+/// Foi que le moine peut garder en réserve (la future stat « Ferveur »).
+const PLAYER_MAX_FAITH: u32 = 100;
 /// Durée du répit après un coup, en secondes.
 const HIT_RECOVERY_SECONDS: f32 = 1.0;
 
@@ -80,6 +83,7 @@ fn spawn_player(mut commands: Commands, clips: Res<MonkClips>, weapon: Res<Equip
             radius: PLAYER_RADIUS,
         },
         Health::new(PLAYER_HEALTH),
+        Faith::new(PLAYER_MAX_FAITH),
         // À zéro PV, le moine reste à l'écran sous l'écran de fin de run.
         KeepWhenDead,
         HitRecovery::new(HIT_RECOVERY_SECONDS),
