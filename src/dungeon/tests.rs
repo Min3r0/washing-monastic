@@ -118,6 +118,23 @@ fn combat_room(app: &App) -> usize {
         .unwrap_or(0)
 }
 
+/// Index de la salle du boss de l'étage de test.
+fn boss_room(app: &App) -> usize {
+    layout(app)
+        .rooms
+        .iter()
+        .position(|room| room.kind == RoomKind::Boss)
+        .unwrap_or(0)
+}
+
+/// Purifie toutes les salles sauf celle du boss.
+fn purify_all_but_boss(app: &mut App) {
+    let boss = boss_room(app);
+    for index in (0..layout(app).rooms.len()).filter(|&index| index != boss) {
+        set_room_status(app, index, RoomStatus::Purified);
+    }
+}
+
 fn run_for(app: &mut App, seconds: f32) {
     let mut elapsed = 0.0;
     while elapsed <= seconds {
@@ -132,13 +149,21 @@ fn floor_appears_with_a_purified_start_room() {
     let floor = layout(&app);
     assert!((5..=8).contains(&floor.rooms.len()));
     assert_eq!(status_of(&mut app, 0), Some(RoomStatus::Purified));
+    let boss = boss_room(&app);
     for index in 1..floor.rooms.len() {
-        assert_eq!(status_of(&mut app, index), Some(RoomStatus::Dormant));
+        let expected = if index == boss {
+            RoomStatus::Sealed
+        } else {
+            RoomStatus::Dormant
+        };
+        assert_eq!(status_of(&mut app, index), Some(expected));
     }
     assert_eq!(enemy_count(&mut app), 0, "pas d'ennemis avant d'entrer");
+    let doors = visible_doors(&mut app);
+    assert_ne!(doors.len(), 0);
     assert!(
-        visible_doors(&mut app).is_empty(),
-        "portes ouvertes au départ"
+        doors.iter().all(|&room| room == boss),
+        "seule la porte du boss est fermée au départ"
     );
 }
 
@@ -157,7 +182,9 @@ fn entering_a_room_closes_its_doors_then_brings_enemies() {
     ));
     let doors = visible_doors(&mut app);
     assert_ne!(doors.len(), 0);
-    assert!(doors.iter().all(|&door_room| door_room == index));
+    let boss = boss_room(&app);
+    assert!(doors.contains(&index));
+    assert!(doors.iter().all(|&room| room == index || room == boss));
     let area = app.world().resource::<WalkableArea>().clone();
     assert_eq!(area, WalkableArea::single_room(&layout(&app), index));
 
@@ -178,9 +205,47 @@ fn clearing_a_room_purifies_it_and_opens_the_doors() {
     app.update();
 
     assert_eq!(status_of(&mut app, index), Some(RoomStatus::Purified));
+    let boss = boss_room(&app);
+    assert!(visible_doors(&mut app).iter().all(|&room| room == boss));
+    let area = app.world().resource::<WalkableArea>().clone();
+    assert_eq!(area, WalkableArea::floor_without_room(&layout(&app), boss));
+}
+
+#[test]
+fn the_boss_room_stays_sealed_while_a_room_is_left() {
+    let mut app = test_app();
+    let boss = boss_room(&app);
+    let last = combat_room(&app);
+    purify_all_but_boss(&mut app);
+    set_room_status(&mut app, last, RoomStatus::Dormant);
+    app.update();
+    assert_eq!(status_of(&mut app, boss), Some(RoomStatus::Sealed));
+
+    let boss_floor = layout(&app).rooms[boss].floor;
+    teleport_player(&mut app, boss_floor.center());
+    run_for(&mut app, 1.0);
+
+    assert!(!boss_floor.contains(player_position(&mut app)));
+    assert_eq!(status_of(&mut app, boss), Some(RoomStatus::Sealed));
+    assert_eq!(enemy_count(&mut app), 0);
+}
+
+#[test]
+fn purifying_every_other_room_opens_the_boss_room() {
+    let mut app = test_app();
+    let boss = boss_room(&app);
+    purify_all_but_boss(&mut app);
+    app.update();
+
+    assert_eq!(status_of(&mut app, boss), Some(RoomStatus::Dormant));
     assert_eq!(visible_doors(&mut app).len(), 0);
     let area = app.world().resource::<WalkableArea>().clone();
     assert_eq!(area, WalkableArea::whole_floor(&layout(&app)));
+
+    let center = layout(&app).rooms[boss].floor.center();
+    teleport_player(&mut app, center);
+    run_for(&mut app, 1.0);
+    assert_eq!(status_of(&mut app, boss), Some(RoomStatus::Fighting));
 }
 
 #[test]

@@ -1,6 +1,9 @@
 //! Déroulement d'une salle : le moine entre, les portes se ferment, les
 //! ennemis apparaissent ; quand ils sont tous vaincus, la salle est purifiée
 //! et les portes se rouvrent.
+//!
+//! La salle du boss reste scellée tant que toutes les autres ne sont pas
+//! purifiées.
 
 use bevy::prelude::*;
 
@@ -29,6 +32,8 @@ pub struct Room {
 /// Où en est une salle.
 #[derive(Component, Debug, Clone, Copy, PartialEq)]
 pub enum RoomStatus {
+    /// Salle du boss : portes fermées tant qu'il reste une autre salle à purifier.
+    Sealed,
     /// Pas encore visitée : elle attend le moine.
     Dormant,
     /// Portes fermées, les ennemis arrivent dans `remaining` secondes.
@@ -48,13 +53,20 @@ impl RoomStatus {
     pub fn initial(kind: RoomKind) -> Self {
         match kind {
             RoomKind::Start => Self::Purified,
-            RoomKind::Combat | RoomKind::Boss => Self::Dormant,
+            RoomKind::Combat => Self::Dormant,
+            RoomKind::Boss => Self::Sealed,
         }
     }
 
     /// Vrai tant que les portes de la salle sont fermées.
     #[must_use]
     pub fn doors_closed(self) -> bool {
+        self == Self::Sealed || self.holds_monk()
+    }
+
+    /// Vrai tant que le moine est enfermé dans la salle avec ses ennemis.
+    #[must_use]
+    pub fn holds_monk(self) -> bool {
         matches!(self, Self::Closing { .. } | Self::Fighting)
     }
 }
@@ -139,6 +151,22 @@ pub(super) fn purify_cleared_rooms(
     }
 }
 
+/// Ouvre la salle du boss quand toutes les autres salles sont purifiées.
+pub(super) fn unseal_boss_room(mut rooms: Query<&mut RoomStatus>) {
+    let ready = rooms
+        .iter()
+        .all(|status| matches!(status, RoomStatus::Sealed | RoomStatus::Purified));
+    if !ready {
+        return;
+    }
+    for mut status in &mut rooms {
+        if *status == RoomStatus::Sealed {
+            *status = RoomStatus::Dormant;
+            info!("La porte du boss s'ouvre");
+        }
+    }
+}
+
 /// Recalcule le sol praticable quand une salle change de statut.
 pub(super) fn update_walkable_area(
     floor: Res<CurrentFloor>,
@@ -149,13 +177,18 @@ pub(super) fn update_walkable_area(
     if changed.is_empty() {
         return;
     }
-    let closed_room = rooms
-        .iter()
-        .find(|(_, status)| status.doors_closed())
-        .map(|(room, _)| room.index);
-    *area = match closed_room {
-        Some(index) => WalkableArea::single_room(&floor.0, index),
-        None => WalkableArea::whole_floor(&floor.0),
+    let room_where = |matches: fn(RoomStatus) -> bool| {
+        rooms
+            .iter()
+            .find(|(_, status)| matches(**status))
+            .map(|(room, _)| room.index)
+    };
+    *area = if let Some(index) = room_where(RoomStatus::holds_monk) {
+        WalkableArea::single_room(&floor.0, index)
+    } else if let Some(index) = room_where(|status| status == RoomStatus::Sealed) {
+        WalkableArea::floor_without_room(&floor.0, index)
+    } else {
+        WalkableArea::whole_floor(&floor.0)
     };
 }
 

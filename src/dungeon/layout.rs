@@ -64,6 +64,7 @@ pub struct Corridor {
     /// Le sol du couloir, d'un mur de salle à l'autre.
     pub floor: Rect,
     /// Les deux portes : index de la salle et emplacement dans son mur.
+    /// D'abord celle de gauche (ou du bas), puis celle de droite (ou du haut).
     pub doors: [(usize, Rect); 2],
     /// Vrai si le couloir va de gauche à droite, faux s'il va de bas en haut.
     pub horizontal: bool,

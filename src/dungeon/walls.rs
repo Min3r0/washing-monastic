@@ -7,7 +7,7 @@
 
 use bevy::prelude::*;
 
-use super::layout::FloorLayout;
+use super::layout::{Corridor, FloorLayout, WALL_THICKNESS};
 use crate::combat::{Hitbox, Projectile};
 
 /// Un couloir déborde de cette longueur dans chaque salle qu'il relie, pour
@@ -18,7 +18,8 @@ const CORRIDOR_OVERLAP: f32 = 100.0;
 /// Le sol où l'on peut se tenir en ce moment.
 ///
 /// Toutes les salles et tous les couloirs quand les portes sont ouvertes,
-/// seulement la salle en cours quand elles sont fermées.
+/// seulement la salle en cours pendant un combat, et tout sauf la salle du
+/// boss tant qu'elle est scellée.
 #[derive(Resource, Debug, Default, Clone, PartialEq)]
 pub struct WalkableArea {
     rects: Vec<Rect>,
@@ -28,15 +29,26 @@ impl WalkableArea {
     /// Tout l'étage : salles et couloirs.
     #[must_use]
     pub fn whole_floor(layout: &FloorLayout) -> Self {
-        let rooms = layout.rooms.iter().map(|room| room.floor);
-        let corridors = layout.corridors.iter().map(|corridor| {
-            let overlap = if corridor.horizontal {
-                Vec2::new(CORRIDOR_OVERLAP, 0.0)
-            } else {
-                Vec2::new(0.0, CORRIDOR_OVERLAP)
-            };
-            Rect::from_corners(corridor.floor.min - overlap, corridor.floor.max + overlap)
-        });
+        Self::with_sealed_room(layout, None)
+    }
+
+    /// Tout l'étage sauf la salle `room` : ses couloirs s'arrêtent devant ses portes.
+    #[must_use]
+    pub fn floor_without_room(layout: &FloorLayout, room: usize) -> Self {
+        Self::with_sealed_room(layout, Some(room))
+    }
+
+    fn with_sealed_room(layout: &FloorLayout, sealed: Option<usize>) -> Self {
+        let rooms = layout
+            .rooms
+            .iter()
+            .enumerate()
+            .filter(|&(index, _)| Some(index) != sealed)
+            .map(|(_, room)| room.floor);
+        let corridors = layout
+            .corridors
+            .iter()
+            .map(|corridor| corridor_passage(corridor, sealed));
         Self {
             rects: rooms.chain(corridors).collect(),
         }
@@ -76,6 +88,28 @@ impl WalkableArea {
             })
             .unwrap_or(point)
     }
+}
+
+/// Le sol praticable d'un couloir : il déborde dans les salles ouvertes et
+/// s'arrête devant la porte de la salle `sealed`.
+fn corridor_passage(corridor: &Corridor, sealed: Option<usize>) -> Rect {
+    let axis = if corridor.horizontal {
+        Vec2::X
+    } else {
+        Vec2::Y
+    };
+    let extension = |room: usize| {
+        if Some(room) == sealed {
+            -WALL_THICKNESS
+        } else {
+            CORRIDOR_OVERLAP
+        }
+    };
+    let [(low, _), (high, _)] = corridor.doors;
+    Rect::from_corners(
+        corridor.floor.min - axis * extension(low),
+        corridor.floor.max + axis * extension(high),
+    )
 }
 
 /// Ramène sur le sol le moine et les ennemis.
@@ -163,6 +197,28 @@ mod tests {
         let whole = WalkableArea::whole_floor(&layout);
         for corridor in &layout.corridors {
             assert!(whole.contains(corridor.floor.center()));
+        }
+    }
+
+    #[test]
+    fn a_sealed_room_blocks_only_its_own_doors() {
+        // Plusieurs graines : la salle du boss est tour à tour de chaque côté.
+        for seed in 0..50 {
+            let layout = FloorLayout::generate(seed);
+            for sealed in 0..layout.rooms.len() {
+                let area = WalkableArea::floor_without_room(&layout, sealed);
+                assert!(!area.contains(layout.rooms[sealed].floor.center()));
+                for corridor in &layout.corridors {
+                    assert!(area.contains(corridor.floor.center()));
+                    for (room, door) in corridor.doors {
+                        assert_eq!(
+                            area.contains(door.center()),
+                            room != sealed,
+                            "graine {seed}, salle {sealed} scellée, porte de {room}"
+                        );
+                    }
+                }
+            }
         }
     }
 }
