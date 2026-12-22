@@ -40,7 +40,12 @@ impl FromWorld for OrbGauge {
 const SCREEN_MARGIN: f32 = 12.0;
 /// La croix au sommet décale la boule vers le bas : le nombre la suit.
 const CROSS_HEIGHT: f32 = 16.0;
-const LABEL_FONT_SIZE: f32 = 26.0;
+const LABEL_FONT_SIZE: f32 = 24.0;
+/// Fond sombre du nombre : il reste lisible sur l'or comme sur le noir.
+const LABEL_BACKDROP: Color = Color::srgba(0.07, 0.05, 0.06, 0.75);
+/// Espace entre le nombre et les bords de son fond, en pixels.
+const LABEL_PADDING: f32 = 6.0;
+const LABEL_CORNER_RADIUS: f32 = 6.0;
 
 /// Crée l'orbe une fois pour toutes : elle suit le moine de chaque run.
 fn spawn_faith_orb(mut commands: Commands, gauge: Res<OrbGauge>) {
@@ -71,8 +76,12 @@ fn centered_label() -> impl Bundle {
             FaithLabel,
             Text::new("0"),
             TextFont::from_font_size(LABEL_FONT_SIZE),
-            // L'ombre garde le nombre lisible sur l'or comme sur le noir.
-            TextShadow::default(),
+            BackgroundColor(LABEL_BACKDROP),
+            Node {
+                padding: UiRect::horizontal(Val::Px(LABEL_PADDING)),
+                border_radius: BorderRadius::all(Val::Px(LABEL_CORNER_RADIUS)),
+                ..default()
+            },
         )],
     )
 }
