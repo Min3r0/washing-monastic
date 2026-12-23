@@ -1,11 +1,12 @@
 //! Les prières du jeu, et les deux que le moine emporte.
 //!
 //! Pour ajouter une prière : une variante de [`Prayer`], son prix, son nom,
-//! son icône, sa place dans [`Prayer::ALL`], et son effet dans `prayers`.
+//! son résumé, son icône, sa place dans [`Prayer::ALL`], et son effet dans
+//! `prayers`. Le monastère lui donne tout seul un lutrin.
 
 use bevy::prelude::*;
 
-use crate::controls::{PRAYER_SLOTS, PrayerIntent};
+use crate::controls::PRAYER_SLOTS;
 
 /// Une prière.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -21,7 +22,7 @@ pub enum Prayer {
 }
 
 impl Prayer {
-    /// Toutes les prières, dans l'ordre où on les fait défiler.
+    /// Toutes les prières, dans l'ordre où le monastère les expose.
     pub const ALL: [Self; 4] = [
         Self::Blessing,
         Self::Protection,
@@ -41,7 +42,8 @@ impl Prayer {
 
     /// Nom affiché à l'écran, sans accent : la police par défaut de Bevy ne
     /// les a pas.
-    pub(super) fn label(self) -> &'static str {
+    #[must_use]
+    pub fn label(self) -> &'static str {
         match self {
             Self::Blessing => "Benediction",
             Self::Protection => "Protection",
@@ -50,24 +52,26 @@ impl Prayer {
         }
     }
 
-    /// Nom de la planche de son icône.
-    pub(super) fn icon_name(self) -> &'static str {
+    /// Ce que fait la prière, en une ligne, sans accent non plus.
+    #[must_use]
+    pub fn summary(self) -> &'static str {
+        match self {
+            Self::Blessing => "Des coups plus forts pendant un moment.",
+            Self::Protection => "Une bulle arrete les prochains coups.",
+            Self::Healing => "Rend des points de vie.",
+            Self::Exorcism => "Une onde de lumiere blesse les ennemis proches.",
+        }
+    }
+
+    /// Nom de la planche de son icône : en couleur, puis grise.
+    #[must_use]
+    pub fn icon_name(self) -> &'static str {
         match self {
             Self::Blessing => "icone-benediction",
             Self::Protection => "icone-protection",
             Self::Healing => "icone-guerison",
             Self::Exorcism => "icone-exorcisme",
         }
-    }
-
-    /// Toutes les prières en commençant par celle qui suit `self`.
-    fn following(self) -> impl Iterator<Item = Self> {
-        Self::ALL
-            .into_iter()
-            .cycle()
-            .skip_while(move |prayer| *prayer != self)
-            .skip(1)
-            .take(Self::ALL.len())
     }
 }
 
@@ -94,37 +98,18 @@ impl EquippedPrayers {
         self.0.get(slot).copied()
     }
 
-    /// Met dans la case `slot` la prière suivante, en sautant celles que le
-    /// moine emporte déjà.
-    pub fn change(&mut self, slot: usize) {
-        let equipped = self.0;
-        if let Some(prayer) = self.0.get_mut(slot)
-            && let Some(next) = prayer
-                .following()
-                .find(|candidate| !equipped.contains(candidate))
-        {
-            *prayer = next;
+    /// Met `prayer` dans la case `slot`. Si le moine l'emportait déjà dans
+    /// une autre case, les deux prières échangent leur place.
+    pub fn equip(&mut self, slot: usize, prayer: Prayer) {
+        let Some(replaced) = self.get(slot) else {
+            return;
+        };
+        for equipped in &mut self.0 {
+            if *equipped == prayer {
+                *equipped = replaced;
+            }
         }
-    }
-}
-
-/// Provisoire : change de prière en pleine run, en attendant le monastère.
-pub(super) fn change_prayers(
-    intent: Res<PrayerIntent>,
-    time: Res<Time<Virtual>>,
-    mut equipped: ResMut<EquippedPrayers>,
-) {
-    // Pas sous l'écran de fin, où le jeu est figé.
-    if time.is_paused() {
-        return;
-    }
-    for (slot, _) in intent
-        .change
-        .iter()
-        .enumerate()
-        .filter(|(_, wanted)| **wanted)
-    {
-        equipped.change(slot);
+        self.0[slot] = prayer;
     }
 }
 
@@ -133,29 +118,34 @@ mod tests {
     use super::*;
 
     #[test]
-    fn changing_skips_the_prayer_of_the_other_slot() {
+    fn a_new_prayer_replaces_the_one_of_its_slot() {
         let mut equipped = EquippedPrayers::default();
-        let mut seen = Vec::new();
-        for _ in 0..4 {
-            equipped.change(0);
-            seen.extend(equipped.get(0));
-            assert_eq!(equipped.get(1), Some(Prayer::Healing));
-        }
+        equipped.equip(0, Prayer::Exorcism);
         assert_eq!(
-            seen,
-            vec![
-                Prayer::Protection,
-                Prayer::Exorcism,
-                Prayer::Blessing,
-                Prayer::Protection
-            ]
+            equipped,
+            EquippedPrayers([Prayer::Exorcism, Prayer::Healing])
+        );
+    }
+
+    #[test]
+    fn a_prayer_is_never_equipped_twice() {
+        let mut equipped = EquippedPrayers::default();
+        equipped.equip(0, Prayer::Healing);
+        assert_eq!(
+            equipped,
+            EquippedPrayers([Prayer::Healing, Prayer::Blessing])
+        );
+        equipped.equip(0, Prayer::Healing);
+        assert_eq!(
+            equipped,
+            EquippedPrayers([Prayer::Healing, Prayer::Blessing])
         );
     }
 
     #[test]
     fn an_unknown_slot_changes_nothing() {
         let mut equipped = EquippedPrayers::default();
-        equipped.change(PRAYER_SLOTS);
+        equipped.equip(PRAYER_SLOTS, Prayer::Exorcism);
         assert_eq!(equipped, EquippedPrayers::default());
     }
 }

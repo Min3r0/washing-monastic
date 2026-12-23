@@ -11,7 +11,7 @@ use super::layout::{Corridor, WALL_THICKNESS};
 use crate::sprites::FRONT_WALL_Z;
 
 /// Hauteur de la face des murs du fond, en pixels.
-pub(super) const FACE_HEIGHT: f32 = 90.0;
+pub(crate) const FACE_HEIGHT: f32 = 90.0;
 
 /// Profondeurs d'affichage, du fond vers l'avant.
 pub(super) const ROOM_FLOOR_Z: f32 = -3.0;

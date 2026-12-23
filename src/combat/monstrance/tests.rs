@@ -7,7 +7,6 @@ use bevy::time::TimeUpdateStrategy;
 use super::display::BeamPart;
 use super::*;
 use crate::combat::{CombatPlugin, KeepWhenDead};
-use crate::controls::SwitchWeaponIntent;
 use crate::sprites::init_sprite_assets;
 
 /// Durée simulée d'une image.
@@ -24,7 +23,6 @@ fn test_app() -> App {
     app.insert_resource(TimeUpdateStrategy::ManualDuration(FRAME))
         .insert_resource(FireIntent(true))
         .insert_resource(AimIntent::Direction(Vec2::X))
-        .init_resource::<SwitchWeaponIntent>()
         .insert_resource(EquippedWeapon::Monstrance)
         .add_plugins(CombatPlugin);
     app.world_mut().spawn((

@@ -6,7 +6,6 @@ use bevy::time::TimeUpdateStrategy;
 
 use super::*;
 use crate::combat::{CombatPlugin, KeepWhenDead};
-use crate::controls::SwitchWeaponIntent;
 use crate::obstacles::Obstacle;
 use crate::sprites::init_sprite_assets;
 
@@ -23,7 +22,6 @@ fn test_app() -> App {
     app.insert_resource(TimeUpdateStrategy::ManualDuration(FRAME))
         .insert_resource(FireIntent(false))
         .insert_resource(AimIntent::Direction(Vec2::X))
-        .init_resource::<SwitchWeaponIntent>()
         .insert_resource(EquippedWeapon::Aspergillum)
         .add_plugins(CombatPlugin);
     app.world_mut().spawn((

@@ -119,7 +119,7 @@ mod tests {
 
     use super::*;
     use crate::combat::CombatPlugin;
-    use crate::controls::{AimIntent, FireIntent, SwitchWeaponIntent};
+    use crate::controls::{AimIntent, FireIntent};
     use crate::faith::FaithPlugin;
     use crate::sprites::init_sprite_assets;
 
@@ -135,7 +135,6 @@ mod tests {
         )))
         .init_resource::<AimIntent>()
         .init_resource::<FireIntent>()
-        .init_resource::<SwitchWeaponIntent>()
         .add_plugins((CombatPlugin, FaithPlugin));
         app.world_mut()
             .spawn((Faith::new(100), Transform::default()));

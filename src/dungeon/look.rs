@@ -13,7 +13,7 @@ const SHEETS: SheetSource = sheet_source!("salles", "salles.json");
 
 /// Toutes les images de l'étage, chargées une seule fois.
 #[derive(Resource)]
-pub(super) struct DungeonLook {
+pub(crate) struct DungeonLook {
     floors: FloorImages,
     walls: WallImages,
     furniture: Furniture,
@@ -25,6 +25,8 @@ pub(super) struct DungeonLook {
     pub(super) carpet: Handle<Image>,
     pub(super) carpet_end: Handle<Image>,
     pub(super) torch: Clip,
+    /// La porte marquée d'un sceau maléfique, d'où l'on part en run.
+    pub(crate) sealed_door: Clip,
     /// La lumière qui se répand quand une salle est purifiée.
     pub(super) purification: Clip,
 }
@@ -129,6 +131,7 @@ impl FromWorld for DungeonLook {
             carpet: image("tapis"),
             carpet_end: image("tapis-bout"),
             torch: clips.clip("mur-torche"),
+            sealed_door: clips.clip("porte-scellee"),
             purification: effects.clip("purification"),
         }
     }

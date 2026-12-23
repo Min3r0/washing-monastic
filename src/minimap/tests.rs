@@ -8,11 +8,11 @@ use bevy::time::TimeUpdateStrategy;
 use super::display::{MinimapCorridor, MinimapRoom};
 use super::*;
 use crate::combat::{CombatPlugin, Health};
-use crate::controls::{AimIntent, ConfirmIntent, FireIntent, MovementIntent, SwitchWeaponIntent};
+use crate::controls::{AimIntent, ConfirmIntent, FireIntent, MovementIntent};
 use crate::dungeon::{DungeonPlugin, FloorLayout, FloorSeed};
 use crate::enemies::EnemiesPlugin;
 use crate::player::PlayerPlugin;
-use crate::run::{RunPlugin, RunState};
+use crate::run::{RunPlugin, RunState, start_in_run};
 use crate::sprites::init_sprite_assets;
 
 const SEED: u64 = 42;
@@ -28,10 +28,10 @@ fn test_app() -> App {
     .init_resource::<MovementIntent>()
     .init_resource::<AimIntent>()
     .init_resource::<FireIntent>()
-    .init_resource::<SwitchWeaponIntent>()
     .init_resource::<ConfirmIntent>()
     .add_plugins((RunPlugin, CombatPlugin, EnemiesPlugin, PlayerPlugin))
     .add_plugins((DungeonPlugin, MinimapPlugin));
+    start_in_run(&mut app);
     app.update();
     app.update();
     app
@@ -145,7 +145,12 @@ fn a_new_run_gets_a_fresh_minimap() {
     );
     app.insert_resource(ConfirmIntent(true));
     app.update();
+    app.update();
     app.insert_resource(ConfirmIntent(false));
+    assert_eq!(count::<Minimap>(&mut app), 0, "pas de carte au monastère");
+    app.world_mut()
+        .resource_mut::<NextState<RunState>>()
+        .set(RunState::Playing);
     app.update();
     app.update();
 

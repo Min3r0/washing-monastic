@@ -1,0 +1,63 @@
+//! Ce que le joueur demande devant un socle, un lutrin ou la porte.
+
+use bevy::prelude::*;
+
+use super::stations::{NearbyStation, Station, station_near};
+use crate::combat::EquippedWeapon;
+use crate::controls::{ConfirmIntent, PrayerIntent};
+use crate::player::Player;
+use crate::prayers::EquippedPrayers;
+use crate::run::RunState;
+
+/// Retient l'endroit devant lequel se trouve le moine.
+pub(super) fn find_nearby_station(
+    monks: Query<&Transform, With<Player>>,
+    mut nearby: ResMut<NearbyStation>,
+) {
+    let station = monks
+        .iter()
+        .next()
+        .and_then(|monk| station_near(monk.translation.truncate()));
+    nearby.set_if_neq(NearbyStation(station));
+}
+
+/// Prend l'arme du socle quand le joueur valide.
+pub(super) fn take_weapon(
+    confirm: Res<ConfirmIntent>,
+    nearby: Res<NearbyStation>,
+    mut equipped: ResMut<EquippedWeapon>,
+) {
+    if confirm.0
+        && let Some(Station::Weapon(weapon)) = nearby.0
+    {
+        equipped.set_if_neq(weapon);
+    }
+}
+
+/// Met la prière du lutrin dans la case dont le joueur appuie sur la touche.
+pub(super) fn choose_prayers(
+    intent: Res<PrayerIntent>,
+    nearby: Res<NearbyStation>,
+    mut equipped: ResMut<EquippedPrayers>,
+) {
+    let Some(Station::Prayer(prayer)) = nearby.0 else {
+        return;
+    };
+    for (slot, wanted) in intent.recite.into_iter().enumerate() {
+        if wanted {
+            equipped.equip(slot, prayer);
+        }
+    }
+}
+
+/// Part en run quand le joueur valide devant la porte.
+pub(super) fn leave_for_a_run(
+    confirm: Res<ConfirmIntent>,
+    nearby: Res<NearbyStation>,
+    mut next_state: ResMut<NextState<RunState>>,
+) {
+    if confirm.0 && nearby.0 == Some(Station::Door) {
+        info!("Le moine part en run");
+        next_state.set(RunState::Playing);
+    }
+}

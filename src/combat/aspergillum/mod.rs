@@ -8,7 +8,6 @@
 use bevy::prelude::*;
 
 use super::recovery::inflict;
-use super::weapon::WeaponSet;
 use super::{
     CombatSet, EquippedWeapon, Health, HitRecovery, Hitbox, Knockback, Team, WEAPON_EFFECTS,
 };
@@ -38,8 +37,7 @@ impl Plugin for AspergillumPlugin {
                 (
                     swing_aspergillums
                         .in_set(CombatSet::Tick)
-                        .after(ControlsSet)
-                        .after(WeaponSet),
+                        .after(ControlsSet),
                     (show_splashes, hit_with_splashes).in_set(CombatSet::ResolveHits),
                 ),
             );
