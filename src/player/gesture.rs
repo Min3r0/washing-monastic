@@ -23,6 +23,8 @@ const CROSIER_FRAMES: [usize; 2] = [4, 3];
 const FERULA_FRAMES: [usize; 2] = [6, 6];
 /// L'image où le chapelet claque.
 const LASH_FRAME: usize = 6;
+/// L'image où le cierge touche le sol.
+const PLANTING_FRAME: usize = 4;
 
 /// Les armes du moine.
 #[derive(QueryData)]
@@ -53,6 +55,7 @@ impl WeaponsItem<'_, '_> {
             EquippedWeapon::Crosier => self.swinging(CROSIER_FRAMES),
             EquippedWeapon::Ferula => self.swinging(FERULA_FRAMES),
             EquippedWeapon::Rosary => self.swinging([LASH_FRAME; 2]),
+            EquippedWeapon::Candles => self.swinging([PLANTING_FRAME; 2]),
         }
     }
 

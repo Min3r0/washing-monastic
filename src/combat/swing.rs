@@ -8,7 +8,7 @@
 use bevy::prelude::*;
 
 use super::attack_speed::AttackClock;
-use super::{CombatSet, EquippedWeapon, Health, crosier, ferula, rosary};
+use super::{CombatSet, EquippedWeapon, Health, candles, crosier, ferula, rosary};
 use crate::controls::{AimIntent, ControlsSet, FireIntent};
 
 /// Fait donner les coups des armes à élan.
@@ -59,6 +59,7 @@ impl SwingTiming {
             EquippedWeapon::Crosier => Some(crosier::TIMING),
             EquippedWeapon::Ferula => Some(ferula::TIMING),
             EquippedWeapon::Rosary => Some(rosary::TIMING),
+            EquippedWeapon::Candles => Some(candles::TIMING),
             _ => None,
         }
     }

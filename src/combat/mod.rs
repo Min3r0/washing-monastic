@@ -5,8 +5,9 @@
 //! lancées vers la visée, l'encensoir, qui tourne autour de lui, la patène, qui
 //! ricoche sur les murs et lui revient, l'ostensoir et son rayon de lumière,
 //! le goupillon, qui arrose devant lui, la crosse, qui attire les ennemis, la
-//! férule papale, qui frappe le sol et envoie des ondes de lumière, ou le
-//! chapelet, qui rebondit d'un ennemi à l'autre.
+//! férule papale, qui frappe le sol et envoie des ondes de lumière, le chapelet,
+//! qui rebondit d'un ennemi à l'autre, ou les cierges, posés au sol, qui tirent
+//! tout seuls.
 //! Chaque arme s'améliore au monastère ([`WeaponUpgrades`]).
 //! Les projectiles sont génériques : les ennemis tireurs s'en servent aussi.
 
@@ -16,6 +17,7 @@ use crate::sprites::{SheetSource, sheet_source};
 
 mod aspergillum;
 mod attack_speed;
+mod candles;
 mod censer;
 mod cone;
 mod contact;
@@ -96,6 +98,7 @@ impl Plugin for CombatPlugin {
                 crosier::CrosierPlugin,
                 ferula::FerulaPlugin,
                 rosary::RosaryPlugin,
+                candles::CandlesPlugin,
                 stun::StunPlugin,
             ));
         order_combat_sets(app);

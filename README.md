@@ -102,6 +102,7 @@ Le moine porte une seule arme à la fois, choisie au monastère avant la run.
 | crosse    | corps à corps  | attire et étourdit les ennemis, 2 points par coup, 4 en coup chargé    |
 | férule    | en ligne       | une onde qui traverse tout, 3 points, ou un cercle qui repousse, 4,5   |
 | chapelet  | moyenne portée | touche un ennemi puis rebondit sur 2 voisins, 2 points chacun          |
+| cierges   | posés au sol   | 3 au maximum, chacun tire tout seul, 1 point par flamme                |
 
 L'encensoir touche tous les ennemis à portée, une fois par tour. Ses nuages restent 2 secondes
 au sol : les ennemis qui les traversent sont deux fois plus lents et perdent 1 point de vie
@@ -137,6 +138,11 @@ Le chapelet claque sur l'ennemi le plus proche devant le moine, puis rebondit de
 jamais toucher deux fois le même. Chaque rebond prend l'ennemi le plus proche, s'il n'est pas trop
 loin : l'arme est faite pour les groupes serrés. Une colonne l'arrête.
 
+Les cierges se posent au sol, devant le moine. Chacun lance une petite flamme toutes les 0,9 seconde
+sur l'ennemi le plus proche qu'il voit, pendant que le moine se déplace et esquive. Il y en a 3 au
+maximum : en poser un de plus éteint le plus ancien. Un cierge s'éteint aussi au bout de 15 secondes.
+Les ennemis ne peuvent pas les détruire.
+
 ### Les améliorations des armes
 
 Chaque arme a un petit arbre de deux branches, qui s'affiche devant son socle au monastère. Une
@@ -161,6 +167,8 @@ branches de chaque arme, et tout ce qui est acheté est gardé pour toujours.
 | férule    | onde longue     | portée de l'onde en ligne, en pas        | 15     | 19         | 23         | 30         |
 | chapelet  | grains lourds   | dégâts à chaque ennemi touché            | 2      | 2,5        | 3          | 4          |
 | chapelet  | longue dizaine  | ennemis touchés par coup                 | 3      | 4          | 5          | 7          |
+| cierges   | candélabre      | cierges allumés en même temps            | 3      | 4          | 5          | 6          |
+| cierges   | flamme vive     | temps entre deux flammes d'un cierge     | 0,9 s  | 0,75 s     | 0,6 s      | 0,45 s     |
 
 ## Vie du moine
 

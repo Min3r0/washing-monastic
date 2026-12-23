@@ -68,7 +68,7 @@ mod tests {
 
     use super::*;
 
-    const SOURCES: [SheetSource; 18] = [
+    const SOURCES: [SheetSource; 19] = [
         sheet_source!("personnages/moine/hosties", "moine-hosties.json"),
         sheet_source!("personnages/moine/encensoir", "moine-encensoir.json"),
         sheet_source!("personnages/moine/patene", "moine-patene.json"),
@@ -77,6 +77,7 @@ mod tests {
         sheet_source!("personnages/moine/crosse", "moine-crosse.json"),
         sheet_source!("personnages/moine/ferule", "moine-ferule.json"),
         sheet_source!("personnages/moine/chapelet", "moine-chapelet.json"),
+        sheet_source!("personnages/moine/cierges", "moine-cierges.json"),
         sheet_source!("personnages/fonceur", "fonceur.json"),
         sheet_source!("personnages/tireur", "tireur.json"),
         sheet_source!("personnages/prieur", "prieur.json"),

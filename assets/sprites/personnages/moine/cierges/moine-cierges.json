@@ -1,0 +1,244 @@
+{
+  "point_au_sol": [
+    128,
+    177
+  ],
+  "animations": {
+    "idle": {
+      "fichier": "moine-cierges-idle.png",
+      "images": 8,
+      "largeur": 256,
+      "hauteur": 220,
+      "durees_ms": [
+        130,
+        130,
+        130,
+        130,
+        130,
+        130,
+        130,
+        130
+      ],
+      "boucle": true
+    },
+    "marche": {
+      "fichier": "moine-cierges-marche.png",
+      "images": 8,
+      "largeur": 256,
+      "hauteur": 220,
+      "durees_ms": [
+        90,
+        90,
+        90,
+        90,
+        90,
+        90,
+        90,
+        90
+      ],
+      "boucle": true
+    },
+    "attaque": {
+      "fichier": "moine-cierges-attaque.png",
+      "images": 9,
+      "largeur": 256,
+      "hauteur": 220,
+      "durees_ms": [
+        60,
+        80,
+        80,
+        90,
+        110,
+        80,
+        80,
+        90,
+        80
+      ],
+      "boucle": false,
+      "depart_du_coup": {
+        "image": 4,
+        "point": [
+          157,
+          177
+        ]
+      }
+    },
+    "marche-attaque": {
+      "fichier": "moine-cierges-marche-attaque.png",
+      "images": 9,
+      "largeur": 256,
+      "hauteur": 220,
+      "durees_ms": [
+        60,
+        80,
+        80,
+        90,
+        110,
+        80,
+        80,
+        90,
+        80
+      ],
+      "boucle": false,
+      "depart_du_coup": {
+        "image": 4,
+        "point": [
+          157,
+          177
+        ]
+      }
+    },
+    "degats": {
+      "fichier": "moine-cierges-degats.png",
+      "images": 4,
+      "largeur": 256,
+      "hauteur": 220,
+      "durees_ms": [
+        60,
+        80,
+        80,
+        80
+      ],
+      "boucle": false
+    },
+    "idle-dos": {
+      "fichier": "moine-cierges-idle-dos.png",
+      "images": 8,
+      "largeur": 256,
+      "hauteur": 220,
+      "durees_ms": [
+        130,
+        130,
+        130,
+        130,
+        130,
+        130,
+        130,
+        130
+      ],
+      "boucle": true
+    },
+    "marche-dos": {
+      "fichier": "moine-cierges-marche-dos.png",
+      "images": 8,
+      "largeur": 256,
+      "hauteur": 220,
+      "durees_ms": [
+        90,
+        90,
+        90,
+        90,
+        90,
+        90,
+        90,
+        90
+      ],
+      "boucle": true
+    },
+    "attaque-dos": {
+      "fichier": "moine-cierges-attaque-dos.png",
+      "images": 9,
+      "largeur": 256,
+      "hauteur": 220,
+      "durees_ms": [
+        60,
+        80,
+        80,
+        90,
+        110,
+        80,
+        80,
+        90,
+        80
+      ],
+      "boucle": false,
+      "depart_du_coup": {
+        "image": 4,
+        "point": [
+          94,
+          159
+        ]
+      }
+    },
+    "marche-attaque-dos": {
+      "fichier": "moine-cierges-marche-attaque-dos.png",
+      "images": 9,
+      "largeur": 256,
+      "hauteur": 220,
+      "durees_ms": [
+        60,
+        80,
+        80,
+        90,
+        110,
+        80,
+        80,
+        90,
+        80
+      ],
+      "boucle": false,
+      "depart_du_coup": {
+        "image": 4,
+        "point": [
+          94,
+          159
+        ]
+      }
+    },
+    "degats-dos": {
+      "fichier": "moine-cierges-degats-dos.png",
+      "images": 4,
+      "largeur": 256,
+      "hauteur": 220,
+      "durees_ms": [
+        60,
+        80,
+        80,
+        80
+      ],
+      "boucle": false
+    },
+    "apparition": {
+      "fichier": "moine-cierges-apparition.png",
+      "images": 9,
+      "largeur": 256,
+      "hauteur": 220,
+      "durees_ms": [
+        70,
+        70,
+        80,
+        90,
+        80,
+        80,
+        80,
+        80,
+        120
+      ],
+      "boucle": false
+    },
+    "mort": {
+      "fichier": "moine-cierges-mort.png",
+      "images": 15,
+      "largeur": 256,
+      "hauteur": 220,
+      "durees_ms": [
+        70,
+        90,
+        100,
+        130,
+        150,
+        70,
+        60,
+        110,
+        350,
+        110,
+        110,
+        110,
+        110,
+        120,
+        400
+      ],
+      "boucle": false
+    }
+  }
+}

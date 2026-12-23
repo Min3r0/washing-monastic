@@ -21,6 +21,8 @@ const CROSIER_SHEETS: SheetSource = sheet_source!("personnages/moine/crosse", "m
 const FERULA_SHEETS: SheetSource = sheet_source!("personnages/moine/ferule", "moine-ferule.json");
 const ROSARY_SHEETS: SheetSource =
     sheet_source!("personnages/moine/chapelet", "moine-chapelet.json");
+const CANDLES_SHEETS: SheetSource =
+    sheet_source!("personnages/moine/cierges", "moine-cierges.json");
 
 /// Hauteur du centre du corps au-dessus des pieds, en pixels.
 pub const BODY_HEIGHT: f32 = 45.0;
@@ -82,6 +84,7 @@ pub(super) struct MonkClips {
     crosier: ArmedClips,
     ferula: ArmedClips,
     rosary: ArmedClips,
+    candles: ArmedClips,
 }
 
 /// Les animations du moine avec une arme en main.
@@ -134,6 +137,7 @@ impl FromWorld for MonkClips {
         let crosier = ArmedClips::heavy(&load(CROSIER_SHEETS));
         let ferula = ArmedClips::heavy(&load(FERULA_SHEETS));
         let rosary = ArmedClips::new(&load(ROSARY_SHEETS), "attaque", "marche-attaque");
+        let candles = ArmedClips::new(&load(CANDLES_SHEETS), "attaque", "marche-attaque");
         Self {
             shadow: loader.image(SHADOW_IMAGE),
             hosts,
@@ -144,6 +148,7 @@ impl FromWorld for MonkClips {
             crosier,
             ferula,
             rosary,
+            candles,
         }
     }
 }
@@ -160,6 +165,7 @@ impl MonkClips {
             EquippedWeapon::Crosier => &self.crosier,
             EquippedWeapon::Ferula => &self.ferula,
             EquippedWeapon::Rosary => &self.rosary,
+            EquippedWeapon::Candles => &self.candles,
         }
     }
 }
