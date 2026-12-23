@@ -3,7 +3,7 @@
 use bevy::prelude::*;
 
 use super::{BODY_HEIGHT, FIRE_INTERVAL, Shooter, destination, has_clear_shot};
-use crate::combat::Health;
+use crate::combat::{Health, Stunned};
 use crate::enemies::{Emerging, Enemy, faces_right, player_position};
 use crate::obstacles::Obstacles;
 use crate::player::Player;
@@ -58,12 +58,18 @@ pub(super) fn animate_shooters(
     obstacles: Res<Obstacles>,
     players: Query<&Transform, (With<Player>, Without<Enemy>)>,
     mut shooters: Query<
-        (&Shooter, &Transform, Ref<Health>, &mut SpriteAnimation),
+        (
+            &Shooter,
+            &Transform,
+            Ref<Health>,
+            Has<Stunned>,
+            &mut SpriteAnimation,
+        ),
         Without<Emerging>,
     >,
 ) {
     let target = player_position(&players);
-    for (shooter, transform, health, mut animation) in &mut shooters {
+    for (shooter, transform, health, is_stunned, mut animation) in &mut shooters {
         let Some(to_player) = target.map(|t| t - transform.translation.truncate()) else {
             animation.play(&assets.idle);
             continue;
@@ -76,6 +82,8 @@ pub(super) fn animate_shooters(
             animation.restart(&assets.hurt);
         } else if animation.is_busy_with(&assets.hurt) {
             // Il finit de grimacer avant de reprendre son geste.
+        } else if is_stunned {
+            animation.play(&assets.idle);
         } else if let Some(progress) = cast_progress(shooter.cooldown, in_range, &assets.cast) {
             if !animation.is_busy_with(&assets.cast) {
                 animation.play_from(&assets.cast, progress);

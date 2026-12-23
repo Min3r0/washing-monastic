@@ -29,16 +29,20 @@ pub enum EquippedWeapon {
     /// Le goupillon, qui arrose devant le moine.
     #[serde(rename = "goupillon")]
     Aspergillum,
+    /// La crosse, qui attire les ennemis et les fauche.
+    #[serde(rename = "crosse")]
+    Crosier,
 }
 
 impl EquippedWeapon {
     /// Toutes les armes, dans l'ordre où le monastère les expose.
-    pub const ALL: [Self; 5] = [
+    pub const ALL: [Self; 6] = [
         Self::Hosts,
         Self::Censer,
         Self::Paten,
         Self::Monstrance,
         Self::Aspergillum,
+        Self::Crosier,
     ];
 
     /// Nom affiché à l'écran, sans accent : la police par défaut de Bevy ne
@@ -51,6 +55,7 @@ impl EquippedWeapon {
             Self::Paten => "Patene",
             Self::Monstrance => "Ostensoir",
             Self::Aspergillum => "Goupillon",
+            Self::Crosier => "Crosse",
         }
     }
 
@@ -63,6 +68,7 @@ impl EquippedWeapon {
             Self::Paten => "Perce les ennemis, ricoche aux murs et revient.",
             Self::Monstrance => "Un rayon de plus en plus fort sur la meme cible.",
             Self::Aspergillum => "Repousse et lave les ennemis juste devant le moine.",
+            Self::Crosier => "Attire les ennemis. Maintenir : frappe tout autour.",
         }
     }
 }

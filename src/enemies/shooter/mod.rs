@@ -8,7 +8,9 @@ use bevy::prelude::*;
 
 use super::{Emerging, Enemy, emerging_body, player_position};
 use crate::coins::CoinReward;
-use crate::combat::{DeathClip, Health, Hitbox, ImpactClip, Incensed, Knockback, Projectile, Team};
+use crate::combat::{
+    DeathClip, Health, Hitbox, ImpactClip, Incensed, Knockback, Projectile, Stunned, Team,
+};
 use crate::faith::FaithReward;
 use crate::obstacles::Obstacles;
 use crate::penances::Penances;
@@ -114,7 +116,12 @@ fn move_shooters(
     players: Query<&Transform, (With<Player>, Without<Enemy>)>,
     mut shooters: Query<
         (&mut Transform, Has<Incensed>),
-        (With<Shooter>, Without<Player>, Without<Emerging>),
+        (
+            With<Shooter>,
+            Without<Player>,
+            Without<Emerging>,
+            Without<Stunned>,
+        ),
     >,
 ) {
     let Some(target) = player_position(&players) else {
@@ -157,7 +164,7 @@ fn fire_curses(
     assets: Res<ShooterAssets>,
     obstacles: Res<Obstacles>,
     players: Query<&Transform, (With<Player>, Without<Enemy>)>,
-    mut shooters: Query<(&mut Shooter, &Transform), Without<Emerging>>,
+    mut shooters: Query<(&mut Shooter, &Transform), (Without<Emerging>, Without<Stunned>)>,
 ) {
     let Some(target) = player_position(&players) else {
         return;

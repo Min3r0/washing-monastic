@@ -8,7 +8,7 @@ use bevy::prelude::*;
 
 use super::{Emerging, Enemy, emerging_body, faces_right, player_position};
 use crate::coins::CoinReward;
-use crate::combat::{ContactDamage, DeathClip, Health, Hitbox, Incensed, Knockback, Team};
+use crate::combat::{ContactDamage, DeathClip, Health, Hitbox, Incensed, Knockback, Stunned, Team};
 use crate::faith::FaithReward;
 use crate::obstacles::Obstacles;
 use crate::penances::Penances;
@@ -117,7 +117,12 @@ fn move_chargers(
     players: Query<&Transform, (With<Player>, Without<Enemy>)>,
     mut chargers: Query<
         (&mut Transform, Has<Incensed>),
-        (With<Charger>, Without<Player>, Without<Emerging>),
+        (
+            With<Charger>,
+            Without<Player>,
+            Without<Emerging>,
+            Without<Stunned>,
+        ),
     >,
 ) {
     let Some(target) = player_position(&players) else {
@@ -151,12 +156,12 @@ fn animate_chargers(
     assets: Res<ChargerAssets>,
     players: Query<&Transform, (With<Player>, Without<Enemy>)>,
     mut chargers: Query<
-        (&Transform, Ref<Health>, &mut SpriteAnimation),
+        (&Transform, Ref<Health>, Has<Stunned>, &mut SpriteAnimation),
         (With<Charger>, Without<Emerging>),
     >,
 ) {
     let target = player_position(&players);
-    for (transform, health, mut animation) in &mut chargers {
+    for (transform, health, is_stunned, mut animation) in &mut chargers {
         if health.is_changed() && health.fraction() < 1.0 {
             animation.restart(&assets.hurt);
         }
@@ -168,7 +173,9 @@ fn animate_chargers(
         if animation.is_busy_with(&assets.hurt) {
             continue;
         }
-        if to_player.length() <= CLAW_DISTANCE {
+        if is_stunned {
+            animation.play(&assets.idle);
+        } else if to_player.length() <= CLAW_DISTANCE {
             animation.repeat(&assets.claw);
         } else if !animation.is_busy_with(&assets.claw) {
             animation.play(&assets.run);

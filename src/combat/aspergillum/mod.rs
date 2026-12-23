@@ -1,13 +1,16 @@
 //! Goupillon : arrose d'eau bénite tout ce qui est devant le moine.
 //!
 //! Chaque coup (voir [`swing`]) touche d'un seul coup tous les ennemis dans un
-//! [`cone`] : il les blesse, les repousse et les « lave » (voir [`washed`]),
+//! [`Cone`] : il les blesse, les repousse et les « lave » (voir [`washed`]),
 //! ce qui les rend plus fragiles pendant quelques secondes. Un ennemi caché
 //! derrière un obstacle haut reste au sec.
+
+use std::f32::consts::PI;
 
 use bevy::prelude::*;
 
 use super::attack_speed::AttackClock;
+use super::cone::Cone;
 use super::recovery::inflict;
 use super::upgrades::Levels;
 use super::{
@@ -18,11 +21,9 @@ use crate::controls::{AimIntent, ControlsSet, FireIntent};
 use crate::obstacles::Obstacles;
 use crate::sprites::{Clip, ClipLoader, EFFECT_Z, Pivot, SpriteAnimation, one_shot_effect};
 
-mod cone;
 mod swing;
 mod washed;
 
-use cone::Cone;
 pub use swing::AspergillumSwing;
 pub(super) use washed::WASHED_DAMAGE_FACTOR;
 use washed::{Washed, set_washed_factor, wash};
@@ -50,6 +51,10 @@ impl Plugin for AspergillumPlugin {
 
 /// Points de vie retirés à chaque ennemi arrosé, à chaque niveau.
 pub(super) const SPLASH_DAMAGE: Levels<f32> = [2.0, 2.5, 3.0, 4.0];
+/// Portée de l'eau depuis le centre du moine, en pixels : celle du dessin.
+const SPLASH_REACH: f32 = 185.0;
+/// Moitié de l'ouverture du cône d'eau, en radians (30 degrés).
+const SPLASH_HALF_ANGLE: f32 = PI / 6.0;
 /// Distance dont recule un ennemi arrosé, en pixels.
 const PUSH_DISTANCE: f32 = 80.0;
 /// Distance au centre du moine où commence le dessin de l'eau, en pixels :
@@ -100,7 +105,12 @@ fn swing_aspergillums(
         // Le bras se repose même si le moine a changé d'arme : en changer
         // deux fois ne fait pas gagner de coup.
         if let Some(direction) = swing.advance(clock.delta_secs(), fire.0 && can_swing, aimed) {
-            splashes.write(Splash(Cone { origin, direction }));
+            splashes.write(Splash(Cone {
+                origin,
+                direction,
+                reach: SPLASH_REACH,
+                half_angle: SPLASH_HALF_ANGLE,
+            }));
         }
     }
 }
@@ -111,7 +121,10 @@ fn show_splashes(
     clips: Res<AspergillumClips>,
     mut splashes: MessageReader<Splash>,
 ) {
-    for Splash(Cone { origin, direction }) in splashes.read() {
+    for Splash(Cone {
+        origin, direction, ..
+    }) in splashes.read()
+    {
         let start = origin + direction * SPLASH_OFFSET;
         // L'image pointe vers la droite : on la tourne vers la visée.
         commands

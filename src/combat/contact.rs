@@ -4,7 +4,7 @@
 use bevy::prelude::*;
 
 use super::recovery::inflict;
-use super::{CombatSet, Health, HitRecovery, Hitbox, Team};
+use super::{CombatSet, Health, HitRecovery, Hitbox, Stunned, Team};
 
 /// Applique les dégâts des corps à corps.
 pub(super) struct ContactPlugin;
@@ -28,7 +28,7 @@ pub struct ContactDamage {
 const CONTACT_REACH: f32 = 6.0;
 
 fn resolve_contact_hits(
-    attackers: Query<(&Transform, &Hitbox, &Team, &ContactDamage)>,
+    attackers: Query<(&Transform, &Hitbox, &Team, &ContactDamage), Without<Stunned>>,
     mut targets: Query<(
         &Transform,
         &Hitbox,

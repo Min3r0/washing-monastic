@@ -4,8 +4,8 @@ use bevy::ecs::query::QueryData;
 
 use super::pose::Action;
 use crate::combat::{
-    AspergillumSwing, CenserSwing, EquippedWeapon, HostLauncher, MonstranceBeam, MonstranceGesture,
-    PatenGesture, PatenThrower,
+    AspergillumSwing, BlowKind, CenserSwing, EquippedWeapon, HostLauncher, MonstranceBeam,
+    MonstranceGesture, PatenGesture, PatenThrower, SwingGesture, WeaponSwing,
 };
 use crate::sprites::Clip;
 
@@ -17,6 +17,8 @@ const PATEN_RELEASE_FRAME: usize = 5;
 const PATEN_CATCH_FRAME: usize = 1;
 /// L'image de l'attaque où l'eau quitte le goupillon.
 const SPLASH_FRAME: usize = 4;
+/// L'image où la crosse frappe, pour un coup rapide puis un coup chargé.
+const CROSIER_FRAMES: [usize; 2] = [4, 3];
 
 /// Les armes du moine.
 #[derive(QueryData)]
@@ -27,6 +29,7 @@ pub(super) struct Weapons {
     thrower: &'static PatenThrower,
     pub(super) monstrance: &'static mut MonstranceBeam,
     aspergillum: &'static AspergillumSwing,
+    swing: &'static WeaponSwing,
 }
 
 impl WeaponsItem<'_, '_> {
@@ -43,7 +46,21 @@ impl WeaponsItem<'_, '_> {
             EquippedWeapon::Paten => self.thrower.gesture().map(Gesture::Paten),
             EquippedWeapon::Monstrance => self.monstrance.gesture().map(Gesture::Monstrance),
             EquippedWeapon::Aspergillum => self.aspergillum.since_splash().map(Gesture::Sprinkling),
+            EquippedWeapon::Crosier => self.swinging(CROSIER_FRAMES),
         }
+    }
+
+    /// Le geste d'une arme lourde, dont l'animation montre le coup rapide et
+    /// le coup chargé aux images `blow_frames`.
+    fn swinging(&self, blow_frames: [usize; 2]) -> Option<Gesture> {
+        let [quick, charged] = blow_frames;
+        self.swing.gesture().map(|swing| Gesture::Swinging {
+            swing,
+            blow_frame: match swing.kind {
+                BlowKind::Quick => quick,
+                BlowKind::Charged => charged,
+            },
+        })
     }
 }
 
@@ -61,6 +78,12 @@ pub(super) enum Gesture {
     /// Le moine donne un coup de goupillon. Temps par rapport au départ de
     /// l'eau, en secondes : négatif avant, positif après.
     Sprinkling(f32),
+    /// Le moine donne un coup d'une arme lourde, qui porte à l'image
+    /// `blow_frame` de l'animation.
+    Swinging {
+        swing: SwingGesture,
+        blow_frame: usize,
+    },
 }
 
 impl Gesture {
@@ -70,7 +93,11 @@ impl Gesture {
             Self::Paten(PatenGesture::Catching(_)) => Action::Catch,
             Self::Monstrance(MonstranceGesture::Raising(_)) => Action::Raise,
             Self::Monstrance(MonstranceGesture::Lowering(_)) => Action::Lower,
+            Self::Swinging { swing, .. } if swing.kind == BlowKind::Charged => {
+                Action::ChargedAttack
+            }
             Self::NextThrowIn(_)
+            | Self::Swinging { .. }
             | Self::TurningFor(_)
             | Self::Paten(_)
             | Self::Sprinkling(_)
@@ -92,6 +119,9 @@ impl Gesture {
                 (clip.start_of(PATEN_RELEASE_FRAME) + seconds).max(0.0)
             }
             Self::Sprinkling(seconds) => (clip.start_of(SPLASH_FRAME) + seconds).max(0.0),
+            Self::Swinging { swing, blow_frame } => {
+                (clip.start_of(blow_frame) + swing.since_blow).max(0.0)
+            }
             Self::Paten(PatenGesture::Catching(seconds)) => {
                 clip.start_of(PATEN_CATCH_FRAME) + seconds
             }

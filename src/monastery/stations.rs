@@ -1,5 +1,6 @@
 //! Les endroits du monastère où le moine peut faire quelque chose. Le long du
 //! mur du fond : les armes à gauche, la porte au milieu, les prières à droite.
+//! Les armes qui n'y tiennent pas sont sur une seconde rangée, devant.
 //! Près du mur du bas : les pénitences à gauche, les autels des stats à droite
 //! (logique pure).
 
@@ -21,6 +22,10 @@ pub(super) const WALL_GAP: f32 = 14.0;
 const GROUP_OFFSET: f32 = 345.0;
 /// Distance entre deux socles ou deux lutrins voisins.
 const SPACING: f32 = 90.0;
+/// Nombre d'armes le long du mur du fond.
+const WEAPONS_PER_ROW: usize = 5;
+/// Ordonnée du pied des socles de la seconde rangée d'armes.
+const SECOND_ROW_Y: f32 = -10.0;
 /// Milieu du pied des herses des pénitences, dans la moitié gauche de la salle.
 const PENANCES_MIDDLE: Vec2 = Vec2::new(-330.0, -190.0);
 /// Milieu du pied des autels des stats, dans la moitié droite.
@@ -53,15 +58,20 @@ pub struct NearbyStation(pub Option<Station>);
 pub(super) fn all_stations() -> impl Iterator<Item = (Station, Vec2)> {
     let foot = |x: f32| Vec2::new(x, HALL_FLOOR.max.y - WALL_GAP);
     let weapons = EquippedWeapon::ALL.map(Station::Weapon);
-    let weapons = spread(-GROUP_OFFSET, SPACING, &weapons);
+    let (back_weapons, front_weapons) = weapons.split_at(WEAPONS_PER_ROW);
+    let second_row = spread(-GROUP_OFFSET, SPACING, front_weapons)
+        .into_iter()
+        .map(|(station, x)| (station, Vec2::new(x, SECOND_ROW_Y)));
+    let back_weapons = spread(-GROUP_OFFSET, SPACING, back_weapons);
     let prayers = spread(GROUP_OFFSET, SPACING, &Prayer::ALL.map(Station::Prayer));
     let penances = front_row(PENANCES_MIDDLE, &Penance::ALL.map(Station::Penance));
     let altars = front_row(ALTARS_MIDDLE, &Stat::ALL.map(Station::Stat));
-    weapons
+    back_weapons
         .into_iter()
         .chain(prayers)
         .chain([(Station::Door, 0.0)])
         .map(move |(station, x)| (station, foot(x)))
+        .chain(second_row)
         .chain(penances)
         .chain(altars)
 }

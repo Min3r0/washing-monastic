@@ -16,6 +16,7 @@ use serde::{Deserialize, Serialize};
 use super::EquippedWeapon;
 use super::aspergillum::{SPLASH_DAMAGE, WASHED_DAMAGE_FACTOR};
 use super::censer::{CENSER_DAMAGE, CLOUD_LIFETIME};
+use super::crosier::{CROSIER_DAMAGE, STUN_SECONDS};
 use super::hosts::{FAN_EVERY, PIERCED_ENEMIES};
 use super::monstrance::{BEAM_PACE, BLAZING_AFTER, KINDLING};
 use super::paten::{PATEN_DAMAGE, RICOCHETS};
@@ -53,6 +54,10 @@ pub enum Upgrade {
     AspergillumStrength,
     /// Goupillon : les ennemis lavés sont plus fragiles.
     AspergillumWash,
+    /// Crosse : ses coups font plus mal.
+    CrosierWeight,
+    /// Crosse : elle étourdit plus longtemps.
+    CrosierStun,
 }
 
 impl Upgrade {
@@ -68,6 +73,8 @@ impl Upgrade {
         Self::BeamEase,
         Self::AspergillumStrength,
         Self::AspergillumWash,
+        Self::CrosierWeight,
+        Self::CrosierStun,
     ];
 
     /// Les branches de l'arbre de `weapon`.
@@ -79,6 +86,7 @@ impl Upgrade {
             EquippedWeapon::Paten => [Self::PatenRicochets, Self::PatenEdge],
             EquippedWeapon::Monstrance => [Self::BeamKindling, Self::BeamEase],
             EquippedWeapon::Aspergillum => [Self::AspergillumStrength, Self::AspergillumWash],
+            EquippedWeapon::Crosier => [Self::CrosierWeight, Self::CrosierStun],
         }
     }
 
@@ -97,6 +105,8 @@ impl Upgrade {
             Self::BeamEase => "Bras solides",
             Self::AspergillumStrength => "Jet puissant",
             Self::AspergillumWash => "Grand lavage",
+            Self::CrosierWeight => "Crosse lourde",
+            Self::CrosierStun => "Coup sonnant",
         }
     }
 
@@ -131,6 +141,8 @@ impl Upgrade {
                 let bonus = percent(WASHED_DAMAGE_FACTOR[level] - 1.0);
                 format!("+{bonus} % sur les laves")
             }
+            Self::CrosierWeight => format!("{} degats par coup", decimal(CROSIER_DAMAGE[level])),
+            Self::CrosierStun => format!("etourdit {} s", decimal(STUN_SECONDS[level])),
         }
     }
 
@@ -148,6 +160,8 @@ impl Upgrade {
             Self::BeamEase => "ostensoir-bras",
             Self::AspergillumStrength => "goupillon-jet",
             Self::AspergillumWash => "goupillon-lavage",
+            Self::CrosierWeight => "crosse-lourde",
+            Self::CrosierStun => "crosse-etourdissement",
         }
     }
 }

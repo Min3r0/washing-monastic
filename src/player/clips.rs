@@ -17,6 +17,7 @@ const MONSTRANCE_SHEETS: SheetSource =
     sheet_source!("personnages/moine/ostensoir", "moine-ostensoir.json");
 const ASPERGILLUM_SHEETS: SheetSource =
     sheet_source!("personnages/moine/goupillon", "moine-goupillon.json");
+const CROSIER_SHEETS: SheetSource = sheet_source!("personnages/moine/crosse", "moine-crosse.json");
 
 /// Hauteur du centre du corps au-dessus des pieds, en pixels.
 pub const BODY_HEIGHT: f32 = 45.0;
@@ -75,6 +76,7 @@ pub(super) struct MonkClips {
     paten: ArmedClips,
     monstrance: ArmedClips,
     aspergillum: ArmedClips,
+    crosier: ArmedClips,
 }
 
 /// Les animations du moine avec une arme en main.
@@ -83,6 +85,8 @@ pub(super) struct ArmedClips {
     fall: Clip,
     armed: Stance,
     attack: Gesture,
+    /// Seulement pour une arme lourde, dont on peut charger les coups.
+    charged: Option<Gesture>,
     /// Seulement pour une arme qui quitte sa main.
     away: Option<AwayClips>,
     /// Seulement pour une arme qu'il lève avant de s'en servir.
@@ -122,6 +126,7 @@ impl FromWorld for MonkClips {
             )
         };
         let aspergillum = ArmedClips::new(&load(ASPERGILLUM_SHEETS), "attaque", "marche-attaque");
+        let crosier = ArmedClips::heavy(&load(CROSIER_SHEETS));
         Self {
             shadow: loader.image(SHADOW_IMAGE),
             hosts,
@@ -129,6 +134,7 @@ impl FromWorld for MonkClips {
             paten,
             monstrance,
             aspergillum,
+            crosier,
         }
     }
 }
@@ -142,6 +148,7 @@ impl MonkClips {
             EquippedWeapon::Paten => &self.paten,
             EquippedWeapon::Monstrance => &self.monstrance,
             EquippedWeapon::Aspergillum => &self.aspergillum,
+            EquippedWeapon::Crosier => &self.crosier,
         }
     }
 }
@@ -159,8 +166,21 @@ impl ArmedClips {
                 hurt: TwoSided::new(clips, "degats"),
             },
             attack: Gesture::new(clips, attack, walk_and_attack),
+            charged: None,
             away: None,
             held_up: None,
+        }
+    }
+
+    /// Les animations d'une arme lourde : un coup rapide et un coup chargé.
+    fn heavy(clips: &ClipSet) -> Self {
+        Self {
+            charged: Some(Gesture::new(
+                clips,
+                "attaque-chargee",
+                "marche-attaque-chargee",
+            )),
+            ..Self::new(clips, "attaque", "marche-attaque")
         }
     }
 
@@ -176,6 +196,9 @@ impl ArmedClips {
             Pose::Walking => &stance.walk,
             Pose::Hurt => &stance.hurt,
             Pose::Attacking { walking } => self.attack.pick(walking),
+            Pose::Charging { walking } => {
+                self.charged.as_ref().unwrap_or(&self.attack).pick(walking)
+            }
             Pose::Raising { walking } => match &self.held_up {
                 Some(held_up) => held_up.raise.pick(walking),
                 None => &stance.idle,
@@ -261,6 +284,18 @@ mod tests {
                 let clip = monstrance.for_look(MonkLook { pose, ..default() });
                 assert!((clip.duration() - seconds).abs() < 1e-4);
             }
+        }
+    }
+
+    #[test]
+    fn heavy_weapons_have_a_drawing_for_each_blow() {
+        let clips = monk_clips();
+        let crosier = clips.with(EquippedWeapon::Crosier);
+        for walking in [false, true] {
+            let clip = |pose| crosier.for_look(MonkLook { pose, ..default() });
+            let quick = clip(Pose::Attacking { walking });
+            let charged = clip(Pose::Charging { walking });
+            assert!(!quick.is_same(charged));
         }
     }
 
