@@ -8,6 +8,7 @@ use bevy::prelude::*;
 
 use super::stations::{NearbyStation, Station};
 use crate::combat::EquippedWeapon;
+use crate::controls::InputDevice;
 use crate::penances::Penances;
 use crate::prayers::EquippedPrayers;
 use crate::ranks::{Career, MAX_LEVEL, MonkStats, Stat};
@@ -109,6 +110,7 @@ pub(super) fn describe_station(
     penances: Res<Penances>,
     career: Res<Career>,
     stats: Res<MonkStats>,
+    device: Res<InputDevice>,
     mut lines: Query<(&PanelLine, &mut Text)>,
 ) {
     let monk = Preparation {
@@ -118,7 +120,7 @@ pub(super) fn describe_station(
         career: *career,
         stats: *stats,
     };
-    let description = describe(nearby.0, monk);
+    let description = describe(nearby.0, monk, *device);
     for (line, mut text) in &mut lines {
         let wanted = match line {
             PanelLine::Title => &description.title,
@@ -131,7 +133,9 @@ pub(super) fn describe_station(
     }
 }
 
-fn describe(station: Option<Station>, monk: Preparation) -> Description {
+fn describe(station: Option<Station>, monk: Preparation, device: InputDevice) -> Description {
+    let confirm = device.confirm_key();
+    let [first, second] = [0, 1].map(|slot| device.prayer_key(slot));
     match station {
         None => Description {
             title: "Le monastere".into(),
@@ -144,7 +148,7 @@ fn describe(station: Option<Station>, monk: Preparation) -> Description {
             hint: if weapon == monk.weapon {
                 "C'est ton arme.".into()
             } else {
-                "Espace ou (A) pour prendre cette arme".into()
+                format!("{confirm} pour prendre cette arme")
             },
         },
         Some(Station::Prayer(prayer)) => {
@@ -153,8 +157,10 @@ fn describe(station: Option<Station>, monk: Preparation) -> Description {
                 title: format!("{} - {} foi", prayer.label(), prayer.cost()),
                 summary: prayer.summary().into(),
                 hint: match slot {
-                    Some(slot) => format!("Tu l'emportes deja, en case {}.", slot + 1),
-                    None => "1 ou 2 (LB ou RB) pour la mettre dans cette case".into(),
+                    Some(slot) => {
+                        format!("Tu l'emportes deja, touche {}.", device.prayer_key(slot))
+                    }
+                    None => format!("{first} ou {second} pour la mettre dans cette case"),
                 },
             }
         }
@@ -166,27 +172,31 @@ fn describe(station: Option<Station>, monk: Preparation) -> Description {
                 penance.max_candles()
             ),
             summary: penance.summary().into(),
-            hint: "1 (LB) : eteindre un cierge - 2 (RB) : en allumer un".into(),
+            hint: format!("{first} : eteindre un cierge - {second} : en allumer un"),
         },
-        Some(Station::Stat(stat)) => describe_stat(stat, monk.stats, monk.career),
+        Some(Station::Stat(stat)) => describe_stat(stat, monk.stats, monk.career, device),
         Some(Station::Door) => Description {
             title: "Partir en run".into(),
             summary: "Un lieu hante attend d'etre purifie.".into(),
-            hint: format!("Espace ou (A) pour partir - {}", monk.weapon.label()),
+            hint: format!("{confirm} pour partir - {}", monk.weapon.label()),
         },
     }
 }
 
-fn describe_stat(stat: Stat, stats: MonkStats, career: Career) -> Description {
+fn describe_stat(stat: Stat, stats: MonkStats, career: Career, device: InputDevice) -> Description {
     let level = stats.level(stat);
     let raise = if level >= MAX_LEVEL {
-        "niveau maximal"
+        "niveau maximal".into()
     } else if stats.points_left(career) == 0 {
-        "aucun point a placer"
+        "aucun point a placer".into()
     } else {
-        "2 ou RB : +1"
+        format!("{} : +1", device.prayer_key(1))
     };
-    let lower = if level > 0 { "1 ou LB : -1, " } else { "" };
+    let lower = if level > 0 {
+        format!("{} : -1, ", device.prayer_key(0))
+    } else {
+        String::new()
+    };
     Description {
         title: format!("{} - niveau {level} / {MAX_LEVEL}", stat.label()),
         summary: stat.summary().into(),
@@ -200,18 +210,20 @@ mod tests {
     use crate::penances::Penance;
     use crate::prayers::Prayer;
 
-    fn description_of(station: Station) -> Description {
-        describe(Some(station), Preparation::default())
+    const DEVICES: [InputDevice; 2] = [InputDevice::KeyboardMouse, InputDevice::Gamepad];
+
+    fn description_of(station: Station, device: InputDevice) -> Description {
+        describe(Some(station), Preparation::default(), device)
     }
 
     #[test]
     fn what_is_carried_is_not_offered_again() {
-        let carried = description_of(Station::Weapon(EquippedWeapon::Hosts));
-        let other = description_of(Station::Weapon(EquippedWeapon::Paten));
+        let carried = description_of(Station::Weapon(EquippedWeapon::Hosts), InputDevice::Gamepad);
+        let other = description_of(Station::Weapon(EquippedWeapon::Paten), InputDevice::Gamepad);
         assert_eq!(carried.hint, "C'est ton arme.");
         assert_ne!(other.hint, carried.hint);
-        let second = description_of(Station::Prayer(Prayer::Healing));
-        assert!(second.hint.contains("case 2"), "{}", second.hint);
+        let second = description_of(Station::Prayer(Prayer::Healing), InputDevice::KeyboardMouse);
+        assert!(second.hint.contains("touche E"), "{}", second.hint);
     }
 
     #[test]
@@ -221,11 +233,34 @@ mod tests {
             career.finish_run();
         }
         let mut stats = MonkStats::default();
-        let hint = |stats, career| describe_stat(Stat::Might, stats, career).hint;
+        let hint = |stats, career| {
+            describe_stat(Stat::Might, stats, career, InputDevice::KeyboardMouse).hint
+        };
         assert_eq!(hint(stats, Career::default()), "aucun point a placer");
-        assert_eq!(hint(stats, career), "2 ou RB : +1");
+        assert_eq!(hint(stats, career), "E : +1");
         stats.raise(Stat::Might, career);
-        assert_eq!(hint(stats, career), "1 ou LB : -1, 2 ou RB : +1");
+        assert_eq!(hint(stats, career), "A : -1, E : +1");
+    }
+
+    #[test]
+    fn the_hint_shows_the_keys_of_the_device() {
+        let weapon = Station::Weapon(EquippedWeapon::Paten);
+        let penance = Station::Penance(Penance::ALL[0]);
+        let hints = DEVICES
+            .map(|device| [weapon, penance].map(|station| description_of(station, device).hint));
+        assert_eq!(
+            hints,
+            [
+                [
+                    "Espace pour prendre cette arme",
+                    "A : eteindre un cierge - E : en allumer un"
+                ],
+                [
+                    "(A) pour prendre cette arme",
+                    "LB : eteindre un cierge - RB : en allumer un"
+                ],
+            ]
+        );
     }
 
     /// Au-delà, le texte passe à la ligne.
@@ -243,13 +278,15 @@ mod tests {
             .chain(penances)
             .chain(stats);
         for station in stations.chain([Station::Door]) {
-            let Description {
-                title,
-                summary,
-                hint,
-            } = description_of(station);
-            for text in [title, summary, hint] {
-                assert!(text.is_ascii() && text.len() <= LONGEST_LINE, "{text}");
+            for device in DEVICES {
+                let Description {
+                    title,
+                    summary,
+                    hint,
+                } = description_of(station, device);
+                for text in [title, summary, hint] {
+                    assert!(text.is_ascii() && text.len() <= LONGEST_LINE, "{text}");
+                }
             }
         }
     }

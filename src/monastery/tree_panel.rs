@@ -9,6 +9,7 @@ use bevy::prelude::*;
 use super::stations::{NearbyStation, Station};
 use crate::coins::Purse;
 use crate::combat::{BRANCHES, MAX_LEVEL, Upgrade, WeaponUpgrades};
+use crate::controls::InputDevice;
 use crate::run::RunScoped;
 
 /// Le panneau de l'arbre, caché loin des armes.
@@ -49,9 +50,6 @@ struct BranchDescription {
     /// Le prochain niveau existe et le joueur peut le payer.
     is_affordable: bool,
 }
-
-/// La touche de chaque branche, au clavier et à la manette.
-const KEYS: [&str; BRANCHES] = ["1 / LB", "2 / RB"];
 
 /// Distance entre l'arbre et le bas de la fenêtre, en pixels : au-dessus du
 /// panneau du bas.
@@ -204,13 +202,16 @@ pub(super) fn describe_branches(
     nearby: Res<NearbyStation>,
     upgrades: Res<WeaponUpgrades>,
     purse: Res<Purse>,
+    device: Res<InputDevice>,
     mut texts: Query<(&BranchText, &mut Text, &mut TextColor)>,
 ) {
     let Some(branches) = nearby_branches(*nearby) else {
         return;
     };
-    let descriptions: [_; BRANCHES] =
-        std::array::from_fn(|branch| describe(branch, branches[branch], &upgrades, *purse));
+    let descriptions: [_; BRANCHES] = std::array::from_fn(|branch| {
+        let key = device.prayer_key(branch);
+        describe(key, branches[branch], &upgrades, *purse)
+    });
     for (BranchText { branch, line }, mut text, mut color) in &mut texts {
         let description = &descriptions[*branch];
         let wanted = match line {
@@ -232,8 +233,9 @@ pub(super) fn describe_branches(
     }
 }
 
+/// Décrit une branche, achetée avec la touche `key`.
 fn describe(
-    branch: usize,
+    key: &str,
     upgrade: Upgrade,
     upgrades: &WeaponUpgrades,
     purse: Purse,
@@ -256,7 +258,7 @@ fn describe(
         current,
         next: format!("Suivant : {}", upgrade.effect(level + 1)),
         price: if missing == 0 {
-            format!("{} : acheter, {price} deniers", KEYS[branch])
+            format!("{key} : acheter, {price} deniers")
         } else {
             format!("{price} deniers, il t'en manque {missing}")
         },
@@ -273,7 +275,7 @@ mod tests {
     fn it_tells_what_is_missing() {
         let upgrades = WeaponUpgrades::default();
         let price = upgrades.next_price(Upgrade::HostFan).unwrap_or(0);
-        let describe = |coins| describe(0, Upgrade::HostFan, &upgrades, Purse::new(coins));
+        let describe = |coins| describe("A", Upgrade::HostFan, &upgrades, Purse::new(coins));
         assert!(describe(price).is_affordable);
         let poor = describe(price - 4);
         assert!(!poor.is_affordable);
@@ -289,7 +291,7 @@ mod tests {
             for level in 0..=MAX_LEVEL {
                 let upgrades = upgraded(upgrade, level);
                 for coins in [0, 1000] {
-                    let description = describe(1, upgrade, &upgrades, Purse::new(coins));
+                    let description = describe("RB", upgrade, &upgrades, Purse::new(coins));
                     for text in [
                         description.name,
                         description.current,

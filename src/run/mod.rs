@@ -9,9 +9,13 @@
 
 use bevy::prelude::*;
 
+use crate::controls::{ControlsSet, InputDevice};
+
 mod game_over;
+mod return_hint;
 
 pub use game_over::GameOverScreen;
+pub use return_hint::{ReturnHint, return_hint};
 
 /// Gère l'état de la run, l'écran de fin et le retour au monastère.
 pub struct RunPlugin;
@@ -19,6 +23,7 @@ pub struct RunPlugin;
 impl Plugin for RunPlugin {
     fn build(&self, app: &mut App) {
         app.init_state::<RunState>()
+            .init_resource::<InputDevice>()
             .add_systems(OnExit(RunState::Monastery), clear_previous_place)
             .add_systems(OnExit(RunState::GameOver), clear_previous_place)
             // La run gagnée : sans passer par l'écran de fin.
@@ -29,6 +34,7 @@ impl Plugin for RunPlugin {
                 },
                 clear_previous_place,
             )
+            .add_systems(Update, return_hint::write_return_hints.after(ControlsSet))
             .add_plugins(game_over::GameOverPlugin);
     }
 }

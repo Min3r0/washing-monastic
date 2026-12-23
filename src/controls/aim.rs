@@ -41,9 +41,9 @@ impl AimIntent {
 #[derive(Resource, Debug, Default, Clone, Copy, PartialEq, Eq)]
 pub struct FireIntent(pub bool);
 
-/// Inclinaison minimale du stick droit pour viser et tirer : en dessous,
-/// on ignore le léger jeu mécanique d'un stick au repos.
-const AIM_STICK_DEADZONE: f32 = 0.3;
+/// Inclinaison minimale d'un stick pour viser, tirer ou compter comme
+/// utilisé : en dessous, on ignore le léger jeu mécanique d'un stick au repos.
+pub(super) const STICK_DEADZONE: f32 = 0.3;
 
 /// Bouton de souris qui tire.
 const FIRE_MOUSE_BUTTON: MouseButton = MouseButton::Left;
@@ -76,7 +76,7 @@ pub(super) fn read_fire_intent(
 
 /// Direction du stick s'il est assez incliné, sinon `None`.
 fn stick_aim(stick: Vec2) -> Option<Vec2> {
-    (stick.length() >= AIM_STICK_DEADZONE).then_some(stick)
+    (stick.length() >= STICK_DEADZONE).then_some(stick)
 }
 
 /// Position du curseur dans le monde du jeu, s'il est dans la fenêtre.

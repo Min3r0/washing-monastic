@@ -1,8 +1,10 @@
-//! Prières : 1 et 2 au clavier, LB et RB à la manette. En pleine run, ces
+//! Prières : A et E au clavier, LB et RB à la manette. En pleine run, ces
 //! touches les récitent ; au monastère, elles y mettent une autre prière,
 //! améliorent une arme, ou éteignent et allument les cierges des pénitences.
 
 use bevy::prelude::*;
+
+use super::InputDevice;
 
 /// Nombre de prières que le moine emporte.
 pub const PRAYER_SLOTS: usize = 2;
@@ -17,12 +19,25 @@ pub struct PrayerIntent {
     pub recite: [bool; PRAYER_SLOTS],
 }
 
-// Les chiffres de la rangée du haut, repérés par leur position : « & » et
-// « é » sur un clavier AZERTY, sans avoir à tenir Maj.
-const RECITE_KEYS: [KeyCode; PRAYER_SLOTS] = [KeyCode::Digit1, KeyCode::Digit2];
+// A et E sur un clavier AZERTY, de part et d'autre du Z qui fait avancer.
+// Bevy nomme les touches selon leur position sur un clavier QWERTY : `KeyQ`
+// est la touche A, alors que `KeyA` est la touche Q, qui va à gauche.
+const RECITE_KEYS: [KeyCode; PRAYER_SLOTS] = [KeyCode::KeyQ, KeyCode::KeyE];
 /// LB et RB, les gâchettes du haut : les pouces restent sur les sticks.
 const RECITE_BUTTONS: [GamepadButton; PRAYER_SLOTS] =
     [GamepadButton::LeftTrigger, GamepadButton::RightTrigger];
+
+impl InputDevice {
+    /// La touche de la case `slot` (à partir de 0) à écrire à l'écran.
+    #[must_use]
+    pub const fn prayer_key(self, slot: usize) -> &'static str {
+        let [first, second] = match self {
+            Self::KeyboardMouse => ["A", "E"],
+            Self::Gamepad => ["LB", "RB"],
+        };
+        if slot == 0 { first } else { second }
+    }
+}
 
 pub(super) fn read_prayer_intent(
     keyboard: Res<ButtonInput<KeyCode>>,
@@ -53,7 +68,7 @@ mod tests {
     #[test]
     fn each_slot_has_its_own_keys() {
         let mut keyboard = ButtonInput::default();
-        keyboard.press(KeyCode::Digit2);
+        keyboard.press(KeyCode::KeyE);
         let intent = intent_after(keyboard);
         assert_eq!(intent.recite, [false, true]);
     }
@@ -61,7 +76,7 @@ mod tests {
     #[test]
     fn holding_a_key_does_not_recite_again() {
         let mut keyboard = ButtonInput::default();
-        keyboard.press(KeyCode::Digit1);
+        keyboard.press(KeyCode::KeyQ);
         keyboard.clear(); // La touche reste enfoncée, mais n'est plus « nouvelle ».
         assert_eq!(intent_after(keyboard), PrayerIntent::default());
     }
