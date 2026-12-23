@@ -2,8 +2,8 @@
 //!
 //! On le voit de face quand il va vers le bas ou sur les côtés, de dos quand
 //! il va vers le haut. Quand il lance des hosties ou la patène, qu'il lève
-//! l'ostensoir ou qu'il arrose avec le goupillon, il regarde où il vise ; quand
-//! il fait tourner l'encensoir, il regarde où il va.
+//! l'ostensoir, qu'il arrose avec le goupillon ou qu'il frappe avec la crosse, il
+//! regarde où il vise ; quand il fait tourner l'encensoir, il regarde où il va.
 
 use bevy::prelude::*;
 
@@ -76,6 +76,7 @@ pub(super) fn animate_monk(
                 Pose::Attacking { .. },
                 EquippedWeapon::Hosts | EquippedWeapon::Paten | EquippedWeapon::Aspergillum,
             )
+            | (Pose::Attacking { .. } | Pose::Charging { .. }, EquippedWeapon::Crosier)
             | (
                 Pose::Raising { .. } | Pose::Attacking { .. } | Pose::Lowering { .. },
                 EquippedWeapon::Monstrance,
@@ -136,6 +137,7 @@ impl MonkLook {
         let same_gesture = matches!(
             (before.pose, self.pose),
             (Pose::Attacking { .. }, Pose::Attacking { .. })
+                | (Pose::Charging { .. }, Pose::Charging { .. })
                 | (Pose::Raising { .. }, Pose::Raising { .. })
                 | (Pose::Lowering { .. }, Pose::Lowering { .. })
                 | (Pose::Catching { .. }, Pose::Catching { .. })

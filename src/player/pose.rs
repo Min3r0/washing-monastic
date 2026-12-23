@@ -18,6 +18,10 @@ pub(super) enum Pose {
     Attacking {
         walking: bool,
     },
+    /// Il charge un coup plus fort, ou le donne.
+    Charging {
+        walking: bool,
+    },
     /// Il lève son arme avant de s'en servir.
     Raising {
         walking: bool,
@@ -59,6 +63,7 @@ impl Pose {
             self,
             Self::Raising { .. }
                 | Self::Attacking { .. }
+                | Self::Charging { .. }
                 | Self::Lowering { .. }
                 | Self::Catching { .. }
         )
@@ -94,6 +99,7 @@ impl Facing {
 pub(super) enum Action {
     Raise,
     Attack,
+    ChargedAttack,
     Lower,
     Catch,
 }
@@ -115,6 +121,7 @@ pub(super) fn living_pose(orders: Orders, reaction: Option<Pose>) -> Pose {
     match (action, reaction) {
         (Some(Action::Raise), _) => Pose::Raising { walking },
         (Some(Action::Attack), _) => Pose::Attacking { walking },
+        (Some(Action::ChargedAttack), _) => Pose::Charging { walking },
         (_, Some(Pose::Hurt)) => Pose::Hurt,
         (Some(Action::Lower), _) => Pose::Lowering { walking },
         (Some(Action::Catch), _) => Pose::Catching { walking },

@@ -3,8 +3,8 @@
 //!
 //! Le moine porte une seule arme à la fois ([`EquippedWeapon`]) : les hosties,
 //! lancées vers la visée, l'encensoir, qui tourne autour de lui, la patène, qui
-//! ricoche sur les murs et lui revient, l'ostensoir et son rayon de lumière, ou
-//! le goupillon, qui arrose devant lui.
+//! ricoche sur les murs et lui revient, l'ostensoir et son rayon de lumière,
+//! le goupillon, qui arrose devant lui, ou la crosse, qui attire les ennemis.
 //! Chaque arme s'améliore au monastère ([`WeaponUpgrades`]).
 //! Les projectiles sont génériques : les ennemis tireurs s'en servent aussi.
 
@@ -15,8 +15,10 @@ use crate::sprites::{SheetSource, sheet_source};
 mod aspergillum;
 mod attack_speed;
 mod censer;
+mod cone;
 mod contact;
 mod critical;
+mod crosier;
 mod flash;
 mod health;
 mod hits;
@@ -26,6 +28,8 @@ mod monstrance;
 mod paten;
 mod projectile;
 mod recovery;
+mod stun;
+mod swing;
 mod upgrades;
 mod weapon;
 
@@ -49,6 +53,8 @@ pub use monstrance::{MonstranceBeam, MonstranceGesture};
 pub use paten::{PATEN_RADIUS, Paten, PatenGesture, PatenThrower};
 pub use projectile::{ImpactClip, Projectile};
 pub use recovery::HitRecovery;
+pub use stun::Stunned;
+pub use swing::{BlowKind, SwingGesture, WeaponSwing};
 #[cfg(test)]
 pub(crate) use upgrades::upgraded;
 pub use upgrades::{BRANCHES, MAX_LEVEL, Upgrade, WeaponUpgrades};
@@ -79,6 +85,12 @@ impl Plugin for CombatPlugin {
                 flash::FlashPlugin,
                 recovery::RecoveryPlugin,
                 health::HealthPlugin,
+            ))
+            // À part : Bevy n'accepte pas plus de 15 éléments à la suite.
+            .add_plugins((
+                swing::SwingPlugin,
+                crosier::CrosierPlugin,
+                stun::StunPlugin,
             ));
         order_combat_sets(app);
     }

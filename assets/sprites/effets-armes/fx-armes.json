@@ -273,6 +273,22 @@
         60
       ],
       "boucle": false
+    },
+    "crosse-accroche": {
+      "fichier": "fx-armes-crosse-accroche.png",
+      "images": 7,
+      "largeur": 72,
+      "hauteur": 72,
+      "durees_ms": [
+        45,
+        45,
+        45,
+        45,
+        45,
+        45,
+        45
+      ],
+      "boucle": false
     }
   }
 }
