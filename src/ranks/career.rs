@@ -54,17 +54,16 @@ impl Rank {
         }
     }
 
-    /// Nom affiché à l'écran, sans accent : la police par défaut de Bevy ne
-    /// les a pas.
+    /// Nom affiché à l'écran.
     #[must_use]
     pub fn label(self) -> &'static str {
         match self {
             Self::Novice => "Novice",
-            Self::Brother => "Frere",
-            Self::Priest => "Pretre",
+            Self::Brother => "Frère",
+            Self::Priest => "Prêtre",
             Self::Prior => "Prieur",
-            Self::Abbot => "Abbe",
-            Self::Bishop => "Eveque",
+            Self::Abbot => "Abbé",
+            Self::Bishop => "Évêque",
         }
     }
 

@@ -1,8 +1,5 @@
 //! Le grade du moine à l'écran, au monastère : en haut à droite, son titre et
 //! le chemin vers le suivant ; au milieu, une annonce quand il monte en grade.
-//!
-//! La police par défaut de Bevy n'a pas les lettres accentuées : ces textes
-//! s'en passent, en attendant une vraie police.
 
 use bevy::prelude::*;
 
@@ -132,8 +129,8 @@ fn title(career: Career, stats: MonkStats) -> String {
     let rank = career.rank().label();
     match stats.points_left(career) {
         0 => rank.into(),
-        1 => format!("{rank} - 1 point a placer"),
-        points => format!("{rank} - {points} points a placer"),
+        1 => format!("{rank} - 1 point à placer"),
+        points => format!("{rank} - {points} points à placer"),
     }
 }
 
@@ -141,11 +138,11 @@ fn progress(career: Career) -> String {
     let merits = career.merits();
     match career.rank().next() {
         Some(next) => format!(
-            "Merites : {merits} / {} pour {}",
+            "Mérites : {merits} / {} pour {}",
             next.required_merits(),
             next.label()
         ),
-        None => format!("Merites : {merits}"),
+        None => format!("Mérites : {merits}"),
     }
 }
 
@@ -193,7 +190,7 @@ fn announce_promotion(
                 ),
                 (
                     Text::new(format!(
-                        "{points} points a placer devant les autels, en bas a droite"
+                        "{points} points à placer devant les autels, en bas à droite"
                     )),
                     TextFont::from_font_size(BANNER_HINT_FONT_SIZE),
                     TextColor(TEXT_COLOR),

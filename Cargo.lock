@@ -5509,6 +5509,7 @@ dependencies = [
  "bevy",
  "serde",
  "serde_json",
+ "skrifa 0.50.0",
 ]
 
 [[package]]

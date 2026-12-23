@@ -1,7 +1,4 @@
 //! La jauge en haut de l'écran : le niveau de difficulté de la prochaine run.
-//!
-//! La police par défaut de Bevy n'a pas les lettres accentuées : ce texte
-//! s'en passe, en attendant une vraie police.
 
 use bevy::prelude::*;
 
@@ -124,10 +121,10 @@ fn level_text(penances: Penances) -> String {
     let level = penances.level();
     let max = Penances::max_level();
     if level == 0 {
-        return format!("Difficulte : 0 / {max}");
+        return format!("Difficulté : 0 / {max}");
     }
     let extra = penances.extra_coins_percent();
-    format!("Difficulte : {level} / {max} - deniers +{extra} %")
+    format!("Difficulté : {level} / {max} - deniers +{extra} %")
 }
 
 /// Couleur du cran `rank` quand il est plein.

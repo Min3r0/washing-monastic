@@ -66,8 +66,7 @@ pub struct Boss {
     charge_direction: Vec2,
 }
 
-/// Nom affiché au-dessus de la barre de vie du boss (sans accent : la
-/// police par défaut n'en a pas).
+/// Nom affiché au-dessus de la barre de vie du boss.
 const BOSS_NAME: &str = "Le Prieur maudit";
 /// Points de vie : une quarantaine d'hosties.
 const BOSS_HEALTH: f32 = 40.0;

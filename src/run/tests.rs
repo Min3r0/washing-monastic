@@ -180,7 +180,7 @@ fn a_new_run_shows_its_own_seed() {
         .iter(world)
         .map(|text| text.0.clone())
         .collect();
-    assert_eq!(labels, vec![format!("Graine : {seed} - Difficulte : 0")]);
+    assert_eq!(labels, vec![format!("Graine : {seed} - Difficulté : 0")]);
 }
 
 #[test]
@@ -190,9 +190,9 @@ fn the_end_screen_shows_the_key_of_the_last_device() {
     for (device, expected) in [
         (
             InputDevice::KeyboardMouse,
-            "Espace pour rentrer au monastere",
+            "Espace pour rentrer au monastère",
         ),
-        (InputDevice::Gamepad, "(A) pour rentrer au monastere"),
+        (InputDevice::Gamepad, "(A) pour rentrer au monastère"),
     ] {
         app.insert_resource(device);
         app.update();

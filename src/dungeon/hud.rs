@@ -26,7 +26,7 @@ pub(super) fn spawn_seed_label(
     commands.spawn((
         SeedLabel,
         Text::new(format!(
-            "Graine : {} - Difficulte : {}",
+            "Graine : {} - Difficulté : {}",
             seed.0,
             penances.level()
         )),

@@ -42,7 +42,7 @@ fn numbers_are_written_the_french_way() {
     assert_eq!(decimal(2.5), "2,5");
     assert_eq!(decimal(2.0), "2");
     assert_eq!(decimal(2.0 / 1.6), "1,25");
-    assert_eq!(Upgrade::AspergillumWash.effect(0), "+50 % sur les laves");
+    assert_eq!(Upgrade::AspergillumWash.effect(0), "+50 % sur les lavés");
 }
 
 #[test]
