@@ -8,7 +8,7 @@
 use bevy::prelude::*;
 
 use super::attack_speed::AttackClock;
-use super::{CombatSet, EquippedWeapon, Health, crosier};
+use super::{CombatSet, EquippedWeapon, Health, crosier, ferula};
 use crate::controls::{AimIntent, ControlsSet, FireIntent};
 
 /// Fait donner les coups des armes lourdes.
@@ -56,6 +56,7 @@ impl SwingTiming {
     fn of(weapon: EquippedWeapon) -> Option<Self> {
         match weapon {
             EquippedWeapon::Crosier => Some(crosier::TIMING),
+            EquippedWeapon::Ferula => Some(ferula::TIMING),
             _ => None,
         }
     }

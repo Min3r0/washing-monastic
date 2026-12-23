@@ -21,7 +21,7 @@ La première compilation est longue (Bevy est gros), les suivantes sont rapides.
 | Se déplacer         | ZQSD (AZERTY) / WASD (QWERTY) ou les flèches | stick gauche                   |
 | Viser               | curseur de la souris                         | stick droit                    |
 | Attaquer            | clic gauche (maintenu)                       | incliner le stick droit        |
-| Charger un coup     | garder le clic gauche, avec la crosse        | garder le stick incliné        |
+| Charger un coup     | garder le clic gauche, crosse et férule      | garder le stick incliné        |
 | Réciter une prière  | 1 et 2 (rangée du haut, sans Maj)            | LB et RB                       |
 | Améliorer une arme  | 1 et 2, devant son socle au monastère        | LB et RB                       |
 | Valider             | Espace ou Entrée                             | (A) ou Start                   |
@@ -100,6 +100,7 @@ Le moine porte une seule arme à la fois, choisie au monastère avant la run.
 | ostensoir | à distance     | un rayon continu, de plus en plus fort sur la même cible               |
 | goupillon | en cône        | repousse et « lave » les ennemis devant le moine, 2 points par coup    |
 | crosse    | corps à corps  | attire et étourdit les ennemis, 2 points par coup, 4 en coup chargé    |
+| férule    | en ligne       | une onde qui traverse tout, 3 points, ou un cercle qui repousse, 4,5   |
 
 L'encensoir touche tous les ennemis à portée, une fois par tour. Ses nuages restent 2 secondes
 au sol : les ennemis qui les traversent sont deux fois plus lents et perdent 1 point de vie
@@ -126,6 +127,11 @@ seul au bout d'une demi-seconde environ, et frappe tout autour de lui, deux fois
 sans attirer. Les deux coups étourdissent : pendant 0,8 seconde, l'ennemi ne bouge plus et
 n'attaque plus. Le Prieur maudit est blessé, mais ni attiré ni étourdi.
 
+La férule papale est lente et puissante. Un clic bref frappe le sol : une onde de lumière part vers
+la visée, traverse tous les ennemis et s'arrête au premier mur ou à la première colonne. En gardant
+le bouton appuyé, l'onde part en cercle : elle fait moitié plus de dégâts et repousse tout autour du
+moine. Le Prieur maudit est blessé, mais pas repoussé.
+
 ### Les améliorations des armes
 
 Chaque arme a un petit arbre de deux branches, qui s'affiche devant son socle au monastère. Une
@@ -146,6 +152,8 @@ branches de chaque arme, et tout ce qui est acheté est gardé pour toujours.
 | goupillon | grand lavage    | dégâts en plus sur un ennemi lavé        | 50 %   | 65 %       | 80 %       | 100 %      |
 | crosse    | crosse lourde   | dégâts par coup (doublés si chargé)      | 2      | 2,5        | 3          | 4          |
 | crosse    | coup sonnant    | durée de l'étourdissement                | 0,8 s  | 1 s        | 1,25 s     | 1,6 s      |
+| férule    | main lourde     | dégâts par coup (moitié plus si chargé)  | 3      | 3,5        | 4,25       | 5,5        |
+| férule    | onde longue     | portée de l'onde en ligne, en pas        | 15     | 19         | 23         | 30         |
 
 ## Vie du moine
 

@@ -186,7 +186,7 @@ fn the_names_in_the_file_never_change() {
     );
     assert_eq!(
         names(serde_json::to_string(&EquippedWeapon::ALL)),
-        r#"["hosties","encensoir","patene","ostensoir","goupillon","crosse"]"#
+        r#"["hosties","encensoir","patene","ostensoir","goupillon","crosse","ferule"]"#
     );
     assert_eq!(
         names(serde_json::to_string(&Prayer::ALL)),
@@ -205,7 +205,8 @@ fn the_names_in_the_file_never_change() {
             r#""hosties-volee","hosties-percee","encensoir-lourd","encensoir-tenace","#,
             r#""patene-rebonds","patene-tranchant","ostensoir-embrasement","ostensoir-bras","#,
             r#""goupillon-jet","goupillon-lavage","#,
-            r#""crosse-lourde","crosse-etourdissement""#,
+            r#""crosse-lourde","crosse-etourdissement","#,
+            r#""ferule-lourde","ferule-onde""#,
         )
     );
 }

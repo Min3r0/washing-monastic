@@ -1,0 +1,360 @@
+{
+  "point_au_sol": [
+    128,
+    177
+  ],
+  "animations": {
+    "idle": {
+      "fichier": "moine-ferule-idle.png",
+      "images": 8,
+      "largeur": 256,
+      "hauteur": 220,
+      "durees_ms": [
+        130,
+        130,
+        130,
+        130,
+        130,
+        130,
+        130,
+        130
+      ],
+      "boucle": true
+    },
+    "marche": {
+      "fichier": "moine-ferule-marche.png",
+      "images": 8,
+      "largeur": 256,
+      "hauteur": 220,
+      "durees_ms": [
+        90,
+        90,
+        90,
+        90,
+        90,
+        90,
+        90,
+        90
+      ],
+      "boucle": true
+    },
+    "attaque": {
+      "fichier": "moine-ferule-attaque.png",
+      "images": 11,
+      "largeur": 256,
+      "hauteur": 220,
+      "durees_ms": [
+        70,
+        90,
+        100,
+        110,
+        130,
+        45,
+        60,
+        80,
+        130,
+        100,
+        90
+      ],
+      "boucle": false,
+      "depart_du_coup": {
+        "image": 6,
+        "point": [
+          191,
+          174
+        ]
+      }
+    },
+    "attaque-chargee": {
+      "fichier": "moine-ferule-attaque-chargee.png",
+      "images": 11,
+      "largeur": 256,
+      "hauteur": 220,
+      "durees_ms": [
+        70,
+        100,
+        160,
+        180,
+        260,
+        45,
+        60,
+        90,
+        150,
+        100,
+        90
+      ],
+      "boucle": false,
+      "depart_du_coup": {
+        "image": 6,
+        "point": [
+          191,
+          174
+        ]
+      }
+    },
+    "marche-attaque": {
+      "fichier": "moine-ferule-marche-attaque.png",
+      "images": 11,
+      "largeur": 256,
+      "hauteur": 220,
+      "durees_ms": [
+        70,
+        90,
+        100,
+        110,
+        130,
+        45,
+        60,
+        80,
+        130,
+        100,
+        90
+      ],
+      "boucle": false,
+      "depart_du_coup": {
+        "image": 6,
+        "point": [
+          191,
+          174
+        ]
+      }
+    },
+    "marche-attaque-chargee": {
+      "fichier": "moine-ferule-marche-attaque-chargee.png",
+      "images": 11,
+      "largeur": 256,
+      "hauteur": 220,
+      "durees_ms": [
+        70,
+        100,
+        160,
+        180,
+        260,
+        45,
+        60,
+        90,
+        150,
+        100,
+        90
+      ],
+      "boucle": false,
+      "depart_du_coup": {
+        "image": 6,
+        "point": [
+          191,
+          174
+        ]
+      }
+    },
+    "degats": {
+      "fichier": "moine-ferule-degats.png",
+      "images": 4,
+      "largeur": 256,
+      "hauteur": 220,
+      "durees_ms": [
+        60,
+        80,
+        80,
+        80
+      ],
+      "boucle": false
+    },
+    "idle-dos": {
+      "fichier": "moine-ferule-idle-dos.png",
+      "images": 8,
+      "largeur": 256,
+      "hauteur": 220,
+      "durees_ms": [
+        130,
+        130,
+        130,
+        130,
+        130,
+        130,
+        130,
+        130
+      ],
+      "boucle": true
+    },
+    "marche-dos": {
+      "fichier": "moine-ferule-marche-dos.png",
+      "images": 8,
+      "largeur": 256,
+      "hauteur": 220,
+      "durees_ms": [
+        90,
+        90,
+        90,
+        90,
+        90,
+        90,
+        90,
+        90
+      ],
+      "boucle": true
+    },
+    "attaque-dos": {
+      "fichier": "moine-ferule-attaque-dos.png",
+      "images": 11,
+      "largeur": 256,
+      "hauteur": 220,
+      "durees_ms": [
+        70,
+        90,
+        100,
+        110,
+        130,
+        45,
+        60,
+        80,
+        130,
+        100,
+        90
+      ],
+      "boucle": false,
+      "depart_du_coup": {
+        "image": 6,
+        "point": [
+          64,
+          121
+        ]
+      }
+    },
+    "attaque-chargee-dos": {
+      "fichier": "moine-ferule-attaque-chargee-dos.png",
+      "images": 11,
+      "largeur": 256,
+      "hauteur": 220,
+      "durees_ms": [
+        70,
+        100,
+        160,
+        180,
+        260,
+        45,
+        60,
+        90,
+        150,
+        100,
+        90
+      ],
+      "boucle": false,
+      "depart_du_coup": {
+        "image": 6,
+        "point": [
+          64,
+          121
+        ]
+      }
+    },
+    "marche-attaque-dos": {
+      "fichier": "moine-ferule-marche-attaque-dos.png",
+      "images": 11,
+      "largeur": 256,
+      "hauteur": 220,
+      "durees_ms": [
+        70,
+        90,
+        100,
+        110,
+        130,
+        45,
+        60,
+        80,
+        130,
+        100,
+        90
+      ],
+      "boucle": false,
+      "depart_du_coup": {
+        "image": 6,
+        "point": [
+          64,
+          121
+        ]
+      }
+    },
+    "marche-attaque-chargee-dos": {
+      "fichier": "moine-ferule-marche-attaque-chargee-dos.png",
+      "images": 11,
+      "largeur": 256,
+      "hauteur": 220,
+      "durees_ms": [
+        70,
+        100,
+        160,
+        180,
+        260,
+        45,
+        60,
+        90,
+        150,
+        100,
+        90
+      ],
+      "boucle": false,
+      "depart_du_coup": {
+        "image": 6,
+        "point": [
+          64,
+          121
+        ]
+      }
+    },
+    "degats-dos": {
+      "fichier": "moine-ferule-degats-dos.png",
+      "images": 4,
+      "largeur": 256,
+      "hauteur": 220,
+      "durees_ms": [
+        60,
+        80,
+        80,
+        80
+      ],
+      "boucle": false
+    },
+    "apparition": {
+      "fichier": "moine-ferule-apparition.png",
+      "images": 9,
+      "largeur": 256,
+      "hauteur": 220,
+      "durees_ms": [
+        70,
+        70,
+        80,
+        90,
+        80,
+        80,
+        80,
+        80,
+        120
+      ],
+      "boucle": false
+    },
+    "mort": {
+      "fichier": "moine-ferule-mort.png",
+      "images": 15,
+      "largeur": 256,
+      "hauteur": 220,
+      "durees_ms": [
+        70,
+        90,
+        100,
+        130,
+        150,
+        70,
+        60,
+        110,
+        350,
+        110,
+        110,
+        110,
+        110,
+        120,
+        400
+      ],
+      "boucle": false
+    }
+  }
+}
