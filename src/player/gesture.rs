@@ -19,6 +19,8 @@ const PATEN_CATCH_FRAME: usize = 1;
 const SPLASH_FRAME: usize = 4;
 /// L'image où la crosse frappe, pour un coup rapide puis un coup chargé.
 const CROSIER_FRAMES: [usize; 2] = [4, 3];
+/// L'image où la férule frappe le sol, pour un coup rapide puis un coup chargé.
+const FERULA_FRAMES: [usize; 2] = [6, 6];
 
 /// Les armes du moine.
 #[derive(QueryData)]
@@ -47,6 +49,7 @@ impl WeaponsItem<'_, '_> {
             EquippedWeapon::Monstrance => self.monstrance.gesture().map(Gesture::Monstrance),
             EquippedWeapon::Aspergillum => self.aspergillum.since_splash().map(Gesture::Sprinkling),
             EquippedWeapon::Crosier => self.swinging(CROSIER_FRAMES),
+            EquippedWeapon::Ferula => self.swinging(FERULA_FRAMES),
         }
     }
 

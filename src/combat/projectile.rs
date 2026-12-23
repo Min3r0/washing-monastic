@@ -63,16 +63,24 @@ fn move_projectiles(time: Res<Time>, mut projectiles: Query<(&mut Transform, &mu
 
 fn despawn_expired_projectiles(
     mut commands: Commands,
-    projectiles: Query<(Entity, &Projectile, &Transform, Option<&ImpactClip>)>,
+    projectiles: Query<(
+        Entity,
+        &Projectile,
+        &Transform,
+        Option<&ImpactClip>,
+        Option<&SpriteAnimation>,
+    )>,
 ) {
-    for (entity, projectile, transform, impact) in &projectiles {
+    for (entity, projectile, transform, impact, animation) in &projectiles {
         if !projectile.is_spent() {
             continue;
         }
         commands.entity(entity).despawn();
         if let Some(ImpactClip(clip)) = impact {
+            // Du même côté que le projectile, s'il était retourné.
+            let mirrored = animation.is_some_and(SpriteAnimation::is_mirrored);
             commands.spawn(one_shot_effect(
-                SpriteAnimation::new(clip),
+                SpriteAnimation::new(clip).mirrored(mirrored),
                 transform.translation.with_z(EFFECT_Z),
             ));
         }

@@ -72,18 +72,12 @@ pub(super) fn animate_monk(
         };
         let direction = match (pose, *weapon) {
             (Pose::Falling | Pose::Arriving, _) => Vec2::ZERO,
-            (
-                Pose::Attacking { .. },
-                EquippedWeapon::Hosts | EquippedWeapon::Paten | EquippedWeapon::Aspergillum,
-            )
-            | (Pose::Attacking { .. } | Pose::Charging { .. }, EquippedWeapon::Crosier)
-            | (
-                Pose::Raising { .. } | Pose::Attacking { .. } | Pose::Lowering { .. },
-                EquippedWeapon::Monstrance,
-            ) => aim
+            // L'encensoir tourne tout autour du moine : il ne vise pas.
+            (Pose::Attacking { .. }, EquippedWeapon::Censer)
+            | (Pose::Idle | Pose::Walking | Pose::Hurt | Pose::Catching { .. }, _) => movement.0,
+            _ => aim
                 .direction_from(transform.translation.truncate())
                 .unwrap_or(Vec2::ZERO),
-            _ => movement.0,
         };
         let wanted = MonkLook {
             weapon: *weapon,

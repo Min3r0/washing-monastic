@@ -32,17 +32,21 @@ pub enum EquippedWeapon {
     /// La crosse, qui attire les ennemis et les fauche.
     #[serde(rename = "crosse")]
     Crosier,
+    /// La férule papale, qui frappe le sol et fait jaillir la lumière.
+    #[serde(rename = "ferule")]
+    Ferula,
 }
 
 impl EquippedWeapon {
     /// Toutes les armes, dans l'ordre où le monastère les expose.
-    pub const ALL: [Self; 6] = [
+    pub const ALL: [Self; 7] = [
         Self::Hosts,
         Self::Censer,
         Self::Paten,
         Self::Monstrance,
         Self::Aspergillum,
         Self::Crosier,
+        Self::Ferula,
     ];
 
     /// Nom affiché à l'écran, sans accent : la police par défaut de Bevy ne
@@ -56,6 +60,7 @@ impl EquippedWeapon {
             Self::Monstrance => "Ostensoir",
             Self::Aspergillum => "Goupillon",
             Self::Crosier => "Crosse",
+            Self::Ferula => "Ferule",
         }
     }
 
@@ -69,6 +74,7 @@ impl EquippedWeapon {
             Self::Monstrance => "Un rayon de plus en plus fort sur la meme cible.",
             Self::Aspergillum => "Repousse et lave les ennemis juste devant le moine.",
             Self::Crosier => "Attire les ennemis. Maintenir : frappe tout autour.",
+            Self::Ferula => "Une onde en ligne. Maintenir : une onde en cercle.",
         }
     }
 }

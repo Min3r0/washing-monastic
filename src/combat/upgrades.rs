@@ -17,6 +17,7 @@ use super::EquippedWeapon;
 use super::aspergillum::{SPLASH_DAMAGE, WASHED_DAMAGE_FACTOR};
 use super::censer::{CENSER_DAMAGE, CLOUD_LIFETIME};
 use super::crosier::{CROSIER_DAMAGE, STUN_SECONDS};
+use super::ferula::{FERULA_DAMAGE, PIXELS_PER_STEP, WAVE_RANGE};
 use super::hosts::{FAN_EVERY, PIERCED_ENEMIES};
 use super::monstrance::{BEAM_PACE, BLAZING_AFTER, KINDLING};
 use super::paten::{PATEN_DAMAGE, RICOCHETS};
@@ -58,6 +59,10 @@ pub enum Upgrade {
     CrosierWeight,
     /// Crosse : elle étourdit plus longtemps.
     CrosierStun,
+    /// Férule : ses ondes font plus mal.
+    FerulaMight,
+    /// Férule : son onde en ligne va plus loin.
+    FerulaWave,
 }
 
 impl Upgrade {
@@ -75,6 +80,8 @@ impl Upgrade {
         Self::AspergillumWash,
         Self::CrosierWeight,
         Self::CrosierStun,
+        Self::FerulaMight,
+        Self::FerulaWave,
     ];
 
     /// Les branches de l'arbre de `weapon`.
@@ -87,6 +94,7 @@ impl Upgrade {
             EquippedWeapon::Monstrance => [Self::BeamKindling, Self::BeamEase],
             EquippedWeapon::Aspergillum => [Self::AspergillumStrength, Self::AspergillumWash],
             EquippedWeapon::Crosier => [Self::CrosierWeight, Self::CrosierStun],
+            EquippedWeapon::Ferula => [Self::FerulaMight, Self::FerulaWave],
         }
     }
 
@@ -107,6 +115,8 @@ impl Upgrade {
             Self::AspergillumWash => "Grand lavage",
             Self::CrosierWeight => "Crosse lourde",
             Self::CrosierStun => "Coup sonnant",
+            Self::FerulaMight => "Main lourde",
+            Self::FerulaWave => "Onde longue",
         }
     }
 
@@ -143,6 +153,11 @@ impl Upgrade {
             }
             Self::CrosierWeight => format!("{} degats par coup", decimal(CROSIER_DAMAGE[level])),
             Self::CrosierStun => format!("etourdit {} s", decimal(STUN_SECONDS[level])),
+            Self::FerulaMight => format!("{} degats par coup", decimal(FERULA_DAMAGE[level])),
+            Self::FerulaWave => format!(
+                "onde de {} pas",
+                decimal(WAVE_RANGE[level] / PIXELS_PER_STEP)
+            ),
         }
     }
 
@@ -162,6 +177,8 @@ impl Upgrade {
             Self::AspergillumWash => "goupillon-lavage",
             Self::CrosierWeight => "crosse-lourde",
             Self::CrosierStun => "crosse-etourdissement",
+            Self::FerulaMight => "ferule-lourde",
+            Self::FerulaWave => "ferule-onde",
         }
     }
 }

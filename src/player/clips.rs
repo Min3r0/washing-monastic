@@ -18,6 +18,7 @@ const MONSTRANCE_SHEETS: SheetSource =
 const ASPERGILLUM_SHEETS: SheetSource =
     sheet_source!("personnages/moine/goupillon", "moine-goupillon.json");
 const CROSIER_SHEETS: SheetSource = sheet_source!("personnages/moine/crosse", "moine-crosse.json");
+const FERULA_SHEETS: SheetSource = sheet_source!("personnages/moine/ferule", "moine-ferule.json");
 
 /// Hauteur du centre du corps au-dessus des pieds, en pixels.
 pub const BODY_HEIGHT: f32 = 45.0;
@@ -77,6 +78,7 @@ pub(super) struct MonkClips {
     monstrance: ArmedClips,
     aspergillum: ArmedClips,
     crosier: ArmedClips,
+    ferula: ArmedClips,
 }
 
 /// Les animations du moine avec une arme en main.
@@ -127,6 +129,7 @@ impl FromWorld for MonkClips {
         };
         let aspergillum = ArmedClips::new(&load(ASPERGILLUM_SHEETS), "attaque", "marche-attaque");
         let crosier = ArmedClips::heavy(&load(CROSIER_SHEETS));
+        let ferula = ArmedClips::heavy(&load(FERULA_SHEETS));
         Self {
             shadow: loader.image(SHADOW_IMAGE),
             hosts,
@@ -135,6 +138,7 @@ impl FromWorld for MonkClips {
             monstrance,
             aspergillum,
             crosier,
+            ferula,
         }
     }
 }
@@ -149,6 +153,7 @@ impl MonkClips {
             EquippedWeapon::Monstrance => &self.monstrance,
             EquippedWeapon::Aspergillum => &self.aspergillum,
             EquippedWeapon::Crosier => &self.crosier,
+            EquippedWeapon::Ferula => &self.ferula,
         }
     }
 }

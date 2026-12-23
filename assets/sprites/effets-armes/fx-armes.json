@@ -289,6 +289,57 @@
         45
       ],
       "boucle": false
+    },
+    "ferule-onde": {
+      "fichier": "fx-armes-ferule-onde.png",
+      "images": 8,
+      "largeur": 68,
+      "hauteur": 72,
+      "durees_ms": [
+        55,
+        55,
+        55,
+        55,
+        55,
+        55,
+        55,
+        55
+      ],
+      "boucle": true
+    },
+    "ferule-onde-fin": {
+      "fichier": "fx-armes-ferule-onde-fin.png",
+      "images": 5,
+      "largeur": 68,
+      "hauteur": 72,
+      "durees_ms": [
+        55,
+        55,
+        55,
+        55,
+        55
+      ],
+      "boucle": false
+    },
+    "ferule-cercle": {
+      "fichier": "fx-armes-ferule-cercle.png",
+      "images": 11,
+      "largeur": 304,
+      "hauteur": 152,
+      "durees_ms": [
+        50,
+        50,
+        50,
+        50,
+        50,
+        50,
+        50,
+        50,
+        50,
+        50,
+        50
+      ],
+      "boucle": false
     }
   }
 }
