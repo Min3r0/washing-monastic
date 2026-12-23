@@ -10,7 +10,7 @@
 
 use bevy::prelude::*;
 
-use super::encounters::{EnemySpawn, plan_encounter, random_enemy};
+use super::encounters::{EnemySpawn, add_random_enemy, plan_encounter};
 use super::furnishing::{Arrangement, ObstacleSpot, draw_arrangement, solids};
 use crate::rng::SeededRng;
 
@@ -160,8 +160,13 @@ impl FloorLayout {
                     .map(|door| door.center())
                     .collect();
                 let obstacles = solids(&room.obstacles);
-                let enemy = random_enemy(&mut rng, room.floor, &doors, &obstacles);
-                room.encounter.push(enemy);
+                add_random_enemy(
+                    &mut room.encounter,
+                    &mut rng,
+                    room.floor,
+                    &doors,
+                    &obstacles,
+                );
             }
         }
     }
@@ -312,9 +317,10 @@ mod tests {
             let mut two = usual.clone();
             two.reinforce(seed, 2);
             for ((usual, one), two) in usual.rooms.iter().zip(&one.rooms).zip(&two.rooms) {
+                // Au moins un de plus : les diablotins viennent en bande.
                 let added = usize::from(usual.kind == RoomKind::Combat);
-                assert_eq!(one.encounter.len(), usual.encounter.len() + added);
-                assert_eq!(two.encounter.len(), usual.encounter.len() + 2 * added);
+                assert!(one.encounter.len() >= usual.encounter.len() + added);
+                assert!(two.encounter.len() >= one.encounter.len() + added);
                 assert!(one.encounter.starts_with(&usual.encounter));
                 assert!(two.encounter.starts_with(&one.encounter));
                 for enemy in &two.encounter {

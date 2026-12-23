@@ -6,6 +6,7 @@
 
 use bevy::prelude::*;
 
+use super::steering::keep_distance;
 use super::{Emerging, Enemy, emerging_body, player_position};
 use crate::coins::CoinReward;
 use crate::combat::{
@@ -53,13 +54,9 @@ const SHOOTER_FAITH: u32 = 15;
 const SHOOTER_COINS: u32 = 2;
 /// Rayon de la hitbox du tireur.
 const SHOOTER_RADIUS: f32 = 18.0;
-/// En dessous de cette distance au moine, le tireur recule.
-const MIN_DISTANCE: f32 = 220.0;
-/// Au-delà de cette distance au moine, le tireur se rapproche.
-const MAX_DISTANCE: f32 = 380.0;
-/// Quand il recule, le tireur vise un point à cette distance derrière lui :
-/// assez loin pour contourner l'obstacle auquel il serait adossé.
-const RETREAT_LOOKAHEAD: f32 = 150.0;
+/// Le tireur reste entre ces deux distances du moine : il recule quand il est
+/// trop près, et se rapproche quand il est trop loin.
+const DISTANCE_RANGE: (f32, f32) = (220.0, 380.0);
 /// Le tireur ne tire que si le moine est à moins de cette distance.
 const FIRE_RANGE: f32 = 550.0;
 /// Temps entre deux tirs, en secondes.
@@ -131,24 +128,10 @@ fn move_shooters(
     for (mut transform, is_incensed) in &mut shooters {
         let step = step * Incensed::speed_factor(is_incensed);
         let position = transform.translation.truncate();
-        if let Some(goal) = destination(position, target, &obstacles) {
+        if let Some(goal) = keep_distance(position, target, DISTANCE_RANGE, &obstacles) {
             let waypoint = obstacles.next_step_towards(position, goal, SHOOTER_RADIUS);
             transform.translation += (waypoint - position).clamp_length_max(step).extend(0.0);
         }
-    }
-}
-
-/// Où veut aller un tireur en `position` : reculer si le moine, en `target`,
-/// est trop près, le rejoindre s'il est trop loin ou caché, et sinon rester là.
-fn destination(position: Vec2, target: Vec2, obstacles: &Obstacles) -> Option<Vec2> {
-    let to_player = target - position;
-    let distance = to_player.length();
-    if distance < MIN_DISTANCE {
-        Some(position - to_player.normalize_or_zero() * RETREAT_LOOKAHEAD)
-    } else if distance > MAX_DISTANCE || obstacles.hide(position, target) {
-        Some(target)
-    } else {
-        None
     }
 }
 
@@ -209,26 +192,6 @@ mod tests {
     use super::*;
     use crate::obstacles::Obstacle;
     use crate::sprites::init_sprite_assets;
-
-    #[test]
-    fn backs_away_when_the_monk_is_too_close() {
-        let goal = destination(Vec2::ZERO, Vec2::new(100.0, 0.0), &Obstacles::default());
-        assert_eq!(goal, Some(Vec2::NEG_X * RETREAT_LOOKAHEAD));
-    }
-
-    #[test]
-    fn comes_closer_when_the_monk_is_too_far() {
-        let monk = Vec2::new(0.0, 500.0);
-        let goal = destination(Vec2::ZERO, monk, &Obstacles::default());
-        assert_eq!(goal, Some(monk));
-    }
-
-    #[test]
-    fn holds_position_at_a_good_distance() {
-        let middle = f32::midpoint(MIN_DISTANCE, MAX_DISTANCE);
-        let monk = Vec2::new(middle, 0.0);
-        assert_eq!(destination(Vec2::ZERO, monk, &Obstacles::default()), None);
-    }
 
     /// Une colonne entre le moine et le tireur de [`test_app`].
     fn column_between() -> Obstacles {

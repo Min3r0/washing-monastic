@@ -1,0 +1,129 @@
+{
+  "point_au_sol": [
+    0,
+    0
+  ],
+  "animations": {
+    "danger-gargouille": {
+      "fichier": "fx-ennemis-danger-gargouille.png",
+      "images": 9,
+      "largeur": 140,
+      "hauteur": 140,
+      "durees_ms": [
+        83,
+        83,
+        83,
+        83,
+        83,
+        83,
+        83,
+        83,
+        83
+      ],
+      "boucle": false
+    },
+    "danger-feu-follet": {
+      "fichier": "fx-ennemis-danger-feu-follet.png",
+      "images": 9,
+      "largeur": 188,
+      "hauteur": 188,
+      "durees_ms": [
+        78,
+        78,
+        78,
+        78,
+        78,
+        78,
+        78,
+        78,
+        78
+      ],
+      "boucle": false
+    },
+    "danger-dame-blanche": {
+      "fichier": "fx-ennemis-danger-dame-blanche.png",
+      "images": 9,
+      "largeur": 236,
+      "hauteur": 236,
+      "durees_ms": [
+        89,
+        89,
+        89,
+        89,
+        89,
+        89,
+        89,
+        89,
+        89
+      ],
+      "boucle": false
+    },
+    "choc-gargouille": {
+      "fichier": "fx-ennemis-choc-gargouille.png",
+      "images": 8,
+      "largeur": 140,
+      "hauteur": 140,
+      "durees_ms": [
+        45,
+        45,
+        50,
+        55,
+        60,
+        70,
+        80,
+        90
+      ],
+      "boucle": false
+    },
+    "explosion-feu-follet": {
+      "fichier": "fx-ennemis-explosion-feu-follet.png",
+      "images": 9,
+      "largeur": 188,
+      "hauteur": 188,
+      "durees_ms": [
+        40,
+        40,
+        45,
+        50,
+        55,
+        60,
+        65,
+        70,
+        80
+      ],
+      "boucle": false
+    },
+    "cri-dame-blanche": {
+      "fichier": "fx-ennemis-cri-dame-blanche.png",
+      "images": 9,
+      "largeur": 236,
+      "hauteur": 236,
+      "durees_ms": [
+        50,
+        50,
+        50,
+        50,
+        50,
+        50,
+        50,
+        50,
+        50
+      ],
+      "boucle": false
+    },
+    "bouclier-touche": {
+      "fichier": "fx-ennemis-bouclier-touche.png",
+      "images": 5,
+      "largeur": 56,
+      "hauteur": 56,
+      "durees_ms": [
+        45,
+        45,
+        45,
+        45,
+        45
+      ],
+      "boucle": false
+    }
+  }
+}

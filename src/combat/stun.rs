@@ -26,7 +26,7 @@ pub struct Stunned {
 
 impl Stunned {
     /// Étourdi pendant `seconds` secondes.
-    pub(super) fn lasting(seconds: f32) -> Self {
+    pub(crate) fn lasting(seconds: f32) -> Self {
         Self { remaining: seconds }
     }
 }

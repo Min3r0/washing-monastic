@@ -193,7 +193,7 @@ monastère. L'étage de la run suivante sera nouveau.
 ## La foi
 
 Chaque ennemi vaincu laisse une flamme qui vole d'elle-même jusqu'au moine et lui donne de la
-foi : 10 pour un fonceur, 15 pour un tireur, 50 pour le Prieur maudit. L'orbe en bas à gauche
+foi : de 4 pour un diablotin à 20 pour un croisé, et 50 pour le Prieur maudit (voir [Ennemis](#ennemis)). L'orbe en bas à gauche
 montre la réserve, qui contient 100 de foi au plus (davantage avec la Ferveur) : ce qui dépasse est perdu. La foi sert à
 payer les prières. Chaque run commence sans foi.
 
@@ -214,8 +214,8 @@ forme, exorciser sans ennemi à portée, ou relancer une prière qui agit encore
 
 ## Les deniers
 
-Les ennemis vaincus laissent tomber des deniers : 1 pour un fonceur, 2 pour un tireur, 20 pour le
-Prieur maudit (deux tas de 10). Il suffit de passer à côté pour les ramasser. La bourse est
+Les ennemis vaincus laissent tomber des deniers : de 1 à 3 selon
+l'ennemi, 20 pour le Prieur maudit (deux tas de 10). Il suffit de passer à côté pour les ramasser. La bourse est
 affichée sous la barre de vie.
 
 Les deniers ramassés sont gardés pour toujours, même si le moine tombe ; ceux qui sont restés au
@@ -239,10 +239,31 @@ La sauvegarde est un petit fichier texte, `sauvegarde.json`. Le supprimer remet 
 
 ## Ennemis
 
-| Ennemi  | Apparence                       | Comportement                                            |
-|---------|---------------------------------|---------------------------------------------------------|
-| fonceur | goule grise en haillons         | court droit sur le moine et le griffe, 3 hosties        |
-| tireur  | hérétique en robe rouge sombre  | garde ses distances et lance des maléfices violets, 2 hosties |
+| Ennemi        | Apparence                               | Comportement                                                                 | Vie | Foi | Deniers |
+|---------------|-----------------------------------------|------------------------------------------------------------------------------|-----|-----|---------|
+| fonceur       | goule grise en haillons                 | court droit sur le moine et le griffe                                        | 3   | 10  | 1       |
+| tireur        | hérétique en robe rouge sombre          | garde ses distances et lance des maléfices violets                           | 2   | 15  | 2       |
+| diablotin     | petit démon rouge, par trois            | court en zigzag, griffe, s'enfuit, puis revient                              | 1   | 4   | 1       |
+| croisé damné  | chevalier en armure, bouclier à croix   | avance lentement ; lève son épée, puis frappe devant lui                     | 4   | 20  | 3       |
+| gargouille    | bête de pierre ailée                    | ne marche pas : bondit sur l'endroit où était le moine (2 points de dégâts)  | 5   | 20  | 3       |
+| fossoyeur     | grand chapeau, lanterne et pelle        | garde ses distances et déterre des goules                                    | 3   | 20  | 3       |
+| feu follet    | crâne dans une flamme bleue             | flotte vers le moine, rougit, puis explose (2 points de dégâts)              | 2   | 10  | 2       |
+| dame blanche  | spectre en robe pâle, cheveux noirs     | disparaît, revient dans le dos du moine et hurle                             | 3   | 20  | 3       |
+
+Une hostie retire 1 point de vie. Quelques conseils :
+
+- **Croisé damné** : son bouclier arrête entièrement les 2 premiers coups. Brisé, il se relève si
+  tu ne le touches plus pendant 4 secondes : mieux vaut finir ce que tu as commencé.
+- **Gargouille** : un cercle rouge montre où elle va tomber. En l'air, rien ne la touche ; une fois
+  au sol, elle met du temps à repartir.
+- **Fossoyeur** : il a 4 tombes à ouvrir, 2 goules debout à la fois. Ses goules ne rapportent ni foi
+  ni deniers. Quand il n'a plus de tombe, il attaque à la pelle.
+- **Feu follet** : éteint avant l'explosion, il rapporte sa récompense ; sinon, rien. Il passe
+  au-dessus des obstacles.
+- **Dame blanche** : elle traverse les obstacles. Tant qu'elle a disparu, aucune arme ne la touche.
+
+Étourdir un ennemi avec la crosse interrompt l'attaque qu'il préparait. Le croisé, la gargouille, le
+fossoyeur et la dame blanche ne sont jamais deux du même type dans une salle.
 
 Un sceau rouge brille au sol là où chaque ennemi va sortir de terre. Tant qu'il en sort, il
 ne bouge pas et n'attaque pas, mais tu peux déjà le toucher.
@@ -274,7 +295,8 @@ Chaque partie génère un étage de 5 à 8 salles de tailles variées, reliées 
 ### Obstacles
 
 Deux salles de combat sur trois environ ont des colonnes, des rangées de bancs ou une statue en
-leur milieu. Personne ne passe au travers : les ennemis les contournent.
+leur milieu. Presque personne ne passe au travers : les ennemis les
+contournent, sauf le feu follet, la dame blanche et la gargouille en plein bond.
 
 | Obstacle        | Hauteur | Tirs, patène et rayon         | Goupillon        |
 |-----------------|---------|-------------------------------|------------------|

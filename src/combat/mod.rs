@@ -17,6 +17,7 @@ use crate::sprites::{SheetSource, sheet_source};
 
 mod aspergillum;
 mod attack_speed;
+mod blast;
 mod candles;
 mod censer;
 mod cone;
@@ -42,6 +43,7 @@ mod weapon;
 
 pub use aspergillum::AspergillumSwing;
 pub use attack_speed::AttackSpeed;
+pub use blast::Blast;
 #[cfg(test)]
 pub(crate) use censer::TURN_SECONDS as CENSER_TURN_SECONDS;
 pub use censer::{CenserSwing, Incensed};
@@ -108,6 +110,7 @@ impl Plugin for CombatPlugin {
                 candles::CandlesPlugin,
                 missal::MissalPlugin,
                 stun::StunPlugin,
+                blast::BlastPlugin,
             ));
         order_combat_sets(app);
     }

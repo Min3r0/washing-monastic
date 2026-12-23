@@ -12,7 +12,7 @@ use bevy::prelude::*;
 use super::boss_gate;
 use super::layout::{Corridor, FloorLayout};
 use crate::combat::{Hitbox, MonstranceBeam, PATEN_RADIUS, Paten, Projectile};
-use crate::obstacles::{Obstacles, crossing};
+use crate::obstacles::{Flying, Obstacles, crossing};
 
 /// Un couloir déborde de cette longueur dans chaque salle qu'il relie, pour
 /// que le passage de la salle au couloir soit continu même pour un gros
@@ -160,17 +160,22 @@ fn corridor_passage(corridor: &Corridor, sealed: Option<usize>) -> Rect {
     )
 }
 
-/// Ramène sur le sol, hors des obstacles, le moine et les ennemis.
+/// Ramène sur le sol, hors des obstacles, le moine et les ennemis. Ceux qui
+/// volent passent au-dessus des obstacles, mais pas des murs.
 pub(super) fn keep_bodies_on_floor(
     area: Res<WalkableArea>,
     obstacles: Res<Obstacles>,
-    mut bodies: Query<(&mut Transform, &Hitbox), Without<Projectile>>,
+    mut bodies: Query<(&mut Transform, &Hitbox, Has<Flying>), Without<Projectile>>,
 ) {
-    for (mut transform, hitbox) in &mut bodies {
+    for (mut transform, hitbox, is_flying) in &mut bodies {
         let position = transform.translation.truncate();
         // Un obstacle est toujours loin des murs : en sortir laisse sur le sol.
         let on_floor = area.nearest_standing_point(position, hitbox.radius);
-        let allowed = obstacles.push_out(on_floor, hitbox.radius);
+        let allowed = if is_flying {
+            on_floor
+        } else {
+            obstacles.push_out(on_floor, hitbox.radius)
+        };
         // On ne touche au Transform que s'il faut : Bevy repère les changements.
         if allowed != position {
             transform.translation = allowed.extend(transform.translation.z);

@@ -1,6 +1,7 @@
-//! Ennemis du MVP : le fonceur, le tireur et le boss de l'étage.
+//! Ennemis : huit types de monstres et le boss de l'étage.
 //!
-//! Chaque type a son module (apparence, comportement). Tous partagent le
+//! Chaque type a son module (apparence, comportement). `body` et `steering`
+//! rassemblent ce que plusieurs partagent. Tous partagent le
 //! marqueur [`Enemy`], le camp [`Team::Enemies`](crate::combat::Team) et des
 //! points de vie : les hosties du moine les blessent et les tuent.
 //!
@@ -20,14 +21,30 @@ use crate::sprites::{
     one_shot_effect,
 };
 
+mod body;
 mod boss;
 mod charger;
+mod crusader;
+mod gargoyle;
+mod gravedigger;
+mod imp;
 mod shooter;
+mod steering;
+mod white_lady;
+mod will_o_wisp;
 
 pub use boss::{Boss, BossHealthBar, BossHealthBarFill};
 use boss::{BossAssets, spawn_boss};
+#[cfg(test)]
+pub(crate) use charger::Charger;
 use charger::{ChargerAssets, spawn_charger};
+use crusader::{CrusaderAssets, spawn_crusader};
+use gargoyle::{GargoyleAssets, spawn_gargoyle};
+use gravedigger::{GravediggerAssets, spawn_gravedigger};
+use imp::{ImpAssets, spawn_imp};
 use shooter::{ShooterAssets, spawn_shooter};
+use white_lady::{WhiteLadyAssets, spawn_white_lady};
+use will_o_wisp::{WillOWispAssets, spawn_will_o_wisp};
 
 /// Fait apparaître les ennemis et les fait agir.
 pub struct EnemiesPlugin;
@@ -41,8 +58,21 @@ impl Plugin for EnemiesPlugin {
                 boss::BossPlugin,
                 charger::ChargerPlugin,
                 shooter::ShooterPlugin,
+                imp::ImpPlugin,
+                crusader::CrusaderPlugin,
+                gargoyle::GargoylePlugin,
+                gravedigger::GravediggerPlugin,
+                will_o_wisp::WillOWispPlugin,
+                white_lady::WhiteLadyPlugin,
             ))
-            .add_systems(Update, (finish_emerging, toughen_new_enemies));
+            .add_systems(
+                Update,
+                (
+                    finish_emerging,
+                    toughen_new_enemies,
+                    body::cancel_rings_of_stunned,
+                ),
+            );
     }
 }
 
@@ -69,13 +99,25 @@ impl FromWorld for ArrivalSeal {
     }
 }
 
-/// Les types d'ennemis du MVP.
+/// Les types d'ennemis.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum EnemyKind {
     /// Court droit sur le moine.
     Charger,
     /// Garde ses distances et lance des malédictions.
     Shooter,
+    /// Petit et rapide, il griffe puis s'enfuit. Il vient en bande.
+    Imp,
+    /// Lent, son bouclier arrête les premiers coups.
+    Crusader,
+    /// Immobile, elle bondit sur le moine.
+    Gargoyle,
+    /// Garde ses distances et déterre des fonceurs.
+    Gravedigger,
+    /// Flotte jusqu'au moine et explose.
+    WillOWisp,
+    /// Disparaît et revient crier derrière le moine.
+    WhiteLady,
     /// Le boss de l'étage, seul dans sa grande salle.
     Boss,
 }
@@ -86,6 +128,12 @@ impl EnemyKind {
         match self {
             Self::Charger => charger::BODY_HEIGHT,
             Self::Shooter => shooter::BODY_HEIGHT,
+            Self::Imp => imp::BODY_HEIGHT,
+            Self::Crusader => crusader::BODY_HEIGHT,
+            Self::Gargoyle => gargoyle::BODY_HEIGHT,
+            Self::Gravedigger => gravedigger::BODY_HEIGHT,
+            Self::WillOWisp => will_o_wisp::BODY_HEIGHT,
+            Self::WhiteLady => white_lady::BODY_HEIGHT,
             Self::Boss => boss::BODY_HEIGHT,
         }
     }
@@ -97,6 +145,12 @@ impl EnemyKind {
 pub struct EnemyAssets<'w> {
     charger: Res<'w, ChargerAssets>,
     shooter: Res<'w, ShooterAssets>,
+    imp: Res<'w, ImpAssets>,
+    crusader: Res<'w, CrusaderAssets>,
+    gargoyle: Res<'w, GargoyleAssets>,
+    gravedigger: Res<'w, GravediggerAssets>,
+    will_o_wisp: Res<'w, WillOWispAssets>,
+    white_lady: Res<'w, WhiteLadyAssets>,
     boss: Res<'w, BossAssets>,
     seal: Res<'w, ArrivalSeal>,
 }
@@ -115,8 +169,16 @@ impl EnemyAssets<'_> {
     /// Fait apparaître un ennemi de type `kind` à `position`.
     pub fn spawn(&self, commands: &mut Commands, kind: EnemyKind, position: Vec2) {
         match kind {
-            EnemyKind::Charger => spawn_charger(commands, &self.charger, position),
+            EnemyKind::Charger => {
+                spawn_charger(commands, &self.charger, position);
+            }
             EnemyKind::Shooter => spawn_shooter(commands, &self.shooter, position),
+            EnemyKind::Imp => spawn_imp(commands, &self.imp, position),
+            EnemyKind::Crusader => spawn_crusader(commands, &self.crusader, position),
+            EnemyKind::Gargoyle => spawn_gargoyle(commands, &self.gargoyle, position),
+            EnemyKind::Gravedigger => spawn_gravedigger(commands, &self.gravedigger, position),
+            EnemyKind::WillOWisp => spawn_will_o_wisp(commands, &self.will_o_wisp, position),
+            EnemyKind::WhiteLady => spawn_white_lady(commands, &self.white_lady, position),
             EnemyKind::Boss => spawn_boss(commands, &self.boss, position),
         }
     }
@@ -182,88 +244,4 @@ fn player_position(players: &Query<&Transform, (With<Player>, Without<Enemy>)>) 
 }
 
 #[cfg(test)]
-mod tests {
-    use std::time::Duration;
-
-    use bevy::ecs::system::RunSystemOnce;
-    use bevy::time::TimeUpdateStrategy;
-
-    use super::*;
-    use crate::penances::Penance;
-    use crate::sprites::init_sprite_assets;
-
-    fn test_app() -> App {
-        let mut app = App::new();
-        app.add_plugins((MinimalPlugins, AssetPlugin::default()));
-        init_sprite_assets(&mut app);
-        app.insert_resource(TimeUpdateStrategy::ManualDuration(Duration::from_millis(
-            100,
-        )))
-        .add_plugins(EnemiesPlugin);
-        app.update();
-        app
-    }
-
-    fn spawn_one_of_each(mut commands: Commands, assets: EnemyAssets) {
-        assets.spawn(&mut commands, EnemyKind::Charger, Vec2::new(100.0, 0.0));
-        assets.spawn(&mut commands, EnemyKind::Shooter, Vec2::new(-100.0, 0.0));
-        assets.spawn(&mut commands, EnemyKind::Boss, Vec2::new(0.0, 300.0));
-    }
-
-    #[test]
-    fn spawns_the_requested_enemies() {
-        let mut app = test_app();
-        app.world_mut()
-            .run_system_once(spawn_one_of_each)
-            .expect("l'apparence des ennemis est prête dès le départ");
-
-        let world = app.world_mut();
-        assert_eq!(world.query::<&Enemy>().iter(world).count(), 3);
-        assert_eq!(world.query::<&charger::Charger>().iter(world).count(), 1);
-        assert_eq!(world.query::<&shooter::Shooter>().iter(world).count(), 1);
-        assert_eq!(world.query::<&Boss>().iter(world).count(), 1);
-    }
-
-    fn total_health(app: &mut App) -> f32 {
-        let world = app.world_mut();
-        let mut enemies = world.query_filtered::<&Health, With<Enemy>>();
-        enemies.iter(world).map(Health::max).sum()
-    }
-
-    #[test]
-    fn endurance_toughens_enemies_once() {
-        let mut penances = Penances::default();
-        penances.light(Penance::Endurance);
-        let mut app = test_app();
-        app.insert_resource(penances);
-        app.world_mut()
-            .run_system_once(spawn_one_of_each)
-            .expect("l'apparence des ennemis est prête dès le départ");
-        let usual = total_health(&mut app);
-
-        app.update();
-        app.update();
-
-        let expected = usual * penances.enemy_health_factor();
-        assert!((total_health(&mut app) - expected).abs() < 1e-3);
-    }
-
-    #[test]
-    fn enemies_wait_until_they_are_out_of_the_ground() {
-        let mut app = test_app();
-        app.world_mut()
-            .run_system_once(spawn_one_of_each)
-            .expect("l'apparence des ennemis est prête dès le départ");
-        let count_emerging = |app: &mut App| {
-            let world = app.world_mut();
-            world.query::<&Emerging>().iter(world).count()
-        };
-        assert_eq!(count_emerging(&mut app), 3);
-
-        for _ in 0..20 {
-            app.update();
-        }
-
-        assert_eq!(count_emerging(&mut app), 0);
-    }
-}
+mod tests;

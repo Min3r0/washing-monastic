@@ -5,6 +5,8 @@
 //! Décidées à la génération de l'étage, avec la même graine : un étage
 //! partagé a aussi les mêmes ennemis aux mêmes endroits.
 
+use std::f32::consts::TAU;
+
 use bevy::prelude::*;
 
 use super::layout::RoomKind;
@@ -18,8 +20,26 @@ const FLOOR_AREA_PER_ENEMY: f32 = 110_000.0;
 /// Nombre d'ennemis d'une salle de combat, quelle que soit sa taille.
 const MIN_ENEMIES: u32 = 2;
 const MAX_ENEMIES: u32 = 6;
-/// Un ennemi sur ce nombre est un tireur, les autres sont des fonceurs.
-const SHOOTER_ONE_IN: u32 = 3;
+/// Les ennemis des salles de combat. Plus un type est cité, plus il est fréquent.
+const COMMON_KINDS: [EnemyKind; 13] = [
+    EnemyKind::Charger,
+    EnemyKind::Charger,
+    EnemyKind::Charger,
+    EnemyKind::Shooter,
+    EnemyKind::Shooter,
+    EnemyKind::Imp,
+    EnemyKind::Imp,
+    EnemyKind::WillOWisp,
+    EnemyKind::WillOWisp,
+    EnemyKind::Crusader,
+    EnemyKind::Gargoyle,
+    EnemyKind::Gravedigger,
+    EnemyKind::WhiteLady,
+];
+/// Les diablotins viennent en bande : leur nombre, et la distance entre
+/// chacun et le milieu de la bande, en pixels.
+const IMP_PACK_SIZE: u16 = 3;
+const IMP_PACK_RADIUS: f32 = 34.0;
 /// Distance minimale entre un ennemi et les murs, en pixels.
 const WALL_MARGIN: f32 = 60.0;
 /// Distance minimale entre un ennemi et un obstacle, en pixels.
@@ -50,9 +70,13 @@ pub(super) fn plan_encounter(
 ) -> Vec<EnemySpawn> {
     match kind {
         RoomKind::Start => Vec::new(),
-        RoomKind::Combat => (0..enemy_count_for(floor))
-            .map(|_| random_enemy(rng, floor, doors, obstacles))
-            .collect(),
+        RoomKind::Combat => {
+            let mut encounter = Vec::new();
+            for _ in 0..enemy_count_for(floor) {
+                add_random_enemy(&mut encounter, rng, floor, doors, obstacles);
+            }
+            encounter
+        }
         // La salle du boss est grande : son centre est loin de toutes les portes.
         RoomKind::Boss => vec![EnemySpawn {
             kind: EnemyKind::Boss,
@@ -61,21 +85,52 @@ pub(super) fn plan_encounter(
     }
 }
 
-/// Un ennemi au hasard, quelque part dans la salle `floor`.
-pub(super) fn random_enemy(
+/// Ajoute à `encounter` un ennemi au hasard, quelque part dans la salle
+/// `floor`. Une bande de diablotins compte pour un seul ennemi.
+pub(super) fn add_random_enemy(
+    encounter: &mut Vec<EnemySpawn>,
     rng: &mut SeededRng,
     floor: Rect,
     doors: &[Vec2],
     obstacles: &Obstacles,
-) -> EnemySpawn {
-    EnemySpawn {
-        kind: if rng.range(1, SHOOTER_ONE_IN) == 1 {
-            EnemyKind::Shooter
-        } else {
-            EnemyKind::Charger
-        },
-        position: spawn_position(rng, floor, doors, obstacles),
+) {
+    let mut kind = COMMON_KINDS[rng.index(COMMON_KINDS.len())];
+    if comes_alone(kind) && encounter.iter().any(|spawn| spawn.kind == kind) {
+        kind = EnemyKind::Charger;
     }
+    let spread = match kind {
+        EnemyKind::Imp => IMP_PACK_RADIUS,
+        _ => 0.0,
+    };
+    let center = spawn_position(rng, floor, doors, obstacles, spread);
+    if kind != EnemyKind::Imp {
+        encounter.push(EnemySpawn {
+            kind,
+            position: center,
+        });
+        return;
+    }
+    encounter.extend((0..IMP_PACK_SIZE).map(|index| {
+        let angle = TAU * f32::from(index) / f32::from(IMP_PACK_SIZE);
+        let position = center + Vec2::from_angle(angle) * IMP_PACK_RADIUS;
+        EnemySpawn {
+            kind,
+            position: obstacles.push_out(position, OBSTACLE_MARGIN),
+        }
+    }));
+}
+
+/// Vrai pour les ennemis qu'on ne trouve jamais à deux dans une salle : à
+/// plusieurs, ils ne laisseraient aucun répit.
+fn comes_alone(kind: EnemyKind) -> bool {
+    matches!(
+        kind,
+        EnemyKind::Crusader
+            | EnemyKind::Gargoyle
+            | EnemyKind::Gravedigger
+            | EnemyKind::WhiteLady
+            | EnemyKind::Boss
+    )
 }
 
 /// Nombre d'ennemis d'une salle de combat selon sa surface.
@@ -90,19 +145,26 @@ fn enemy_count_for(floor: Rect) -> u32 {
     count.clamp(MIN_ENEMIES, MAX_ENEMIES)
 }
 
-/// Une position au hasard dans la salle, loin des murs et si possible des portes.
-fn spawn_position(rng: &mut SeededRng, floor: Rect, doors: &[Vec2], obstacles: &Obstacles) -> Vec2 {
-    let area = floor.inflate(-WALL_MARGIN);
+/// Une position au hasard dans la salle, loin des murs et si possible des
+/// portes, pour un groupe qui s'étend à `spread` pixels autour d'elle.
+fn spawn_position(
+    rng: &mut SeededRng,
+    floor: Rect,
+    doors: &[Vec2],
+    obstacles: &Obstacles,
+    spread: f32,
+) -> Vec2 {
+    let area = floor.inflate(-WALL_MARGIN - spread);
     for _ in 0..PLACEMENT_ATTEMPTS {
         let candidate = Vec2::new(
             rng.range_f32(area.min.x, area.max.x),
             rng.range_f32(area.min.y, area.max.y),
         );
-        let is_free = obstacles.push_out(candidate, OBSTACLE_MARGIN) == candidate;
+        let is_free = obstacles.push_out(candidate, OBSTACLE_MARGIN + spread) == candidate;
         if is_free
             && doors
                 .iter()
-                .all(|door| door.distance(candidate) >= DOOR_CLEARANCE)
+                .all(|door| door.distance(candidate) >= DOOR_CLEARANCE + spread)
         {
             return candidate;
         }
@@ -186,16 +248,32 @@ mod tests {
         }
     }
 
-    #[test]
-    fn rooms_mix_chargers_and_shooters() {
+    /// Les ennemis de 200 salles tirées au hasard.
+    fn many_encounters() -> Vec<Vec<EnemySpawn>> {
         let mut rng = SeededRng::new(3);
-        let kinds: Vec<EnemyKind> = (0..20)
-            .flat_map(|_| {
-                plan_encounter(&mut rng, RoomKind::Combat, ROOM, &[], &Obstacles::default())
-            })
-            .map(|spawn| spawn.kind)
-            .collect();
-        assert!(kinds.contains(&EnemyKind::Charger));
-        assert!(kinds.contains(&EnemyKind::Shooter));
+        let nothing = Obstacles::default();
+        (0..200)
+            .map(|_| plan_encounter(&mut rng, RoomKind::Combat, ROOM, &[], &nothing))
+            .collect()
+    }
+
+    #[test]
+    fn every_kind_shows_up_sooner_or_later() {
+        let encounters = many_encounters();
+        for kind in COMMON_KINDS {
+            let is_met = encounters.iter().flatten().any(|spawn| spawn.kind == kind);
+            assert!(is_met, "{kind:?}");
+        }
+    }
+
+    #[test]
+    fn imps_come_in_packs_and_the_fiercest_come_alone() {
+        for encounter in many_encounters() {
+            let count = |kind| encounter.iter().filter(|spawn| spawn.kind == kind).count();
+            assert_eq!(count(EnemyKind::Imp) % usize::from(IMP_PACK_SIZE), 0);
+            for kind in COMMON_KINDS.into_iter().filter(|kind| comes_alone(*kind)) {
+                assert!(count(kind) <= 1, "{kind:?}");
+            }
+        }
     }
 }

@@ -2,8 +2,9 @@
 
 use bevy::prelude::*;
 
-use super::{BODY_HEIGHT, FIRE_INTERVAL, Shooter, destination, has_clear_shot};
+use super::{BODY_HEIGHT, DISTANCE_RANGE, FIRE_INTERVAL, Shooter, has_clear_shot};
 use crate::combat::{Health, Stunned};
+use crate::enemies::steering::keep_distance;
 use crate::enemies::{Emerging, Enemy, faces_right, player_position};
 use crate::obstacles::Obstacles;
 use crate::player::Player;
@@ -89,7 +90,7 @@ pub(super) fn animate_shooters(
                 animation.play_from(&assets.cast, progress);
             }
         } else {
-            let moving = destination(position, monk, &obstacles).is_some();
+            let moving = keep_distance(position, monk, DISTANCE_RANGE, &obstacles).is_some();
             animation.play(if moving { &assets.walk } else { &assets.idle });
         }
     }
