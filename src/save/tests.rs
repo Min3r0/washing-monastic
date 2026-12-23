@@ -8,6 +8,7 @@ use bevy::state::app::StatesPlugin;
 use super::*;
 use crate::penances::Penance;
 use crate::prayers::Prayer;
+use crate::ranks::Stat;
 
 /// Un dossier vide propre à un test, effacé à la fin.
 struct TestFolder(PathBuf);
@@ -90,6 +91,14 @@ fn everything_is_found_again_at_the_next_launch() {
         .resource_mut::<Penances>()
         .light(Penance::Endurance);
     let penances = *app.world().resource::<Penances>();
+    let mut career = Career::default();
+    for _ in 0..3 {
+        career.finish_run();
+    }
+    career.defeat_monster();
+    let mut stats = MonkStats::default();
+    assert!(stats.raise(Stat::Grace, career));
+    app.insert_resource(career).insert_resource(stats);
     gain(&mut app, 42);
 
     let app = launch(&folder, RunState::Monastery);
@@ -101,6 +110,8 @@ fn everything_is_found_again_at_the_next_launch() {
     );
     assert_eq!(*app.world().resource::<EquippedPrayers>(), prayers);
     assert_eq!(*app.world().resource::<Penances>(), penances);
+    assert_eq!(*app.world().resource::<Career>(), career);
+    assert_eq!(*app.world().resource::<MonkStats>(), stats);
 }
 
 #[test]
@@ -162,7 +173,9 @@ fn the_names_in_the_file_never_change() {
         names(serde_json::to_string(&SavedGame::default())),
         concat!(
             r#"{"deniers":0,"arme":"hosties","prieres":["benediction","guerison"],"#,
-            r#""penitences":{"celerite":0,"legion":0,"endurance":0,"mortification":0,"jeune":0}}"#
+            r#""penitences":{"celerite":0,"legion":0,"endurance":0,"mortification":0,"jeune":0},"#,
+            r#""carriere":{"runs":0,"monstres":0},"#,
+            r#""stats":{"vie":0,"force":0,"ferveur":0,"grace":0,"cadence":0}}"#
         )
     );
     assert_eq!(

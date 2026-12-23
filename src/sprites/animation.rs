@@ -82,6 +82,11 @@ impl SpriteAnimation {
         *self = Self::new(clip).lasting(seconds).mirrored(self.mirrored);
     }
 
+    /// Règle la vitesse de lecture : 1 pour la vitesse normale.
+    pub fn set_speed(&mut self, speed: f32) {
+        self.speed = speed;
+    }
+
     /// Retourne ou non l'image, sans toucher à l'animation.
     pub fn set_mirrored(&mut self, mirrored: bool) {
         self.mirrored = mirrored;

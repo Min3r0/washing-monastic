@@ -12,7 +12,7 @@ use bevy::prelude::*;
 
 use super::encounters::{EnemySpawn, plan_encounter, random_enemy};
 use super::furnishing::{Arrangement, ObstacleSpot, draw_arrangement, solids};
-use super::rng::SeededRng;
+use crate::rng::SeededRng;
 
 /// Nombre de salles d'un étage, départ et boss compris.
 const MIN_ROOMS: u32 = 5;

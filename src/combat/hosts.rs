@@ -6,6 +6,7 @@
 
 use bevy::prelude::*;
 
+use super::attack_speed::AttackClock;
 use super::{EquippedWeapon, Health, Hitbox, ImpactClip, Projectile, Team};
 use crate::controls::{AimIntent, ControlsSet, FireIntent};
 use crate::sprites::{Clip, ClipLoader, EFFECTS, PROJECTILE_Z, Pivot, SpriteAnimation};
@@ -27,7 +28,7 @@ pub struct HostLauncher {
     cooldown: f32,
 }
 
-/// Hosties lancées par seconde (la future stat « Cadence »).
+/// Hosties lancées par seconde, avant la stat « Cadence ».
 const HOSTS_PER_SECOND: f32 = 5.0;
 /// Vitesse d'une hostie, en pixels par seconde : bien plus vite que le moine.
 const HOST_SPEED: f32 = 750.0;
@@ -59,7 +60,7 @@ impl FromWorld for HostClips {
 
 fn fire_hosts(
     mut commands: Commands,
-    time: Res<Time>,
+    clock: AttackClock,
     fire: Res<FireIntent>,
     aim: Res<AimIntent>,
     weapon: Res<EquippedWeapon>,
@@ -74,10 +75,10 @@ fn fire_hosts(
         }
         let origin = transform.translation.truncate();
         let Some(direction) = aim.direction_from(origin).filter(|_| wanted) else {
-            launcher.rest(time.delta_secs());
+            launcher.rest(clock.delta_secs());
             continue;
         };
-        if !launcher.try_fire(time.delta_secs()) {
+        if !launcher.try_fire(clock.delta_secs()) {
             continue;
         }
         commands.spawn((

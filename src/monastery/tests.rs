@@ -17,6 +17,7 @@ use crate::minimap::{Minimap, MinimapPlugin};
 use crate::penances::{Penance, Penances};
 use crate::player::{Player, PlayerPlugin};
 use crate::prayers::{EquippedPrayers, Prayer, PrayersPlugin};
+use crate::ranks::{Career, MonkStats, RanksPlugin, Stat};
 use crate::run::RunPlugin;
 use crate::sprites::init_sprite_assets;
 
@@ -37,7 +38,7 @@ fn test_app() -> App {
     .init_resource::<ConfirmIntent>()
     .add_plugins((RunPlugin, CombatPlugin, EnemiesPlugin, PlayerPlugin))
     .add_plugins((DungeonPlugin, FaithPlugin, PrayersPlugin, MinimapPlugin))
-    .add_plugins(MonasteryPlugin);
+    .add_plugins((MonasteryPlugin, RanksPlugin));
     app.update();
     app
 }
@@ -75,7 +76,9 @@ fn stand_before(app: &mut App, station: Station) {
     let foot = all_stations()
         .find(|(other, _)| *other == station)
         .map(|(_, foot)| foot);
-    stand_at(app, foot.expect("cet endroit existe") - Vec2::Y * 30.0);
+    let foot = foot.expect("cet endroit existe");
+    // Du côté de l'endroit qui donne sur la salle.
+    stand_at(app, foot - Vec2::Y * 30.0 * foot.y.signum());
 }
 
 fn confirm(app: &mut App) {
@@ -195,6 +198,35 @@ fn mortification_makes_hits_hurt_more() {
     health.take_damage(1.0);
 
     assert!((before - health.current() - 2.0).abs() < 1e-6);
+}
+
+#[test]
+fn he_places_and_takes_back_points_before_an_altar() {
+    let mut app = test_app();
+    let level = |app: &App| app.world().resource::<MonkStats>().level(Stat::Vitality);
+    stand_before(&mut app, Station::Stat(Stat::Vitality));
+    press_slot(&mut app, 1);
+    assert_eq!(level(&app), 0, "un novice n'a pas de point");
+
+    let mut career = Career::default();
+    for _ in 0..3 {
+        career.finish_run();
+    }
+    app.insert_resource(career);
+    press_slot(&mut app, 1);
+    press_slot(&mut app, 1);
+    assert_eq!(level(&app), 2);
+    press_slot(&mut app, 0);
+    assert_eq!(level(&app), 1);
+
+    leave_for_a_run(&mut app);
+    let world = app.world_mut();
+    let healths: Vec<f32> = world
+        .query_filtered::<&Health, With<Player>>()
+        .iter(world)
+        .map(Health::max)
+        .collect();
+    assert_eq!(healths, vec![7.0]);
 }
 
 #[test]

@@ -6,6 +6,7 @@
 
 use bevy::prelude::*;
 
+use super::attack_speed::AttackClock;
 use super::recovery::inflict;
 use super::{CombatSet, EquippedWeapon, Health, HitRecovery, Hitbox, Team};
 use crate::controls::{ControlsSet, FireIntent};
@@ -107,7 +108,7 @@ impl CenserSwing {
 }
 
 fn turn_censers(
-    time: Res<Time>,
+    clock: AttackClock,
     fire: Res<FireIntent>,
     weapon: Res<EquippedWeapon>,
     mut censers: Query<(&mut CenserSwing, Option<&Health>)>,
@@ -116,7 +117,7 @@ fn turn_censers(
     for (mut censer, health) in &mut censers {
         // Un moine tombé lâche son encensoir.
         if wanted && !health.is_some_and(Health::is_dead) {
-            censer.advance(time.delta_secs());
+            censer.advance(clock.delta_secs());
         } else {
             censer.rest();
         }

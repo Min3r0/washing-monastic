@@ -8,6 +8,7 @@
 
 use bevy::prelude::*;
 
+use super::attack_speed::AttackClock;
 use super::recovery::inflict;
 use super::{CombatSet, EquippedWeapon, Health, HitRecovery, Hitbox, Team};
 use crate::controls::{AimIntent, ControlsSet, FireIntent};
@@ -123,7 +124,7 @@ impl MonstranceBeam {
 
 /// Lève ou baisse l'ostensoir, et tourne le rayon vers la visée.
 fn aim_beams(
-    time: Res<Time>,
+    clock: AttackClock,
     fire: Res<FireIntent>,
     aim: Res<AimIntent>,
     weapon: Res<EquippedWeapon>,
@@ -140,13 +141,13 @@ fn aim_beams(
         beam.direction = aimed.unwrap_or(beam.direction);
         // Sans visée, il ne sait pas où envoyer le rayon : il ne commence pas.
         let wanted = fire.0 && (aimed.is_some() || beam.gesture.is_some());
-        beam.gesture = gesture::next(beam.gesture, time.delta_secs(), wanted);
+        beam.gesture = gesture::next(beam.gesture, clock.delta_secs(), wanted);
     }
 }
 
 /// Arrête chaque rayon sur le premier ennemi qu'il rencontre, et le brûle.
 fn burn_with_beams(
-    time: Res<Time>,
+    clock: AttackClock,
     mut beams: Query<(&mut MonstranceBeam, &Transform, &Team)>,
     mut targets: Query<
         (
@@ -176,7 +177,7 @@ fn burn_with_beams(
             beam.block_at(distance);
         }
         let target = nearest.map(|(target, _)| target);
-        let damage = beam.focus.burn(target, time.delta_secs());
+        let damage = beam.focus.burn(target, clock.delta_secs());
         if damage > 0.0
             && let Some((_, _, _, _, mut health, mut recovery)) =
                 target.and_then(|target| targets.get_mut(target).ok())

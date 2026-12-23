@@ -19,9 +19,9 @@ const CANDLE_BASE: f32 = 41.0;
 const CUP_SPACING: f32 = 24.0;
 /// Hauteur du milieu du halo, sur les cierges.
 const HALO_HEIGHT: f32 = 58.0;
-/// Les herses passent devant le moine dès que ses pieds sont plus hauts que
+/// Les herses, comme les autels, passent devant le moine dès que ses pieds sont plus hauts que
 /// les leurs : quand il vient du milieu de la salle, il ne cache pas les cierges.
-const FRONT_LEAD: f32 = 60.0;
+pub(super) const FRONT_LEAD: f32 = 60.0;
 /// Les cierges passent devant la herse.
 const CANDLE_DEPTH: f32 = 0.000_04;
 

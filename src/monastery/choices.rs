@@ -1,4 +1,5 @@
-//! Ce que le joueur demande devant un socle, un lutrin, une herse ou la porte.
+//! Ce que le joueur demande devant un socle, un lutrin, une herse, un autel ou
+//! la porte.
 
 use bevy::prelude::*;
 
@@ -8,6 +9,7 @@ use crate::controls::{ConfirmIntent, PrayerIntent};
 use crate::penances::Penances;
 use crate::player::Player;
 use crate::prayers::EquippedPrayers;
+use crate::ranks::{Career, MonkStats};
 use crate::run::RunState;
 
 /// Retient l'endroit devant lequel se trouve le moine.
@@ -70,6 +72,28 @@ pub(super) fn choose_penances(
         wanted.light(penance);
     }
     penances.set_if_neq(wanted);
+}
+
+/// Devant un autel, la touche de la première prière reprend un point de la
+/// stat, celle de la seconde en place un.
+pub(super) fn train_stats(
+    intent: Res<PrayerIntent>,
+    nearby: Res<NearbyStation>,
+    career: Res<Career>,
+    mut stats: ResMut<MonkStats>,
+) {
+    let Some(Station::Stat(stat)) = nearby.0 else {
+        return;
+    };
+    let [lower, raise] = intent.recite;
+    let mut trained = *stats;
+    if lower {
+        trained.lower(stat);
+    }
+    if raise {
+        trained.raise(stat, *career);
+    }
+    stats.set_if_neq(trained);
 }
 
 /// Part en run quand le joueur valide devant la porte.

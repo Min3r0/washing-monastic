@@ -8,9 +8,9 @@
 use bevy::prelude::*;
 
 use super::layout::RoomKind;
-use super::rng::SeededRng;
 use crate::enemies::EnemyKind;
 use crate::obstacles::Obstacles;
+use crate::rng::SeededRng;
 
 /// Surface de sol par ennemi, en pixels carrés : plus la salle est grande,
 /// plus elle est peuplée.

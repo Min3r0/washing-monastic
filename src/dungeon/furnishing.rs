@@ -6,8 +6,8 @@
 
 use bevy::prelude::*;
 
-use super::rng::SeededRng;
 use crate::obstacles::{Obstacle, Obstacles};
+use crate::rng::SeededRng;
 
 /// Deux salles de combat sur ce nombre ont des obstacles.
 const FURNISHED_TWO_IN: u32 = 3;

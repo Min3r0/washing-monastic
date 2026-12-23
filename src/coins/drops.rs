@@ -14,6 +14,7 @@ use crate::dungeon::WalkableArea;
 use crate::obstacles::Obstacles;
 use crate::penances::Penances;
 use crate::player::{PLAYER_BODY_HEIGHT, Player};
+use crate::ranks::{Luck, MonkStats};
 use crate::run::{RunScoped, RunState};
 use crate::sprites::{
     Clip, ClipLoader, DepthSorted, Pivot, SheetSource, SpriteAnimation, sheet_source,
@@ -27,6 +28,8 @@ impl Plugin for DropsPlugin {
         app.init_resource::<CoinClips>()
             .init_resource::<WalkableArea>()
             .init_resource::<Obstacles>()
+            .init_resource::<MonkStats>()
+            .init_resource::<Luck>()
             .add_systems(
                 Update,
                 (move_coins, drop_coins)
@@ -125,7 +128,7 @@ fn with_bonus(reward: u32, extra_percent: u32, hundredths: &mut u32) -> u32 {
 /// Laisse les deniers de chaque ennemi qui vient de tomber.
 ///
 /// Il est retiré du jeu juste après, dans la même image : il n'est
-/// dépouillé qu'une fois.
+/// dépouillé qu'une fois. Avec de la chance, il en laisse deux fois plus.
 fn drop_coins(
     mut commands: Commands,
     clips: Res<CoinClips>,
@@ -133,6 +136,8 @@ fn drop_coins(
     obstacles: Res<Obstacles>,
     penances: Res<Penances>,
     mut hundredths: Local<u32>,
+    stats: Res<MonkStats>,
+    mut luck: ResMut<Luck>,
     enemies: Query<(&Health, &CoinReward, &DepthSorted, &Transform)>,
 ) {
     for (health, reward, body, transform) in &enemies {
@@ -141,8 +146,13 @@ fn drop_coins(
         }
         let from = transform.translation.truncate();
         let feet = from - Vec2::Y * body.body_height;
-        let reward = with_bonus(reward.0, penances.extra_coins_percent(), &mut hundredths);
-        let coins = split_reward(reward);
+        let bounty = if luck.smiles(stats.double_coins_chance()) {
+            reward.0 * 2
+        } else {
+            reward.0
+        };
+        let bounty = with_bonus(bounty, penances.extra_coins_percent(), &mut hundredths);
+        let coins = split_reward(bounty);
         let angle_step = TAU / as_float(coins.len());
         for (index, value) in coins.enumerate() {
             // En rond autour de lui, la première à sa gauche.

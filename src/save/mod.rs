@@ -1,5 +1,6 @@
-//! La sauvegarde : les deniers, l'arme, les prières et les pénitences du
-//! moine sont gardés dans un petit fichier quand on ferme le jeu.
+//! La sauvegarde : les deniers, l'arme, les prières, les pénitences, la
+//! carrière et les stats du moine sont gardés dans un petit fichier quand on
+//! ferme le jeu.
 //!
 //! - ce fichier lit la sauvegarde au lancement et l'écrit quand il le faut ;
 //! - `file` : où est le fichier, comment le lire et l'écrire sans l'abîmer.
@@ -17,6 +18,7 @@ use crate::coins::Purse;
 use crate::combat::EquippedWeapon;
 use crate::penances::Penances;
 use crate::prayers::EquippedPrayers;
+use crate::ranks::{Career, MonkStats};
 use crate::run::RunState;
 
 mod file;
@@ -44,6 +46,8 @@ impl Plugin for SavePlugin {
             .insert_resource(game.weapon)
             .insert_resource(game.prayers)
             .insert_resource(game.penances)
+            .insert_resource(game.career)
+            .insert_resource(game.stats)
             .insert_resource(Saved { file, game })
             // Après que Bevy a décidé de fermer le jeu : c'est la dernière
             // image, donc la dernière occasion de sauvegarder.
@@ -64,6 +68,10 @@ struct SavedGame {
     prayers: EquippedPrayers,
     #[serde(rename = "penitences", deserialize_with = "or_default")]
     penances: Penances,
+    #[serde(rename = "carriere", deserialize_with = "or_default")]
+    career: Career,
+    #[serde(rename = "stats", deserialize_with = "or_default")]
+    stats: MonkStats,
 }
 
 /// Lit une valeur, ou prend celle de départ si elle est incompréhensible.
@@ -91,15 +99,17 @@ struct Saved {
 /// Pendant une run, on attend la fin de la run ou la fermeture du jeu :
 /// écrire à chaque denier ramassé pourrait faire saccader le combat.
 fn save_progress(
-    state: Res<State<RunState>>,
+    run_state: Res<State<RunState>>,
     exits: MessageReader<AppExit>,
     purse: Res<Purse>,
     weapon: Res<EquippedWeapon>,
     prayers: Res<EquippedPrayers>,
     penances: Res<Penances>,
+    career: Res<Career>,
+    stats: Res<MonkStats>,
     mut saved: ResMut<Saved>,
 ) {
-    if *state.get() == RunState::Playing && exits.is_empty() {
+    if *run_state.get() == RunState::Playing && exits.is_empty() {
         return;
     }
     let game = SavedGame {
@@ -107,6 +117,8 @@ fn save_progress(
         weapon: *weapon,
         prayers: *prayers,
         penances: *penances,
+        career: *career,
+        stats: *stats,
     };
     if game != saved.game {
         saved.file.write(&game);

@@ -9,12 +9,13 @@
 use bevy::prelude::*;
 
 use crate::combat::{
-    AspergillumSwing, CenserSwing, CombatSet, EquippedWeapon, Health, HitRecovery, Hitbox,
-    HostLauncher, KeepWhenDead, MonstranceBeam, PatenThrower, Team,
+    AspergillumSwing, AttackSpeed, CenserSwing, CombatSet, EquippedWeapon, Health, HitRecovery,
+    Hitbox, HostLauncher, KeepWhenDead, MonstranceBeam, PatenThrower, Team,
 };
 use crate::controls::{ControlsSet, MovementIntent};
 use crate::faith::Faith;
 use crate::penances::Penances;
+use crate::ranks::MonkStats;
 use crate::run::{RunScoped, RunState};
 use crate::sprites::{DepthSorted, SpriteAnimation, body_shadow};
 
@@ -36,6 +37,8 @@ pub struct PlayerPlugin;
 impl Plugin for PlayerPlugin {
     fn build(&self, app: &mut App) {
         app.init_resource::<MonkClips>()
+            .init_resource::<MonkStats>()
+            .init_resource::<AttackSpeed>()
             .init_resource::<health_bar::HealthGauge>()
             .init_resource::<Penances>()
             .add_systems(Startup, health_bar::spawn_health_bar)
@@ -72,9 +75,9 @@ const PLAYER_RADIUS: f32 = 20.0;
 const FRONT_LEAD: f32 = 45.0;
 /// Taille de l'ombre du moine par rapport à son image.
 const SHADOW_SCALE: f32 = 1.0;
-/// Points de vie du moine (la future stat « Vie ») : six coups pour le tuer.
+/// Points de vie du moine avant la stat « Vie » : six coups pour le tuer.
 const PLAYER_HEALTH: f32 = 6.0;
-/// Foi que le moine peut garder en réserve (la future stat « Ferveur »).
+/// Foi que le moine peut garder en réserve, avant la stat « Ferveur ».
 const PLAYER_MAX_FAITH: u32 = 100;
 /// Durée du répit après un coup, en secondes.
 const HIT_RECOVERY_SECONDS: f32 = 1.0;
@@ -84,8 +87,10 @@ fn spawn_player(
     clips: Res<MonkClips>,
     weapon: Res<EquippedWeapon>,
     penances: Res<Penances>,
+    stats: Res<MonkStats>,
 ) {
-    let mut health = Health::new(PLAYER_HEALTH).with_healing_factor(penances.healing_factor());
+    let mut health = Health::new(PLAYER_HEALTH + stats.extra_health())
+        .with_healing_factor(penances.healing_factor());
     health.set_fragility(penances.damage_taken_factor());
     commands.spawn((
         Player,
@@ -102,7 +107,7 @@ fn spawn_player(
             radius: PLAYER_RADIUS,
         },
         health,
-        Faith::new(PLAYER_MAX_FAITH),
+        Faith::new(PLAYER_MAX_FAITH + stats.extra_faith()),
         // À zéro PV, le moine reste à l'écran sous l'écran de fin de run.
         KeepWhenDead,
         HitRecovery::new(HIT_RECOVERY_SECONDS),
