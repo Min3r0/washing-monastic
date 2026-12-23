@@ -2,7 +2,7 @@
 //! lancer des hosties, faire tourner un encensoir, lancer une patène ou
 //! arroser avec un goupillon. L'ostensoir, qu'il peut brandir, le ralentit.
 //!
-//! Il apparaît au début de chaque run. Les ennemis le blessent ; après
+//! Il apparaît au monastère, puis au début de chaque run. Les ennemis le blessent ; après
 //! chaque coup, il a un court répit (il clignote). Quand sa vie tombe à
 //! zéro, la run se termine.
 
@@ -37,6 +37,7 @@ impl Plugin for PlayerPlugin {
         app.init_resource::<MonkClips>()
             .init_resource::<health_bar::HealthGauge>()
             .add_systems(Startup, health_bar::spawn_health_bar)
+            .add_systems(OnEnter(RunState::Monastery), spawn_player)
             .add_systems(OnEnter(RunState::Playing), spawn_player)
             .add_systems(
                 Update,
@@ -138,8 +139,8 @@ mod tests {
 
     use super::*;
     use crate::combat::CombatPlugin;
-    use crate::controls::{AimIntent, ConfirmIntent, FireIntent, SwitchWeaponIntent};
-    use crate::run::RunPlugin;
+    use crate::controls::{AimIntent, ConfirmIntent, FireIntent};
+    use crate::run::{RunPlugin, start_in_run};
     use crate::sprites::{SpritesPlugin, init_sprite_assets};
 
     /// Durée simulée d'une image dans les tests (sous 250 ms, le maximum
@@ -158,6 +159,7 @@ mod tests {
             .init_resource::<EquippedWeapon>()
             .init_resource::<ConfirmIntent>()
             .add_plugins((StatesPlugin, RunPlugin, PlayerPlugin));
+        start_in_run(&mut app);
         app
     }
 
@@ -204,7 +206,6 @@ mod tests {
     fn the_shining_monstrance_slows_him_down() {
         let mut app = test_app();
         app.init_resource::<FireIntent>()
-            .init_resource::<SwitchWeaponIntent>()
             .insert_resource(EquippedWeapon::Monstrance)
             .insert_resource(AimIntent::Direction(Vec2::Y))
             .add_plugins(CombatPlugin);

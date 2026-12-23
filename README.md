@@ -21,15 +21,26 @@ La première compilation est longue (Bevy est gros), les suivantes sont rapides.
 | Se déplacer         | ZQSD (AZERTY) / WASD (QWERTY) ou les flèches | stick gauche                   |
 | Viser               | curseur de la souris                         | stick droit                    |
 | Attaquer            | clic gauche (maintenu)                       | incliner le stick droit        |
-| Changer d'arme      | Tab                                          | (Y)                            |
 | Réciter une prière  | 1 et 2 (rangée du haut, sans Maj)            | LB et RB                       |
-| Changer de prière   | 3 et 4 (rangée du haut, sans Maj)            | croix gauche et croix droite   |
-| Recommencer (mort)  | Espace ou Entrée                             | (A) ou Start                   |
+| Valider             | Espace ou Entrée                             | (A) ou Start                   |
+
+## Le monastère
+
+Le jeu commence au monastère, et le moine y revient après chaque run. Il s'y promène librement ;
+quand il s'approche de quelque chose, un panneau en bas de l'écran explique ce que c'est et quelle
+touche presser.
+
+- **À gauche, les armes** : valider devant un socle pour prendre l'arme. On peut l'essayer sur place.
+- **À droite, les prières** : 1 ou 2 (LB ou RB) devant un lutrin pour emporter la prière dans cette
+  case. Si le moine l'a déjà dans l'autre case, les deux prières échangent leur place.
+- **Au milieu, la porte scellée** : valider pour partir en run.
+
+L'arme et les prières emportées apparaissent en transparence à leur place. Elles sont gardées d'une
+run à l'autre, tant que le jeu reste ouvert.
 
 ## Les armes
 
-Le moine porte une seule arme à la fois. En attendant le monastère, où on la choisira avant
-la run, on en change à tout moment avec Tab ou (Y).
+Le moine porte une seule arme à la fois, choisie au monastère avant la run.
 
 | Arme      | Portée         | Effet                                                                  |
 |-----------|----------------|------------------------------------------------------------------------|
@@ -62,8 +73,8 @@ est trop lourd pour être repoussé.
 
 Le moine a 6 points de vie, un par cran de la barre en haut à gauche. Un maléfice du tireur ou un coup
 du fonceur au contact retire 1 point ; ensuite le moine clignote et ne peut pas être
-blessé pendant 1 seconde. À 0, la run est finie : l'écran de fin propose de recommencer
-sur un nouvel étage.
+blessé pendant 1 seconde. À 0, la run est finie : l'écran de fin propose de rentrer au
+monastère. L'étage de la run suivante sera nouveau.
 
 ## La foi
 
@@ -74,9 +85,8 @@ payer les prières. Chaque run commence sans foi.
 
 ## Les prières
 
-Le moine emporte deux prières, affichées à droite de l'orbe de foi avec leur touche et leur
-prix. L'icône est grise tant que la foi manque. En attendant le monastère, où on les choisira
-avant la run, on en change à tout moment avec 3 et 4 ou la croix de la manette.
+Le moine emporte deux prières, choisies au monastère et affichées à droite de l'orbe de foi avec
+leur touche et leur prix. L'icône est grise tant que la foi manque.
 
 | Prière      | Prix   | Effet                                                                     |
 |-------------|--------|---------------------------------------------------------------------------|
@@ -119,7 +129,7 @@ Chaque partie génère un étage de 5 à 8 salles de tailles variées, reliées 
 - Quand tu entres dans une salle sombre, des barrières magiques ferment ses portes et des ennemis apparaissent.
 - Une fois tous les ennemis vaincus, la salle est **purifiée** : son sol s'éclaircit et les barrières se dissipent.
 - La salle au sol rougeâtre, la plus grande et la plus éloignée, est celle du boss. Une barrière la ferme tant que toutes les autres salles ne sont pas purifiées.
-- Quand toutes les salles sont purifiées, « Étage purifié ! » s'affiche.
+- Quand toutes les salles sont purifiées, une annonce s'affiche : valider ramène au monastère.
 
 ### Minicarte
 

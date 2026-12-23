@@ -1,4 +1,4 @@
-//! Tests de la run : mort du moine, écran de fin et relance d'un nouvel étage.
+//! Tests de la run : mort du moine, écran de fin et départ pour un nouvel étage.
 
 use std::time::Duration;
 
@@ -7,7 +7,7 @@ use bevy::time::TimeUpdateStrategy;
 
 use super::*;
 use crate::combat::{CombatPlugin, Health};
-use crate::controls::{AimIntent, ConfirmIntent, FireIntent, MovementIntent, SwitchWeaponIntent};
+use crate::controls::{AimIntent, ConfirmIntent, FireIntent, MovementIntent};
 use crate::dungeon::{DungeonPlugin, FloorSeed, Room, SeedLabel};
 use crate::enemies::EnemiesPlugin;
 use crate::faith::Faith;
@@ -28,10 +28,10 @@ fn test_app() -> App {
     .init_resource::<MovementIntent>()
     .init_resource::<AimIntent>()
     .init_resource::<FireIntent>()
-    .init_resource::<SwitchWeaponIntent>()
     .init_resource::<ConfirmIntent>()
     .add_plugins((RunPlugin, CombatPlugin, EnemiesPlugin, PlayerPlugin))
     .add_plugins(DungeonPlugin);
+    start_in_run(&mut app);
     app.update();
     app
 }
@@ -52,6 +52,16 @@ fn confirm(app: &mut App) {
     app.insert_resource(ConfirmIntent(true));
     app.update();
     app.insert_resource(ConfirmIntent(false));
+    app.update();
+}
+
+/// Rentre au monastère après la mort du moine, puis repart en run.
+fn start_another_run(app: &mut App) {
+    confirm(app);
+    assert_eq!(run_state(app), RunState::Monastery);
+    app.world_mut()
+        .resource_mut::<NextState<RunState>>()
+        .set(RunState::Playing);
     app.update();
 }
 
@@ -96,12 +106,12 @@ fn the_screen_waits_for_the_monk_to_fall() {
 }
 
 #[test]
-fn confirming_starts_a_fresh_run() {
+fn the_run_after_a_death_is_a_fresh_one() {
     let mut app = test_app();
     let rooms_before = count::<Room>(&mut app);
     kill_the_monk(&mut app);
 
-    confirm(&mut app);
+    start_another_run(&mut app);
 
     assert_eq!(run_state(&app), RunState::Playing);
     assert!(!app.world().resource::<Time<Virtual>>().is_paused());
@@ -141,7 +151,7 @@ fn a_new_run_starts_without_faith() {
     assert_eq!(faith(&mut app), vec![30]);
     kill_the_monk(&mut app);
 
-    confirm(&mut app);
+    start_another_run(&mut app);
 
     assert_eq!(faith(&mut app), vec![0]);
 }
@@ -159,7 +169,7 @@ fn a_new_run_shows_its_own_seed() {
     let mut app = test_app();
     kill_the_monk(&mut app);
 
-    confirm(&mut app);
+    start_another_run(&mut app);
 
     // Une graine tirée au hasard remplace celle du test, et l'écran
     // n'affiche qu'elle.

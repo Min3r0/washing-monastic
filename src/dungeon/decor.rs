@@ -11,7 +11,7 @@ use super::rng::SeededRng;
 
 /// Un meuble ou un vestige.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(super) enum DecorKind {
+pub(crate) enum DecorKind {
     Altar,
     Bench,
     Bones,
@@ -25,9 +25,9 @@ pub(super) enum DecorKind {
 
 /// Un objet posé au sol : `base` est le milieu de son pied.
 #[derive(Debug, Clone, Copy, PartialEq)]
-pub(super) struct DecorSpot {
-    pub(super) kind: DecorKind,
-    pub(super) base: Vec2,
+pub(crate) struct DecorSpot {
+    pub(crate) kind: DecorKind,
+    pub(crate) base: Vec2,
 }
 
 /// Places du mobilier le long du mur du fond, en part de sa largeur.

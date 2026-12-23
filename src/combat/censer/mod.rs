@@ -7,7 +7,6 @@
 use bevy::prelude::*;
 
 use super::recovery::inflict;
-use super::weapon::WeaponSet;
 use super::{CombatSet, EquippedWeapon, Health, HitRecovery, Hitbox, Team};
 use crate::controls::{ControlsSet, FireIntent};
 
@@ -26,10 +25,7 @@ impl Plugin for CenserPlugin {
         app.add_plugins(incense::IncensePlugin).add_systems(
             Update,
             (
-                turn_censers
-                    .in_set(CombatSet::Tick)
-                    .after(ControlsSet)
-                    .after(WeaponSet),
+                turn_censers.in_set(CombatSet::Tick).after(ControlsSet),
                 hit_with_censers.in_set(CombatSet::ResolveHits),
                 drop_incense.in_set(CombatSet::ResolveHits),
             ),

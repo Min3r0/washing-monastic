@@ -55,6 +55,12 @@ impl WalkableArea {
         }
     }
 
+    /// Le seul rectangle `floor`, entouré de murs.
+    #[must_use]
+    pub fn hall(floor: Rect) -> Self {
+        Self { rects: vec![floor] }
+    }
+
     /// Une seule salle, portes fermées.
     #[must_use]
     pub fn single_room(layout: &FloorLayout, room: usize) -> Self {

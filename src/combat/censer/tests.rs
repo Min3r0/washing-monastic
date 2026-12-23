@@ -7,7 +7,7 @@ use bevy::time::TimeUpdateStrategy;
 use super::incense::IncenseCloud;
 use super::*;
 use crate::combat::CombatPlugin;
-use crate::controls::{AimIntent, SwitchWeaponIntent};
+use crate::controls::AimIntent;
 use crate::sprites::init_sprite_assets;
 
 /// Durée simulée d'une image.
@@ -23,7 +23,6 @@ fn test_app() -> App {
     app.insert_resource(TimeUpdateStrategy::ManualDuration(FRAME))
         .insert_resource(FireIntent(true))
         .init_resource::<AimIntent>()
-        .init_resource::<SwitchWeaponIntent>()
         .insert_resource(EquippedWeapon::Censer)
         .add_plugins(CombatPlugin);
     app.world_mut()

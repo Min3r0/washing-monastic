@@ -116,6 +116,23 @@
     110
    ],
    "boucle": true
+  },
+  "porte-scellee": {
+   "fichier": "salles-porte-scellee.png",
+   "images": 8,
+   "largeur": 76,
+   "hauteur": 100,
+   "durees_ms": [
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100
+   ],
+   "boucle": true
   }
  }
 }

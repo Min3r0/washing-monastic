@@ -1,5 +1,5 @@
 //! Écran de fin de run : le jeu se fige, le moine tombe, un message
-//! s'affiche, et le joueur valide pour recommencer.
+//! s'affiche, et le joueur valide pour rentrer au monastère.
 
 use bevy::prelude::*;
 use bevy::time::Real;
@@ -7,7 +7,7 @@ use bevy::time::Real;
 use super::RunState;
 use crate::controls::{ConfirmIntent, ControlsSet};
 
-/// Fige le jeu à la mort du moine et relance une run quand le joueur valide.
+/// Fige le jeu à la mort du moine et le ramène au monastère quand le joueur valide.
 pub(super) struct GameOverPlugin;
 
 impl Plugin for GameOverPlugin {
@@ -19,10 +19,7 @@ impl Plugin for GameOverPlugin {
         .add_systems(OnExit(RunState::GameOver), unfreeze_time)
         .add_systems(
             Update,
-            (
-                reveal_game_over_screen,
-                restart_on_confirm.after(ControlsSet),
-            )
+            (reveal_game_over_screen, leave_on_confirm.after(ControlsSet))
                 .run_if(in_state(RunState::GameOver)),
         );
     }
@@ -90,7 +87,7 @@ fn spawn_game_over_screen(mut commands: Commands) {
                 TextColor(TITLE_COLOR),
             ),
             (
-                Text::new("Espace ou (A) pour recommencer"),
+                Text::new("Espace ou (A) pour rentrer au monastere"),
                 TextFont::from_font_size(HINT_FONT_SIZE),
             ),
         ],
@@ -111,10 +108,9 @@ fn reveal_game_over_screen(
     }
 }
 
-/// Le joueur peut recommencer tout de suite, sans attendre l'écran.
-fn restart_on_confirm(confirm: Res<ConfirmIntent>, mut next_state: ResMut<NextState<RunState>>) {
+/// Le joueur peut rentrer tout de suite, sans attendre l'écran.
+fn leave_on_confirm(confirm: Res<ConfirmIntent>, mut next_state: ResMut<NextState<RunState>>) {
     if confirm.0 {
-        info!("Nouvelle run");
-        next_state.set(RunState::Playing);
+        next_state.set(RunState::Monastery);
     }
 }

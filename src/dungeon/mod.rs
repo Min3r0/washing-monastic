@@ -7,7 +7,8 @@
 //! - `look` charge les images de l'étage, `visuals` les pose ;
 //! - `rooms` fait vivre les salles (portes qui se ferment, purification) ;
 //! - `walls` empêche de traverser les murs ;
-//! - `hud` affiche la graine et la fin de l'étage.
+//! - `hud` affiche la graine ;
+//! - `victory` annonce la fin de l'étage et ramène le moine au monastère.
 //!
 //! La même graine donne toujours le même étage : on peut la partager.
 //! Chaque nouvelle run tire une nouvelle graine et génère un nouvel étage.
@@ -19,6 +20,7 @@ use bevy::transform::TransformSystems;
 
 use crate::camera::CameraSet;
 use crate::combat::CombatSet;
+use crate::controls::ControlsSet;
 use crate::run::RunState;
 
 mod decor;
@@ -29,14 +31,20 @@ mod look;
 mod masonry;
 mod rng;
 mod rooms;
+mod victory;
 mod visuals;
 mod walls;
 
+pub(crate) use decor::{DecorKind, DecorSpot};
 pub use encounters::EnemySpawn;
-pub use hud::{FloorPurifiedBanner, SeedLabel};
+pub use hud::SeedLabel;
 pub use layout::{Corridor, FloorLayout, RoomKind, RoomLayout};
+pub(crate) use look::DungeonLook;
+pub(crate) use masonry::FACE_HEIGHT;
 pub use rooms::{CurrentFloor, Room, RoomStatus};
+pub use victory::FloorPurifiedBanner;
 pub use visuals::Door;
+pub(crate) use visuals::{TORCH_Z, spawn_carpet, spawn_decor_spot, spawn_hall};
 pub use walls::WalkableArea;
 
 /// Génère l'étage au début de chaque run et gère les salles, les portes et les murs.
@@ -60,7 +68,8 @@ impl Plugin for DungeonPlugin {
                 )
                     .chain(),
             )
-            .add_systems(OnExit(RunState::GameOver), draw_new_seed)
+            .add_systems(OnEnter(RunState::Monastery), forget_floor)
+            .add_systems(OnExit(RunState::Playing), draw_new_seed)
             .add_systems(
                 Update,
                 (
@@ -80,11 +89,15 @@ impl Plugin for DungeonPlugin {
                         (
                             rooms::update_walkable_area,
                             visuals::update_room_visuals,
-                            hud::announce_floor_purified,
+                            victory::announce_floor_purified,
                         ),
                     )
                         .chain()
+                        .run_if(resource_exists::<CurrentFloor>)
                         .after(CombatSet::Cleanup),
+                    victory::leave_purified_floor
+                        .after(ControlsSet)
+                        .run_if(in_state(RunState::Playing)),
                 ),
             )
             .add_systems(
@@ -129,9 +142,15 @@ impl FloorSeed {
     }
 }
 
-/// Tire une nouvelle graine pour la run qui recommence : nouvel étage.
+/// La run est finie : tire une nouvelle graine, donc un nouvel étage, pour la
+/// prochaine.
 fn draw_new_seed(mut commands: Commands) {
     commands.insert_resource(FloorSeed::default());
+}
+
+/// Le moine est rentré : il n'y a plus d'étage en cours.
+fn forget_floor(mut commands: Commands) {
+    commands.remove_resource::<CurrentFloor>();
 }
 
 /// Génère le plan de l'étage à partir de la graine.

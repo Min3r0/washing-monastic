@@ -13,6 +13,7 @@ pub mod dungeon;
 pub mod enemies;
 pub mod faith;
 pub mod minimap;
+pub mod monastery;
 pub mod player;
 pub mod prayers;
 pub mod run;
@@ -32,6 +33,7 @@ impl Plugin for GamePlugin {
             enemies::EnemiesPlugin,
             faith::FaithPlugin,
             minimap::MinimapPlugin,
+            monastery::MonasteryPlugin,
             player::PlayerPlugin,
             prayers::PrayersPlugin,
             run::RunPlugin,
