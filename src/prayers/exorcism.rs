@@ -27,11 +27,12 @@ pub(super) fn reaches_someone(center: Vec2, enemies: &ExorcismTargets) -> bool {
         .any(|(transform, hitbox, health)| is_struck(center, transform, *hitbox, health))
 }
 
-/// Blesse tous les ennemis à portée de `center`.
-pub(super) fn strike(center: Vec2, enemies: &mut ExorcismTargets) {
+/// Blesse tous les ennemis à portée de `center`, `power` fois plus fort que
+/// de base.
+pub(super) fn strike(center: Vec2, power: f32, enemies: &mut ExorcismTargets) {
     for (transform, hitbox, mut health) in enemies {
         if is_struck(center, transform, *hitbox, &health) {
-            health.take_damage(EXORCISM_DAMAGE);
+            health.take_damage(EXORCISM_DAMAGE * power);
         }
     }
 }

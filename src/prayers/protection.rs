@@ -23,7 +23,7 @@ impl Plugin for ProtectionPlugin {
     }
 }
 
-/// Nombre de coups arrêtés par une prière.
+/// Nombre de coups arrêtés par une prière, avant la stat « Ferveur ».
 pub(super) const SHIELD_HITS: u8 = 2;
 
 /// La bulle autour du moine protégé.

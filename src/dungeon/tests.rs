@@ -327,7 +327,7 @@ fn seed_label_shows_the_seed() {
         .iter(world)
         .map(|text| text.0.clone())
         .collect();
-    assert_eq!(labels, vec![format!("Graine : {SEED}")]);
+    assert_eq!(labels, vec![format!("Graine : {SEED} - Difficulte : 0")]);
 }
 
 #[test]

@@ -8,9 +8,9 @@
 use bevy::prelude::*;
 
 use super::layout::RoomKind;
-use super::rng::SeededRng;
 use crate::enemies::EnemyKind;
 use crate::obstacles::Obstacles;
+use crate::rng::SeededRng;
 
 /// Surface de sol par ennemi, en pixels carrés : plus la salle est grande,
 /// plus elle est peuplée.
@@ -51,20 +51,30 @@ pub(super) fn plan_encounter(
     match kind {
         RoomKind::Start => Vec::new(),
         RoomKind::Combat => (0..enemy_count_for(floor))
-            .map(|_| EnemySpawn {
-                kind: if rng.range(1, SHOOTER_ONE_IN) == 1 {
-                    EnemyKind::Shooter
-                } else {
-                    EnemyKind::Charger
-                },
-                position: spawn_position(rng, floor, doors, obstacles),
-            })
+            .map(|_| random_enemy(rng, floor, doors, obstacles))
             .collect(),
         // La salle du boss est grande : son centre est loin de toutes les portes.
         RoomKind::Boss => vec![EnemySpawn {
             kind: EnemyKind::Boss,
             position: floor.center(),
         }],
+    }
+}
+
+/// Un ennemi au hasard, quelque part dans la salle `floor`.
+pub(super) fn random_enemy(
+    rng: &mut SeededRng,
+    floor: Rect,
+    doors: &[Vec2],
+    obstacles: &Obstacles,
+) -> EnemySpawn {
+    EnemySpawn {
+        kind: if rng.range(1, SHOOTER_ONE_IN) == 1 {
+            EnemyKind::Shooter
+        } else {
+            EnemyKind::Charger
+        },
+        position: spawn_position(rng, floor, doors, obstacles),
     }
 }
 

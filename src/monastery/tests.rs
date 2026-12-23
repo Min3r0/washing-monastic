@@ -16,8 +16,10 @@ use crate::dungeon::{CurrentFloor, DungeonPlugin, FloorSeed, Room, RoomStatus};
 use crate::enemies::EnemiesPlugin;
 use crate::faith::FaithPlugin;
 use crate::minimap::{Minimap, MinimapPlugin};
+use crate::penances::{Penance, Penances};
 use crate::player::{Player, PlayerPlugin};
 use crate::prayers::{EquippedPrayers, Prayer, PrayersPlugin};
+use crate::ranks::{Career, MonkStats, RanksPlugin, Stat};
 use crate::run::RunPlugin;
 use crate::sprites::init_sprite_assets;
 
@@ -39,7 +41,7 @@ fn test_app() -> App {
     .init_resource::<ConfirmIntent>()
     .add_plugins((RunPlugin, CombatPlugin, EnemiesPlugin, PlayerPlugin))
     .add_plugins((DungeonPlugin, FaithPlugin, PrayersPlugin, MinimapPlugin))
-    .add_plugins(MonasteryPlugin);
+    .add_plugins((MonasteryPlugin, RanksPlugin));
     app.update();
     app
 }
@@ -77,7 +79,9 @@ fn stand_before(app: &mut App, station: Station) {
     let foot = all_stations()
         .find(|(other, _)| *other == station)
         .map(|(_, foot)| foot);
-    stand_at(app, foot.expect("cet endroit existe") - Vec2::Y * 30.0);
+    let foot = foot.expect("cet endroit existe");
+    // Du côté de l'endroit qui donne sur la salle.
+    stand_at(app, foot - Vec2::Y * 30.0 * foot.y.signum());
 }
 
 fn confirm(app: &mut App) {
@@ -104,6 +108,7 @@ fn the_game_starts_in_the_monastery() {
     assert_eq!(run_state(&app), RunState::Monastery);
     assert_eq!(count::<Player>(&mut app), 1);
     assert_eq!(count::<StationPanel>(&mut app), 1);
+    assert_eq!(count::<DifficultyGauge>(&mut app), 1);
     assert_eq!(count::<Room>(&mut app), 0);
 }
 
@@ -199,6 +204,88 @@ fn the_tree_only_shows_before_a_weapon() {
     assert!(is_tree_shown(&mut app));
     stand_before(&mut app, Station::Prayer(Prayer::Healing));
     assert!(!is_tree_shown(&mut app));
+}
+
+#[test]
+fn he_sets_the_difficulty_with_the_candles() {
+    let mut app = test_app();
+    stand_before(&mut app, Station::Penance(Penance::Legion));
+
+    press_slot(&mut app, 1);
+    press_slot(&mut app, 1);
+    assert_eq!(app.world().resource::<Penances>().level(), 2);
+    press_slot(&mut app, 0);
+
+    let penances = *app.world().resource::<Penances>();
+    assert_eq!(penances.candles(Penance::Legion), 1);
+    assert_eq!(penances.level(), 1);
+    let prayers = *app.world().resource::<EquippedPrayers>();
+    assert_eq!(prayers, EquippedPrayers::default(), "les prières restent");
+}
+
+fn enemies_planned(app: &App) -> usize {
+    let floor = &app.world().resource::<CurrentFloor>().0;
+    floor.rooms.iter().map(|room| room.encounter.len()).sum()
+}
+
+#[test]
+fn legion_brings_more_enemies_on_the_same_floor() {
+    let mut usual = test_app();
+    leave_for_a_run(&mut usual);
+    let mut hard = test_app();
+    stand_before(&mut hard, Station::Penance(Penance::Legion));
+    press_slot(&mut hard, 1);
+    leave_for_a_run(&mut hard);
+
+    assert!(enemies_planned(&hard) > enemies_planned(&usual));
+    assert_eq!(count::<Room>(&mut hard), count::<Room>(&mut usual));
+    assert_eq!(count::<DifficultyGauge>(&mut hard), 0);
+}
+
+#[test]
+fn mortification_makes_hits_hurt_more() {
+    let mut app = test_app();
+    stand_before(&mut app, Station::Penance(Penance::Mortification));
+    press_slot(&mut app, 1);
+    press_slot(&mut app, 1);
+    leave_for_a_run(&mut app);
+
+    let world = app.world_mut();
+    let mut monks = world.query_filtered::<&mut Health, With<Player>>();
+    let mut health = monks.single_mut(world).expect("un seul moine");
+    let before = health.current();
+    health.take_damage(1.0);
+
+    assert!((before - health.current() - 2.0).abs() < 1e-6);
+}
+
+#[test]
+fn he_places_and_takes_back_points_before_an_altar() {
+    let mut app = test_app();
+    let level = |app: &App| app.world().resource::<MonkStats>().level(Stat::Vitality);
+    stand_before(&mut app, Station::Stat(Stat::Vitality));
+    press_slot(&mut app, 1);
+    assert_eq!(level(&app), 0, "un novice n'a pas de point");
+
+    let mut career = Career::default();
+    for _ in 0..3 {
+        career.finish_run();
+    }
+    app.insert_resource(career);
+    press_slot(&mut app, 1);
+    press_slot(&mut app, 1);
+    assert_eq!(level(&app), 2);
+    press_slot(&mut app, 0);
+    assert_eq!(level(&app), 1);
+
+    leave_for_a_run(&mut app);
+    let world = app.world_mut();
+    let healths: Vec<f32> = world
+        .query_filtered::<&Health, With<Player>>()
+        .iter(world)
+        .map(Health::max)
+        .collect();
+    assert_eq!(healths, vec![7.0]);
 }
 
 #[test]

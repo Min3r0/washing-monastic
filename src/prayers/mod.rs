@@ -15,6 +15,7 @@ use crate::combat::{CombatSet, Health};
 use crate::controls::{ControlsSet, PrayerIntent};
 use crate::faith::{Faith, FaithSet};
 use crate::player::{PLAYER_BODY_HEIGHT, Player};
+use crate::ranks::MonkStats;
 use crate::run::RunState;
 use crate::sprites::{
     Clip, ClipLoader, GROUND_EFFECT_Z, PRAYER_SHEETS, Pivot, SpriteAnimation, one_shot_effect,
@@ -36,6 +37,7 @@ pub struct PrayersPlugin;
 impl Plugin for PrayersPlugin {
     fn build(&self, app: &mut App) {
         app.init_resource::<EquippedPrayers>()
+            .init_resource::<MonkStats>()
             .init_resource::<PrayerClips>()
             .add_plugins((
                 blessing::BlessingPlugin,
@@ -61,7 +63,7 @@ impl Plugin for PrayersPlugin {
 #[derive(SystemSet, Debug, Clone, PartialEq, Eq, Hash)]
 struct PrayerSet;
 
-/// Points de vie rendus par la guérison.
+/// Points de vie rendus par la guérison, avant la stat « Ferveur ».
 const HEALING: f32 = 2.0;
 /// Un effet attaché au moine passe juste devant lui, mais reste derrière ce
 /// qui est plus près de nous.
@@ -114,6 +116,7 @@ fn recite_prayers(
     time: Res<Time<Virtual>>,
     equipped: Res<EquippedPrayers>,
     clips: Res<PrayerClips>,
+    stats: Res<MonkStats>,
     mut monks: Query<Monk, With<Player>>,
     mut enemies: ExorcismTargets,
 ) {
@@ -125,13 +128,18 @@ fn recite_prayers(
         for (prayer, recited) in equipped.iter().zip(intent.recite) {
             if recited
                 && !monk.health.is_dead()
-                && monk.would_benefit_from(prayer, &enemies)
+                && monk.would_benefit_from(prayer, *stats, &enemies)
                 && monk.faith.try_spend(prayer.cost())
             {
-                monk.receive(prayer, &mut commands, &clips, &mut enemies);
+                monk.receive(prayer, *stats, &mut commands, &clips, &mut enemies);
             }
         }
     }
+}
+
+/// Nombre de coups arrêtés par la protection.
+fn shield_hits(stats: MonkStats) -> u8 {
+    protection::SHIELD_HITS + stats.extra_shield_hits()
 }
 
 impl MonkItem<'_, '_> {
@@ -140,10 +148,15 @@ impl MonkItem<'_, '_> {
     }
 
     /// Vrai si `prayer` changerait quelque chose maintenant.
-    fn would_benefit_from(&self, prayer: Prayer, enemies: &ExorcismTargets) -> bool {
+    fn would_benefit_from(
+        &self,
+        prayer: Prayer,
+        stats: MonkStats,
+        enemies: &ExorcismTargets,
+    ) -> bool {
         match prayer {
             Prayer::Blessing => !self.is_blessed,
-            Prayer::Protection => self.health.shield() < protection::SHIELD_HITS,
+            Prayer::Protection => self.health.shield() < shield_hits(stats),
             Prayer::Healing => self.health.fraction() < 1.0,
             Prayer::Exorcism => exorcism::reaches_someone(self.position(), enemies),
         }
@@ -153,24 +166,27 @@ impl MonkItem<'_, '_> {
     fn receive(
         &mut self,
         prayer: Prayer,
+        stats: MonkStats,
         commands: &mut Commands,
         clips: &PrayerClips,
         enemies: &mut ExorcismTargets,
     ) {
         match prayer {
             Prayer::Blessing => {
-                commands.entity(self.entity).insert(Blessing::new());
+                commands
+                    .entity(self.entity)
+                    .insert(Blessing::new(stats.prayer_power()));
             }
-            Prayer::Protection => self.health.raise_shield(protection::SHIELD_HITS),
+            Prayer::Protection => self.health.raise_shield(shield_hits(stats)),
             Prayer::Healing => {
-                self.health.heal(HEALING);
+                self.health.heal(HEALING * stats.prayer_power());
                 commands.entity(self.entity).with_child(one_shot_effect(
                     SpriteAnimation::new(&clips.healing),
                     Vec3::Z * IN_FRONT_OF_MONK,
                 ));
             }
             Prayer::Exorcism => {
-                exorcism::strike(self.position(), enemies);
+                exorcism::strike(self.position(), stats.prayer_power(), enemies);
                 commands.spawn(one_shot_effect(
                     SpriteAnimation::new(&clips.exorcism),
                     self.position().extend(GROUND_EFFECT_Z),

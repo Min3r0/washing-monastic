@@ -1,5 +1,6 @@
-//! La sauvegarde : les deniers, l'arme, les prières et les améliorations du
-//! moine sont gardés dans un petit fichier quand on ferme le jeu.
+//! La sauvegarde : les deniers, l'arme, les prières, les pénitences, la
+//! carrière, les stats et les améliorations du moine sont gardés dans un petit
+//! fichier quand on ferme le jeu.
 //!
 //! - ce fichier lit la sauvegarde au lancement et l'écrit quand il le faut ;
 //! - `file` : où est le fichier, comment le lire et l'écrire sans l'abîmer.
@@ -15,7 +16,9 @@ use serde::{Deserialize, Deserializer, Serialize};
 
 use crate::coins::Purse;
 use crate::combat::{EquippedWeapon, WeaponUpgrades};
+use crate::penances::Penances;
 use crate::prayers::EquippedPrayers;
+use crate::ranks::{Career, MonkStats};
 use crate::run::RunState;
 
 mod file;
@@ -42,6 +45,9 @@ impl Plugin for SavePlugin {
         app.insert_resource(Purse::new(game.coins))
             .insert_resource(game.weapon)
             .insert_resource(game.prayers)
+            .insert_resource(game.penances)
+            .insert_resource(game.career)
+            .insert_resource(game.stats)
             .insert_resource(game.upgrades.clone())
             .insert_resource(Saved { file, game })
             // Après que Bevy a décidé de fermer le jeu : c'est la dernière
@@ -61,6 +67,12 @@ struct SavedGame {
     weapon: EquippedWeapon,
     #[serde(rename = "prieres", deserialize_with = "or_default")]
     prayers: EquippedPrayers,
+    #[serde(rename = "penitences", deserialize_with = "or_default")]
+    penances: Penances,
+    #[serde(rename = "carriere", deserialize_with = "or_default")]
+    career: Career,
+    #[serde(rename = "stats", deserialize_with = "or_default")]
+    stats: MonkStats,
     #[serde(rename = "ameliorations", deserialize_with = "or_default")]
     upgrades: WeaponUpgrades,
 }
@@ -90,21 +102,27 @@ struct Saved {
 /// Pendant une run, on attend la fin de la run ou la fermeture du jeu :
 /// écrire à chaque denier ramassé pourrait faire saccader le combat.
 fn save_progress(
-    state: Res<State<RunState>>,
+    run_state: Res<State<RunState>>,
     exits: MessageReader<AppExit>,
     purse: Res<Purse>,
     weapon: Res<EquippedWeapon>,
     prayers: Res<EquippedPrayers>,
+    penances: Res<Penances>,
+    career: Res<Career>,
+    stats: Res<MonkStats>,
     upgrades: Res<WeaponUpgrades>,
     mut saved: ResMut<Saved>,
 ) {
-    if *state.get() == RunState::Playing && exits.is_empty() {
+    if *run_state.get() == RunState::Playing && exits.is_empty() {
         return;
     }
     let game = SavedGame {
         coins: purse.coins(),
         weapon: *weapon,
         prayers: *prayers,
+        penances: *penances,
+        career: *career,
+        stats: *stats,
         upgrades: upgrades.clone(),
     };
     if game != saved.game {

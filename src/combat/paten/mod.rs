@@ -8,6 +8,7 @@
 
 use bevy::prelude::*;
 
+use super::attack_speed::AttackClock;
 use super::recovery::inflict;
 use super::upgrades::Levels;
 use super::{
@@ -186,7 +187,7 @@ fn stow_patens(
 
 fn throw_patens(
     mut commands: Commands,
-    time: Res<Time>,
+    clock: AttackClock,
     fire: Res<FireIntent>,
     aim: Res<AimIntent>,
     weapon: Res<EquippedWeapon>,
@@ -205,7 +206,7 @@ fn throw_patens(
         let aimed = aim.direction_from(origin);
         // Elle part du centre du moine, toujours sur le sol, et non de sa
         // main, qui peut dépasser dans un mur.
-        if let Some(direction) = thrower.advance(time.delta_secs(), fire.0, aimed) {
+        if let Some(direction) = thrower.advance(clock.delta_secs(), fire.0, aimed) {
             commands.spawn((
                 Paten::thrown_from(origin, direction, &upgrades),
                 SpriteAnimation::new(&clips.flight),
@@ -219,15 +220,15 @@ fn throw_patens(
 /// rattrape au passage.
 fn fly_patens(
     mut commands: Commands,
-    time: Res<Time>,
+    clock: AttackClock,
     mut patens: Query<(Entity, &mut Transform, &mut Paten)>,
     mut throwers: Query<(&Transform, &mut PatenThrower), Without<Paten>>,
 ) {
-    let step = PATEN_SPEED * time.delta_secs();
+    let step = PATEN_SPEED * clock.delta_secs();
     for (entity, mut transform, mut paten) in &mut patens {
         let position = transform.translation.truncate();
         paten.previous_position = position;
-        paten.outbound_left -= time.delta_secs();
+        paten.outbound_left -= clock.delta_secs();
         if paten.outbound_left <= 0.0 && !paten.returning {
             paten.recall();
         }

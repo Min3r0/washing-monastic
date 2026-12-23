@@ -7,7 +7,9 @@ use bevy::state::app::StatesPlugin;
 
 use super::*;
 use crate::combat::{MAX_LEVEL, Upgrade, upgraded};
+use crate::penances::Penance;
 use crate::prayers::Prayer;
+use crate::ranks::Stat;
 
 /// Un dossier vide propre à un test, effacé à la fin.
 struct TestFolder(PathBuf);
@@ -86,6 +88,18 @@ fn everything_is_found_again_at_the_next_launch() {
         .resource_mut::<EquippedPrayers>()
         .equip(0, Prayer::Exorcism);
     let prayers = *app.world().resource::<EquippedPrayers>();
+    app.world_mut()
+        .resource_mut::<Penances>()
+        .light(Penance::Endurance);
+    let penances = *app.world().resource::<Penances>();
+    let mut career = Career::default();
+    for _ in 0..3 {
+        career.finish_run();
+    }
+    career.defeat_monster();
+    let mut stats = MonkStats::default();
+    assert!(stats.raise(Stat::Grace, career));
+    app.insert_resource(career).insert_resource(stats);
     app.insert_resource(upgraded(Upgrade::PatenEdge, 2));
     gain(&mut app, 42);
 
@@ -97,6 +111,9 @@ fn everything_is_found_again_at_the_next_launch() {
         EquippedWeapon::Monstrance
     );
     assert_eq!(*app.world().resource::<EquippedPrayers>(), prayers);
+    assert_eq!(*app.world().resource::<Penances>(), penances);
+    assert_eq!(*app.world().resource::<Career>(), career);
+    assert_eq!(*app.world().resource::<MonkStats>(), stats);
     assert_eq!(
         *app.world().resource::<WeaponUpgrades>(),
         upgraded(Upgrade::PatenEdge, 2)
@@ -160,7 +177,12 @@ fn the_names_in_the_file_never_change() {
     let names = |value: serde_json::Result<String>| value.expect("toujours possible");
     assert_eq!(
         names(serde_json::to_string(&SavedGame::default())),
-        r#"{"deniers":0,"arme":"hosties","prieres":["benediction","guerison"],"ameliorations":{}}"#
+        concat!(
+            r#"{"deniers":0,"arme":"hosties","prieres":["benediction","guerison"],"#,
+            r#""penitences":{"celerite":0,"legion":0,"endurance":0,"mortification":0,"jeune":0},"#,
+            r#""carriere":{"runs":0,"monstres":0},"#,
+            r#""stats":{"vie":0,"force":0,"ferveur":0,"grace":0,"cadence":0},"ameliorations":{}}"#
+        )
     );
     assert_eq!(
         names(serde_json::to_string(&EquippedWeapon::ALL)),

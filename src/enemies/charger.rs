@@ -11,6 +11,7 @@ use crate::coins::CoinReward;
 use crate::combat::{ContactDamage, DeathClip, Health, Hitbox, Incensed, Knockback, Team};
 use crate::faith::FaithReward;
 use crate::obstacles::Obstacles;
+use crate::penances::Penances;
 use crate::player::Player;
 use crate::sprites::{
     Clip, ClipLoader, Pivot, SHADOW_IMAGE, SheetSource, SpriteAnimation, sheet_source,
@@ -112,6 +113,7 @@ pub(super) fn spawn_charger(commands: &mut Commands, assets: &ChargerAssets, pos
 fn move_chargers(
     time: Res<Time>,
     obstacles: Res<Obstacles>,
+    penances: Res<Penances>,
     players: Query<&Transform, (With<Player>, Without<Enemy>)>,
     mut chargers: Query<
         (&mut Transform, Has<Incensed>),
@@ -121,7 +123,7 @@ fn move_chargers(
     let Some(target) = player_position(&players) else {
         return;
     };
-    let max_step = CHARGER_SPEED * time.delta_secs();
+    let max_step = CHARGER_SPEED * penances.enemy_speed_factor() * time.delta_secs();
     for (mut transform, is_incensed) in &mut chargers {
         let max_step = max_step * Incensed::speed_factor(is_incensed);
         let position = transform.translation.truncate();

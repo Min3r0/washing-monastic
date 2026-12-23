@@ -25,7 +25,7 @@ impl Plugin for BlessingPlugin {
     }
 }
 
-/// Durée de la bénédiction, en secondes.
+/// Durée de la bénédiction avant la stat « Ferveur », en secondes.
 const BLESSING_SECONDS: f32 = 10.0;
 /// Par combien elle multiplie les dégâts du moine.
 const BLESSING_POWER: f32 = 1.5;
@@ -37,6 +37,8 @@ const HALO_DEPTH: f32 = -0.45;
 pub struct Blessing {
     /// Temps restant, en secondes.
     remaining: f32,
+    /// Durée totale, en secondes.
+    duration: f32,
 }
 
 /// Le cercle de lumière au pied du moine béni.
@@ -44,16 +46,19 @@ pub struct Blessing {
 pub(super) struct BlessingHalo;
 
 impl Blessing {
-    pub(super) fn new() -> Self {
+    /// Une bénédiction qui dure `power` fois sa durée de base.
+    pub(super) fn new(power: f32) -> Self {
+        let duration = BLESSING_SECONDS * power;
         Self {
-            remaining: BLESSING_SECONDS,
+            remaining: duration,
+            duration,
         }
     }
 
     /// Part du temps restant, de 1 (elle commence) à 0.
     #[must_use]
     pub fn fraction(&self) -> f32 {
-        (self.remaining / BLESSING_SECONDS).clamp(0.0, 1.0)
+        (self.remaining / self.duration).clamp(0.0, 1.0)
     }
 }
 

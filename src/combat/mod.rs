@@ -13,8 +13,10 @@ use bevy::prelude::*;
 use crate::sprites::{SheetSource, sheet_source};
 
 mod aspergillum;
+mod attack_speed;
 mod censer;
 mod contact;
+mod critical;
 mod flash;
 mod health;
 mod hits;
@@ -28,10 +30,12 @@ mod upgrades;
 mod weapon;
 
 pub use aspergillum::AspergillumSwing;
+pub use attack_speed::AttackSpeed;
 #[cfg(test)]
 pub(crate) use censer::TURN_SECONDS as CENSER_TURN_SECONDS;
 pub use censer::{CenserSwing, Incensed};
 pub use contact::ContactDamage;
+pub use critical::CriticalLabel;
 pub use flash::HurtFlash;
 pub use health::{DeathClip, Health, KeepWhenDead};
 pub use hits::{Hitbox, Team};
@@ -60,6 +64,7 @@ impl Plugin for CombatPlugin {
     fn build(&self, app: &mut App) {
         app.init_resource::<EquippedWeapon>()
             .init_resource::<WeaponUpgrades>()
+            .init_resource::<AttackSpeed>()
             .add_plugins((
                 hosts::HostsPlugin,
                 censer::CenserPlugin,
@@ -70,6 +75,7 @@ impl Plugin for CombatPlugin {
                 projectile::ProjectilePlugin,
                 hits::HitsPlugin,
                 contact::ContactPlugin,
+                critical::CriticalPlugin,
                 flash::FlashPlugin,
                 recovery::RecoveryPlugin,
                 health::HealthPlugin,

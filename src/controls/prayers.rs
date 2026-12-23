@@ -1,6 +1,6 @@
 //! Prières : 1 et 2 au clavier, LB et RB à la manette. En pleine run, ces
-//! touches les récitent ; au monastère, elles y mettent une autre prière ou
-//! améliorent une arme.
+//! touches les récitent ; au monastère, elles y mettent une autre prière,
+//! améliorent une arme, ou éteignent et allument les cierges des pénitences.
 
 use bevy::prelude::*;
 

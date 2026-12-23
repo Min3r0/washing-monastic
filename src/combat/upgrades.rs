@@ -108,7 +108,7 @@ impl Upgrade {
         match self {
             Self::HostFan => match FAN_EVERY[level] {
                 None => "une hostie par lancer".into(),
-                Some(throws) => format!("3 hosties, 1 lancer sur {throws}"),
+                Some(throws) => format!("eventail 1 fois sur {throws}"),
             },
             Self::HostPierce => match PIERCED_ENEMIES[level] {
                 0 => "s'arrete au 1er ennemi".into(),
@@ -118,18 +118,18 @@ impl Upgrade {
             Self::CenserWeight => format!("{} degats par coup", decimal(CENSER_DAMAGE[level])),
             Self::CenserIncense => format!("nuages de {} s", decimal(CLOUD_LIFETIME[level])),
             Self::PatenRicochets => format!("{} ricochets", RICOCHETS[level]),
-            Self::PatenEdge => format!("{} degats par passage", decimal(PATEN_DAMAGE[level])),
+            Self::PatenEdge => format!("{} degats / passage", decimal(PATEN_DAMAGE[level])),
             Self::BeamKindling => {
                 let seconds = BLAZING_AFTER / KINDLING[level];
-                format!("pleine puissance en {} s", decimal(seconds))
+                format!("plein feu en {} s", decimal(seconds))
             }
-            Self::BeamEase => format!("vitesse du moine : {} %", percent(BEAM_PACE[level])),
+            Self::BeamEase => format!("vitesse : {} %", percent(BEAM_PACE[level])),
             Self::AspergillumStrength => {
                 format!("{} degats par coup", decimal(SPLASH_DAMAGE[level]))
             }
             Self::AspergillumWash => {
                 let bonus = percent(WASHED_DAMAGE_FACTOR[level] - 1.0);
-                format!("ennemis laves : +{bonus} % degats")
+                format!("+{bonus} % sur les laves")
             }
         }
     }
@@ -273,10 +273,7 @@ mod tests {
         assert_eq!(decimal(2.5), "2,5");
         assert_eq!(decimal(2.0), "2");
         assert_eq!(decimal(2.0 / 1.6), "1,25");
-        assert_eq!(
-            Upgrade::AspergillumWash.effect(0),
-            "ennemis laves : +50 % degats"
-        );
+        assert_eq!(Upgrade::AspergillumWash.effect(0), "+50 % sur les laves");
     }
 
     #[test]

@@ -1,0 +1,35 @@
+{
+  "point_au_sol": [
+    0,
+    0
+  ],
+  "animations": {
+    "allume": {
+      "fichier": "cierges-allume.png",
+      "images": 8,
+      "largeur": 28,
+      "hauteur": 44,
+      "durees_ms": [
+        90,
+        90,
+        90,
+        90,
+        90,
+        90,
+        90,
+        90
+      ],
+      "boucle": true
+    },
+    "eteint": {
+      "fichier": "cierges-eteint.png",
+      "images": 1,
+      "largeur": 28,
+      "hauteur": 44,
+      "durees_ms": [
+        1000
+      ],
+      "boucle": true
+    }
+  }
+}

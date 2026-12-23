@@ -20,6 +20,7 @@ use super::{Emerging, Enemy, emerging_body, player_position};
 use crate::coins::CoinReward;
 use crate::combat::{ContactDamage, DeathClip, Health, Hitbox, HurtFlash, Team};
 use crate::faith::FaithReward;
+use crate::penances::Penances;
 use crate::player::Player;
 use crate::sprites::{GROUND_EFFECT_Z, SpriteAnimation, one_shot_effect};
 
@@ -41,6 +42,7 @@ impl Plugin for BossPlugin {
     fn build(&self, app: &mut App) {
         app.init_resource::<BossAssets>()
             .init_resource::<health_bar::BossGauge>()
+            .init_resource::<Penances>()
             .add_systems(
                 Update,
                 (
@@ -150,15 +152,17 @@ fn run_boss_brain(
 /// Déplace le boss selon ce qu'il fait : il approche, attend ou fonce.
 fn move_boss(
     time: Res<Time>,
+    penances: Res<Penances>,
     players: Query<&Transform, (With<Player>, Without<Enemy>)>,
     mut bosses: Query<(&Boss, &mut Transform), (Without<Player>, Without<Emerging>)>,
 ) {
     let target = player_position(&players);
     let delta = time.delta_secs();
+    let drift_speed = DRIFT_SPEED * penances.enemy_speed_factor();
     for (boss, mut transform) in &mut bosses {
         let position = transform.translation.truncate();
         let step = match (boss.brain.action(), target) {
-            (Action::Resting, Some(target)) => drift_step(position, target, DRIFT_SPEED * delta),
+            (Action::Resting, Some(target)) => drift_step(position, target, drift_speed * delta),
             (Action::Charging, _) => boss.charge_direction * CHARGE_SPEED * delta,
             (Action::Resting, None) | (Action::WindingUp, _) => Vec2::ZERO,
         };

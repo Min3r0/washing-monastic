@@ -7,6 +7,7 @@
 use bevy::prelude::*;
 use bevy::sprite::Anchor;
 
+use super::candles::FRONT_LEAD;
 use super::stations::{HALL_FLOOR, NearbyStation, Station, WALL_GAP, all_stations};
 use crate::combat::EquippedWeapon;
 use crate::dungeon::{
@@ -14,6 +15,7 @@ use crate::dungeon::{
     spawn_decor_spot, spawn_hall,
 };
 use crate::prayers::{EquippedPrayers, Prayer};
+use crate::ranks::Stat;
 use crate::run::RunScoped;
 use crate::sprites::{ClipLoader, SpriteAnimation, depth_of_ground};
 
@@ -23,6 +25,8 @@ const TORCHES: [f32; 2] = [-88.0, 88.0];
 const CANDELABRAS: [f32; 2] = [-574.0, 574.0];
 /// Hauteur du dessus d'un socle, où l'arme est posée, en pixels.
 const PEDESTAL_TOP: f32 = 40.0;
+/// Hauteur du dessus d'un autel, où brille l'emblème de la stat.
+const ALTAR_TOP: f32 = 34.0;
 /// Hauteur à laquelle flotte l'icône d'une prière, au-dessus du livre.
 const LECTERN_TOP: f32 = 62.0;
 /// Hauteur du milieu de ce qui est exposé, au-dessus de son support.
@@ -44,9 +48,11 @@ const FLOAT_SPEED: f32 = 4.0;
 pub(super) struct HallLook {
     pedestal: Handle<Image>,
     lectern: Handle<Image>,
+    altar: Handle<Image>,
     halo: Handle<Image>,
     weapons: [(EquippedWeapon, Handle<Image>); EquippedWeapon::ALL.len()],
     prayers: [(Prayer, Handle<Image>); Prayer::ALL.len()],
+    stats: [(Stat, Handle<Image>); Stat::ALL.len()],
 }
 
 impl FromWorld for HallLook {
@@ -55,10 +61,12 @@ impl FromWorld for HallLook {
         Self {
             pedestal: loader.image("monastere/socle.png"),
             lectern: loader.image("monastere/lutrin.png"),
+            altar: loader.image("monastere/autel.png"),
             halo: loader.image("monastere/halo.png"),
             weapons: EquippedWeapon::ALL
                 .map(|weapon| (weapon, loader.image(weapon_image_path(weapon)))),
             prayers: Prayer::ALL.map(|prayer| (prayer, loader.image(&prayer_image_path(prayer)))),
+            stats: Stat::ALL.map(|stat| (stat, loader.image(stat_image_path(stat)))),
         }
     }
 }
@@ -73,13 +81,23 @@ fn weapon_image_path(weapon: EquippedWeapon) -> &'static str {
     }
 }
 
+fn stat_image_path(stat: Stat) -> &'static str {
+    match stat {
+        Stat::Vitality => "monastere/stat-vie.png",
+        Stat::Might => "monastere/stat-force.png",
+        Stat::Fervor => "monastere/stat-ferveur.png",
+        Stat::Grace => "monastere/stat-grace.png",
+        Stat::Tempo => "monastere/stat-cadence.png",
+    }
+}
+
 fn prayer_image_path(prayer: Prayer) -> String {
     format!("prieres/prieres-{}.png", prayer.icon_name())
 }
 
 impl HallLook {
     /// Le support de `station`, ce qui y est exposé et à quelle hauteur.
-    /// Rien pour la porte.
+    /// Rien pour la porte, ni pour les herses (voir `candles`).
     fn display_of(&self, station: Station) -> Option<(&Handle<Image>, Sprite, f32)> {
         match station {
             Station::Weapon(weapon) => {
@@ -97,17 +115,30 @@ impl HallLook {
                 };
                 Some((&self.lectern, sprite, LECTERN_TOP))
             }
-            Station::Door => None,
+            Station::Stat(stat) => {
+                let (_, image) = self.stats.iter().find(|(other, _)| *other == stat)?;
+                let sprite = Sprite::from_image(image.clone());
+                Some((&self.altar, sprite, ALTAR_TOP))
+            }
+            Station::Penance(_) | Station::Door => None,
         }
     }
 }
 
-/// L'arme ou la prière exposée à cet endroit.
+/// L'arme, la prière ou l'emblème exposé à cet endroit.
 #[derive(Component, Debug)]
 pub(super) struct Offering {
     station: Station,
     /// Sa position quand elle ne flotte pas.
     rest: Vec3,
+}
+
+/// Ce que le halo éclaire quand c'est à la portée du moine.
+#[derive(Component, Debug)]
+pub(super) struct Highlight {
+    pub(super) station: Station,
+    /// Le milieu du halo, à la profondeur du support.
+    pub(super) center: Vec3,
 }
 
 /// La lumière derrière ce que le moine peut prendre.
@@ -153,7 +184,11 @@ fn spawn_display(commands: &mut Commands, look: &HallLook, station: Station, foo
     let Some((support, offering, height)) = look.display_of(station) else {
         return;
     };
-    let depth = depth_of_ground(foot.y);
+    let ground = depth_of_ground(foot.y);
+    let depth = match station {
+        Station::Stat(_) => depth_of_ground(foot.y - FRONT_LEAD),
+        _ => ground,
+    };
     commands.spawn((
         RunScoped,
         Sprite::from_image(support.clone()),
@@ -164,6 +199,10 @@ fn spawn_display(commands: &mut Commands, look: &HallLook, station: Station, foo
     commands.spawn((
         RunScoped,
         Offering { station, rest },
+        Highlight {
+            station,
+            center: (rest + Vec3::Y * OFFERING_MIDDLE).with_z(ground),
+        },
         offering,
         Anchor::BOTTOM_CENTER,
         Transform::from_translation(rest),
@@ -180,7 +219,7 @@ pub(super) fn fade_what_is_carried(
         let carried = match offering.station {
             Station::Weapon(offered) => offered == *weapon,
             Station::Prayer(offered) => prayers.iter().any(|prayer| prayer == offered),
-            Station::Door => false,
+            Station::Penance(_) | Station::Stat(_) | Station::Door => false,
         };
         let color = Color::WHITE.with_alpha(if carried { CARRIED_ALPHA } else { 1.0 });
         if sprite.color != color {
@@ -210,19 +249,18 @@ pub(super) fn float_nearby_offering(
 /// Place le halo derrière ce qui est à la portée du moine.
 pub(super) fn light_nearby_station(
     nearby: Res<NearbyStation>,
-    offerings: Query<&Offering>,
+    highlights: Query<&Highlight>,
     mut halos: Query<(&mut Transform, &mut Visibility), With<Halo>>,
 ) {
-    let lit = offerings
+    let lit = highlights
         .iter()
-        .find(|offering| nearby.0 == Some(offering.station));
+        .find(|highlight| nearby.0 == Some(highlight.station));
     for (mut transform, mut visibility) in &mut halos {
-        let Some(offering) = lit else {
+        let Some(highlight) = lit else {
             visibility.set_if_neq(Visibility::Hidden);
             continue;
         };
-        let middle = offering.rest + Vec3::Y * OFFERING_MIDDLE;
-        transform.translation = middle.with_z(middle.z - OFFERING_DEPTH + HALO_DEPTH);
+        transform.translation = highlight.center + Vec3::Z * HALO_DEPTH;
         visibility.set_if_neq(Visibility::Inherited);
     }
 }
@@ -238,7 +276,8 @@ mod tests {
         let sprites = Path::new(env!("CARGO_MANIFEST_DIR")).join("assets/sprites");
         let weapons = EquippedWeapon::ALL.map(|weapon| weapon_image_path(weapon).to_owned());
         let prayers = Prayer::ALL.map(prayer_image_path);
-        for path in weapons.into_iter().chain(prayers) {
+        let stats = Stat::ALL.map(|stat| stat_image_path(stat).to_owned());
+        for path in weapons.into_iter().chain(prayers).chain(stats) {
             assert!(sprites.join(&path).is_file(), "{path} manque");
         }
     }

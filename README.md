@@ -35,10 +35,57 @@ touche presser.
   1 ou 2 (LB ou RB) pour l'améliorer (voir [Les améliorations](#les-améliorations-des-armes)).
 - **À droite, les prières** : 1 ou 2 (LB ou RB) devant un lutrin pour emporter la prière dans cette
   case. Si le moine l'a déjà dans l'autre case, les deux prières échangent leur place.
+- **En bas à droite, les cinq autels des stats** : 2 ou RB pour placer un point, 1 ou LB pour le reprendre
+  (voir [Les grades et les stats](#les-grades-et-les-stats)).
 - **Au milieu, la porte scellée** : valider pour partir en run.
+- **En bas à gauche, les pénitences** : 1 (LB) éteint un cierge, 2 (RB) en allume un. Voir plus bas.
 
 L'arme et les prières emportées apparaissent en transparence à leur place. Elles sont gardées d'une
 run à l'autre, même quand on ferme le jeu (voir [La sauvegarde](#la-sauvegarde)).
+
+### Les pénitences : régler la difficulté
+
+Le moine peut s'imposer des pénitences avant de partir, pour une run plus dure. Chacune a sa herse,
+avec un à trois cierges. Chaque cierge allumé ajoute 1 au niveau de difficulté, de 0 à 10, montré en
+haut de l'écran, et rapporte 10 % de deniers en plus. En run, ce niveau est affiché à côté de la graine.
+
+| Pénitence     | Cierges | Effet de chaque cierge                               |
+|---------------|---------|------------------------------------------------------|
+| célérité      | 2       | les ennemis marchent 20 % plus vite                  |
+| légion        | 2       | un ennemi de plus dans chaque salle de combat        |
+| endurance     | 3       | les ennemis et le boss ont 30 % de vie en plus       |
+| mortification | 2       | les coups reçus par le moine font 50 % plus mal      |
+| jeûne         | 1       | les soins rendent deux fois moins de vie             |
+
+La célérité fait aussi approcher le Prieur maudit plus vite, mais ne change ni sa charge ni les
+maléfices.
+
+## Les grades et les stats
+
+Chaque monstre vaincu rapporte 1 mérite, et chaque run jouée 10 de plus, gagnée ou perdue. Les
+mérites font monter le moine en grade ; il l'apprend en rentrant au monastère. Son grade et le
+chemin vers le suivant sont affichés en haut à droite.
+
+| Grade   | Mérites |
+|---------|---------|
+| novice  | 0       |
+| frère   | 30      |
+| prêtre  | 90      |
+| prieur  | 180     |
+| abbé    | 300     |
+| évêque  | 450     |
+
+Chaque nouveau grade donne 3 points à répartir entre les cinq stats, jusqu'au niveau 5. Un évêque
+n'a pas de quoi tout monter : il faut choisir, mais on peut reprendre ses points et les replacer
+à chaque passage au monastère.
+
+| Stat    | Effet de chaque niveau                                                             |
+|---------|------------------------------------------------------------------------------------|
+| Vie     | 1 point de vie en plus                                                             |
+| Force   | 10 % de dégâts en plus, avec toutes les armes et l'exorcisme                       |
+| Ferveur | 10 de foi maximale ; prières 10 % plus fortes ou plus longues ; la protection arrête un coup de plus au niveau 3 |
+| Grâce   | 5 % de chance de coup critique (dégâts doublés), 10 % de chance de deniers doublés |
+| Cadence | attaques 8 % plus rapides                                                          |
 
 ## Les armes
 
@@ -57,7 +104,7 @@ au sol : les ennemis qui les traversent sont deux fois plus lents et perdent 1 p
 toutes les demi-secondes. Le Prieur maudit brûle aussi, mais il n'est pas ralenti.
 
 La patène traverse les ennemis et les blesse tous, une fois par trajet entre deux murs. Au
-troisième ricochet (ou après 1,5 seconde de vol), elle revient droit vers le moine, en passant
+dernier ricochet (ou après une demi-seconde de vol par ricochet permis), elle revient droit vers le moine, en passant
 par-dessus les murs s'il le faut, et blesse encore ceux qu'elle croise. Tant qu'elle vole, le
 moine a les mains vides : il faut la rattraper avant de la relancer.
 
@@ -92,7 +139,7 @@ branches de chaque arme, et tout ce qui est acheté est gardé pour toujours.
 
 ## Vie du moine
 
-Le moine a 6 points de vie, un par cran de la barre en haut à gauche. Un maléfice du tireur ou un coup
+Le moine a 6 points de vie, plus ceux de sa stat « Vie ». La barre en haut à gauche en donne le nombre exact. Un maléfice du tireur ou un coup
 du fonceur au contact retire 1 point ; ensuite le moine clignote et ne peut pas être
 blessé pendant 1 seconde. À 0, la run est finie : l'écran de fin propose de rentrer au
 monastère. L'étage de la run suivante sera nouveau.
@@ -101,7 +148,7 @@ monastère. L'étage de la run suivante sera nouveau.
 
 Chaque ennemi vaincu laisse une flamme qui vole d'elle-même jusqu'au moine et lui donne de la
 foi : 10 pour un fonceur, 15 pour un tireur, 50 pour le Prieur maudit. L'orbe en bas à gauche
-montre la réserve, qui contient 100 de foi au plus : ce qui dépasse est perdu. La foi sert à
+montre la réserve, qui contient 100 de foi au plus (davantage avec la Ferveur) : ce qui dépasse est perdu. La foi sert à
 payer les prières. Chaque run commence sans foi.
 
 ## Les prières
@@ -131,7 +178,8 @@ Ils servent à [améliorer les armes](#les-améliorations-des-armes) au monastè
 
 ## La sauvegarde
 
-Le jeu garde tout seul les deniers, les améliorations achetées, l'arme et les prières emportées. Une run en cours n'est pas
+Le jeu garde tout seul les deniers, les améliorations achetées, l'arme, les prières emportées, les
+pénitences, le grade et les stats. Une run en cours n'est pas
 gardée : si on ferme le jeu au milieu, le moine se retrouve au monastère, avec les deniers qu'il
 avait déjà ramassés.
 
@@ -203,6 +251,7 @@ En haut à droite, la minicarte se révèle **salle par salle** :
 ### Graine
 
 La graine de l'étage est affichée en haut à gauche. Même graine = même étage, mêmes ennemis.
+Les ennemis ajoutés par la pénitence « légion » viennent en plus, toujours aux mêmes endroits.
 Pour rejouer (ou partager) un étage :
 
 ```sh

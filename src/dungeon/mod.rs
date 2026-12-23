@@ -24,6 +24,7 @@ use crate::camera::CameraSet;
 use crate::combat::CombatSet;
 use crate::controls::ControlsSet;
 use crate::obstacles::Obstacles;
+use crate::penances::Penances;
 use crate::run::RunState;
 
 mod boss_gate;
@@ -34,7 +35,6 @@ mod hud;
 mod layout;
 mod look;
 mod masonry;
-mod rng;
 mod rooms;
 mod victory;
 mod visuals;
@@ -62,6 +62,7 @@ impl Plugin for DungeonPlugin {
         app.init_resource::<FloorSeed>()
             .init_resource::<WalkableArea>()
             .init_resource::<Obstacles>()
+            .init_resource::<Penances>()
             .init_resource::<look::DungeonLook>()
             .insert_resource(ClearColor(visuals::VOID_COLOR))
             .add_systems(
@@ -165,9 +166,11 @@ fn forget_floor(mut commands: Commands) {
     commands.remove_resource::<CurrentFloor>();
 }
 
-/// Génère le plan de l'étage à partir de la graine.
-fn generate_floor(mut commands: Commands, seed: Res<FloorSeed>) {
-    let layout = FloorLayout::generate(seed.0);
+/// Génère le plan de l'étage à partir de la graine, avec les ennemis en plus
+/// dus aux pénitences.
+fn generate_floor(mut commands: Commands, seed: Res<FloorSeed>, penances: Res<Penances>) {
+    let mut layout = FloorLayout::generate(seed.0);
+    layout.reinforce(seed.0, penances.extra_enemies());
     info!(
         "Étage de la graine {} : {} salles",
         seed.0,

@@ -10,9 +10,9 @@
 
 use bevy::prelude::*;
 
-use super::encounters::{EnemySpawn, plan_encounter};
+use super::encounters::{EnemySpawn, plan_encounter, random_enemy};
 use super::furnishing::{Arrangement, ObstacleSpot, draw_arrangement, solids};
-use super::rng::SeededRng;
+use crate::rng::SeededRng;
 
 /// Nombre de salles d'un étage, départ et boss compris.
 const MIN_ROOMS: u32 = 5;
@@ -39,6 +39,9 @@ const CORRIDOR_WIDTH: f32 = 120.0;
 
 /// Mélangé à la graine de l'étage pour obtenir celle des obstacles.
 const OBSTACLES_SALT: u64 = 0x0B57_AC1E;
+
+/// Mélangé à la graine de l'étage pour obtenir celle des renforts.
+const REINFORCEMENTS_SALT: u64 = 0x1E61_0A5B;
 
 /// Les quatre voisins d'une case de la grille.
 const NEIGHBOURS: [IVec2; 4] = [IVec2::X, IVec2::NEG_X, IVec2::Y, IVec2::NEG_Y];
@@ -139,6 +142,28 @@ impl FloorLayout {
             .collect();
 
         Self { rooms, corridors }
+    }
+
+    /// Ajoute `extra` ennemis à chaque salle de combat.
+    ///
+    /// Tirés avec leur propre générateur, un par salle à chaque tour : les
+    /// ennemis habituels de la graine ne changent pas, et un renfort de plus
+    /// laisse les précédents à leur place.
+    pub(super) fn reinforce(&mut self, seed: u64, extra: u8) {
+        let mut rng = SeededRng::new(seed ^ REINFORCEMENTS_SALT);
+        for _ in 0..extra {
+            for (index, room) in self.rooms.iter_mut().enumerate() {
+                if room.kind != RoomKind::Combat {
+                    continue;
+                }
+                let doors: Vec<Vec2> = doors_of(&self.corridors, index)
+                    .map(|door| door.center())
+                    .collect();
+                let obstacles = solids(&room.obstacles);
+                let enemy = random_enemy(&mut rng, room.floor, &doors, &obstacles);
+                room.encounter.push(enemy);
+            }
+        }
     }
 }
 
@@ -277,6 +302,27 @@ mod tests {
 
     /// Assez de graines pour couvrir beaucoup de formes d'étage.
     const SEEDS: std::ops::Range<u64> = 0..300;
+
+    #[test]
+    fn reinforcements_add_to_the_usual_enemies() {
+        for seed in 0..50 {
+            let usual = FloorLayout::generate(seed);
+            let mut one = usual.clone();
+            one.reinforce(seed, 1);
+            let mut two = usual.clone();
+            two.reinforce(seed, 2);
+            for ((usual, one), two) in usual.rooms.iter().zip(&one.rooms).zip(&two.rooms) {
+                let added = usize::from(usual.kind == RoomKind::Combat);
+                assert_eq!(one.encounter.len(), usual.encounter.len() + added);
+                assert_eq!(two.encounter.len(), usual.encounter.len() + 2 * added);
+                assert!(one.encounter.starts_with(&usual.encounter));
+                assert!(two.encounter.starts_with(&one.encounter));
+                for enemy in &two.encounter {
+                    assert!(usual.floor.contains(enemy.position), "graine {seed}");
+                }
+            }
+        }
+    }
 
     #[test]
     fn same_seed_gives_same_floor() {

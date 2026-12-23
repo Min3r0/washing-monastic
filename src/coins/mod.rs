@@ -5,10 +5,14 @@
 //! - `drops` : les pièces au sol, attirées par le moine quand il s'approche ;
 //! - `display` affiche la bourse sous la barre de vie.
 //!
+//! Les pénitences choisies au monastère rapportent des deniers en plus.
+//!
 //! Contrairement à la foi, la bourse est gardée d'une run à l'autre, même
 //! quand le moine tombe.
 
 use bevy::prelude::*;
+
+use crate::penances::Penances;
 
 mod display;
 mod drops;
@@ -22,6 +26,7 @@ pub struct CoinsPlugin;
 impl Plugin for CoinsPlugin {
     fn build(&self, app: &mut App) {
         app.init_resource::<Purse>()
+            .init_resource::<Penances>()
             .add_plugins((drops::DropsPlugin, display::DisplayPlugin));
     }
 }

@@ -12,7 +12,9 @@ use super::{CoinReward, Purse};
 use crate::combat::{CombatSet, Health};
 use crate::dungeon::WalkableArea;
 use crate::obstacles::Obstacles;
+use crate::penances::Penances;
 use crate::player::{PLAYER_BODY_HEIGHT, Player};
+use crate::ranks::{Luck, MonkStats};
 use crate::run::{RunScoped, RunState};
 use crate::sprites::{
     Clip, ClipLoader, DepthSorted, Pivot, SheetSource, SpriteAnimation, sheet_source,
@@ -26,6 +28,8 @@ impl Plugin for DropsPlugin {
         app.init_resource::<CoinClips>()
             .init_resource::<WalkableArea>()
             .init_resource::<Obstacles>()
+            .init_resource::<MonkStats>()
+            .init_resource::<Luck>()
             .add_systems(
                 Update,
                 (move_coins, drop_coins)
@@ -111,15 +115,29 @@ fn split_reward(reward: u32) -> impl ExactSizeIterator<Item = u32> {
     values.into_iter()
 }
 
+/// `reward` deniers augmentés de `extra_percent` pour cent.
+///
+/// Un denier ne se coupe pas : `hundredths` garde les centièmes qui restent,
+/// et les ajoute à la récompense suivante.
+fn with_bonus(reward: u32, extra_percent: u32, hundredths: &mut u32) -> u32 {
+    let total = reward * (100 + extra_percent) + *hundredths;
+    *hundredths = total % 100;
+    total / 100
+}
+
 /// Laisse les deniers de chaque ennemi qui vient de tomber.
 ///
 /// Il est retiré du jeu juste après, dans la même image : il n'est
-/// dépouillé qu'une fois.
+/// dépouillé qu'une fois. Avec de la chance, il en laisse deux fois plus.
 fn drop_coins(
     mut commands: Commands,
     clips: Res<CoinClips>,
     area: Res<WalkableArea>,
     obstacles: Res<Obstacles>,
+    penances: Res<Penances>,
+    mut hundredths: Local<u32>,
+    stats: Res<MonkStats>,
+    mut luck: ResMut<Luck>,
     enemies: Query<(&Health, &CoinReward, &DepthSorted, &Transform)>,
 ) {
     for (health, reward, body, transform) in &enemies {
@@ -128,7 +146,13 @@ fn drop_coins(
         }
         let from = transform.translation.truncate();
         let feet = from - Vec2::Y * body.body_height;
-        let coins = split_reward(reward.0);
+        let bounty = if luck.smiles(stats.double_coins_chance()) {
+            reward.0 * 2
+        } else {
+            reward.0
+        };
+        let bounty = with_bonus(bounty, penances.extra_coins_percent(), &mut hundredths);
+        let coins = split_reward(bounty);
         let angle_step = TAU / as_float(coins.len());
         for (index, value) in coins.enumerate() {
             // En rond autour de lui, la première à sa gauche.
@@ -235,6 +259,14 @@ mod tests {
         for reward in 0..50 {
             assert_eq!(split_reward(reward).sum::<u32>(), reward);
         }
+    }
+
+    #[test]
+    fn small_bonuses_add_up_to_whole_coins() {
+        let mut hundredths = 0;
+        let total: u32 = (0..10).map(|_| with_bonus(1, 30, &mut hundredths)).sum();
+        assert_eq!(total, 13);
+        assert_eq!(with_bonus(20, 0, &mut hundredths), 20);
     }
 
     #[test]

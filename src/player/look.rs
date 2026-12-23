@@ -11,7 +11,7 @@ use super::Player;
 use super::clips::MonkClips;
 use super::gesture::{Gesture, Weapons};
 use super::pose::{Facing, Orders, Pose, living_pose};
-use crate::combat::{EquippedWeapon, Health, HitRecovery};
+use crate::combat::{AttackSpeed, EquippedWeapon, Health, HitRecovery};
 use crate::controls::{AimIntent, MovementIntent};
 use crate::sprites::{Clip, DepthSorted, EFFECT_Z, PlaysWhilePaused, SpriteAnimation};
 
@@ -30,6 +30,7 @@ pub(super) fn animate_monk(
     mut commands: Commands,
     clips: Res<MonkClips>,
     weapon: Res<EquippedWeapon>,
+    attack_speed: Res<AttackSpeed>,
     movement: Res<MovementIntent>,
     aim: Res<AimIntent>,
     mut monks: Query<
@@ -100,6 +101,12 @@ pub(super) fn animate_monk(
         } else {
             animation.restart(clip);
         }
+        // Ses gestes d'attaque suivent la vitesse de son arme.
+        animation.set_speed(if pose.is_gesture() {
+            attack_speed.0
+        } else {
+            1.0
+        });
         if pose == Pose::Falling {
             // Le jeu se fige à la mort du moine, sauf sa chute, qu'on voit
             // devant les ennemis qui l'entourent.

@@ -119,6 +119,7 @@ fn spawn_branch(panel: &mut ChildSpawnerCommands, branch: usize) {
             Text::default(),
             TextFont::from_font_size(size),
             TextColor(color),
+            TextLayout::justify(Justify::Center),
         )
     };
     panel
@@ -280,7 +281,7 @@ mod tests {
     }
 
     /// Au-delà, le texte passe à la ligne.
-    const LONGEST_LINE: usize = 40;
+    const LONGEST_LINE: usize = 31;
 
     #[test]
     fn every_text_is_short_and_without_accents() {
