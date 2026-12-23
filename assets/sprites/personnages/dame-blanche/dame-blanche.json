@@ -1,0 +1,114 @@
+{
+  "point_au_sol": [
+    88,
+    142
+  ],
+  "animations": {
+    "idle": {
+      "fichier": "dame-blanche-idle.png",
+      "images": 10,
+      "largeur": 176,
+      "hauteur": 160,
+      "durees_ms": [
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100
+      ],
+      "boucle": true
+    },
+    "disparition": {
+      "fichier": "dame-blanche-disparition.png",
+      "images": 7,
+      "largeur": 176,
+      "hauteur": 160,
+      "durees_ms": [
+        70,
+        65,
+        65,
+        65,
+        65,
+        50,
+        20
+      ],
+      "boucle": false
+    },
+    "retour": {
+      "fichier": "dame-blanche-retour.png",
+      "images": 7,
+      "largeur": 176,
+      "hauteur": 160,
+      "durees_ms": [
+        70,
+        70,
+        70,
+        90,
+        120,
+        160,
+        220
+      ],
+      "boucle": false
+    },
+    "cri": {
+      "fichier": "dame-blanche-cri.png",
+      "images": 7,
+      "largeur": 176,
+      "hauteur": 160,
+      "durees_ms": [
+        90,
+        80,
+        90,
+        120,
+        280,
+        380,
+        260
+      ],
+      "boucle": false
+    },
+    "apparition": {
+      "fichier": "dame-blanche-apparition.png",
+      "images": 9,
+      "largeur": 176,
+      "hauteur": 160,
+      "durees_ms": [
+        90,
+        90,
+        90,
+        90,
+        90,
+        90,
+        90,
+        90,
+        100
+      ],
+      "boucle": false
+    },
+    "mort": {
+      "fichier": "dame-blanche-mort.png",
+      "images": 12,
+      "largeur": 176,
+      "hauteur": 160,
+      "durees_ms": [
+        60,
+        80,
+        80,
+        80,
+        80,
+        80,
+        80,
+        80,
+        80,
+        80,
+        100,
+        250
+      ],
+      "boucle": false
+    }
+  }
+}

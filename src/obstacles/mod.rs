@@ -40,6 +40,11 @@ impl Obstacle {
     }
 }
 
+/// Un corps qui passe au-dessus des obstacles, ou au travers : il vole, il
+/// bondit, ou c'est un spectre. Les murs l'arrêtent quand même.
+#[derive(Component, Debug, Default, Clone, Copy, PartialEq, Eq)]
+pub struct Flying;
+
 /// Tous les obstacles de l'étage en cours.
 #[derive(Resource, Debug, Default, Clone, PartialEq)]
 pub struct Obstacles(pub Vec<Obstacle>);

@@ -6,6 +6,7 @@
 
 use bevy::prelude::*;
 
+use super::steering::step_up_to;
 use super::{Emerging, Enemy, emerging_body, faces_right, player_position};
 use crate::coins::CoinReward;
 use crate::combat::{ContactDamage, DeathClip, Health, Hitbox, Incensed, Knockback, Stunned, Team};
@@ -84,30 +85,36 @@ impl FromWorld for ChargerAssets {
 }
 
 /// Fait apparaître un fonceur à `position`.
-pub(super) fn spawn_charger(commands: &mut Commands, assets: &ChargerAssets, position: Vec2) {
-    commands.spawn((
-        Enemy,
-        Charger,
-        Team::Enemies,
-        Hitbox {
-            radius: CHARGER_RADIUS,
-        },
-        Health::new(CHARGER_HEALTH),
-        Knockback::default(),
-        FaithReward(CHARGER_FAITH),
-        CoinReward(CHARGER_COINS),
-        ContactDamage {
-            damage: CHARGER_CONTACT_DAMAGE,
-        },
-        DeathClip(assets.death.clone()),
-        emerging_body(
-            &assets.arrival,
-            &assets.shadow,
-            position,
-            BODY_HEIGHT,
-            SHADOW_SCALE,
-        ),
-    ));
+pub(super) fn spawn_charger(
+    commands: &mut Commands,
+    assets: &ChargerAssets,
+    position: Vec2,
+) -> Entity {
+    commands
+        .spawn((
+            Enemy,
+            Charger,
+            Team::Enemies,
+            Hitbox {
+                radius: CHARGER_RADIUS,
+            },
+            Health::new(CHARGER_HEALTH),
+            Knockback::default(),
+            FaithReward(CHARGER_FAITH),
+            CoinReward(CHARGER_COINS),
+            ContactDamage {
+                damage: CHARGER_CONTACT_DAMAGE,
+            },
+            DeathClip(assets.death.clone()),
+            emerging_body(
+                &assets.arrival,
+                &assets.shadow,
+                position,
+                BODY_HEIGHT,
+                SHADOW_SCALE,
+            ),
+        ))
+        .id()
 }
 
 fn move_chargers(
@@ -134,20 +141,12 @@ fn move_chargers(
         let position = transform.translation.truncate();
         let waypoint = obstacles.next_step_towards(position, target, CHARGER_RADIUS);
         let step = if waypoint == target {
-            charge_step(position, target, max_step)
+            step_up_to(position, target, CONTACT_DISTANCE, max_step)
         } else {
             (waypoint - position).clamp_length_max(max_step)
         };
         transform.translation += step.extend(0.0);
     }
-}
-
-/// Déplacement du fonceur vers `target`, sans dépasser `max_step` pixels
-/// et sans entrer dans le moine.
-fn charge_step(position: Vec2, target: Vec2, max_step: f32) -> Vec2 {
-    let offset = target - position;
-    let room_left = (offset.length() - CONTACT_DISTANCE).max(0.0);
-    offset.normalize_or_zero() * max_step.min(room_left)
 }
 
 /// Choisit l'animation de chaque fonceur : il court, griffe au contact et
@@ -180,29 +179,5 @@ fn animate_chargers(
         } else if !animation.is_busy_with(&assets.claw) {
             animation.play(&assets.run);
         }
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn runs_towards_the_target_at_full_speed() {
-        let step = charge_step(Vec2::ZERO, Vec2::new(500.0, 0.0), 10.0);
-        assert_eq!(step, Vec2::new(10.0, 0.0));
-    }
-
-    #[test]
-    fn stops_at_contact_distance() {
-        let start = Vec2::new(CONTACT_DISTANCE + 4.0, 0.0);
-        let step = charge_step(start, Vec2::ZERO, 10.0);
-        assert!(((start + step).length() - CONTACT_DISTANCE).abs() < 1e-4);
-    }
-
-    #[test]
-    fn does_not_move_when_already_in_contact() {
-        let step = charge_step(Vec2::new(10.0, 0.0), Vec2::ZERO, 10.0);
-        assert_eq!(step, Vec2::ZERO);
     }
 }

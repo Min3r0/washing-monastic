@@ -6,9 +6,10 @@ use bevy::state::app::StatesPlugin;
 use bevy::time::TimeUpdateStrategy;
 
 use super::*;
-use crate::combat::{CombatPlugin, ContactDamage, Health};
+use crate::coins::CoinReward;
+use crate::combat::{CombatPlugin, Health};
 use crate::controls::{AimIntent, ConfirmIntent, FireIntent, MovementIntent};
-use crate::enemies::{EnemiesPlugin, Enemy};
+use crate::enemies::{Charger, EnemiesPlugin, Enemy};
 use crate::player::{Player, PlayerPlugin};
 use crate::run::{RunPlugin, start_in_run};
 use crate::sprites::{OneShotEffect, init_sprite_assets};
@@ -358,12 +359,13 @@ fn make_monk_tough(app: &mut App) {
 }
 
 /// La distance entre le moine et le fonceur le plus loin de lui, ou `None` s'il n'y
-/// a pas de fonceur.
+/// a pas de fonceur. Ceux qu'un fossoyeur déterre, sans récompense, ne comptent pas :
+/// ils peuvent venir d'arriver.
 fn farthest_charger(app: &mut App) -> Option<f32> {
     let monk = player_position(app);
     let world = app.world_mut();
     world
-        .query_filtered::<&Transform, With<ContactDamage>>()
+        .query_filtered::<&Transform, (With<Charger>, With<CoinReward>)>()
         .iter(world)
         .map(|transform| transform.translation.truncate().distance(monk))
         .max_by(f32::total_cmp)
