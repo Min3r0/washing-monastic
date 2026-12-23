@@ -4,7 +4,7 @@
 use bevy::prelude::*;
 
 use super::recovery::inflict;
-use super::{CombatSet, Health, HitRecovery, Hitbox, Stunned, Team};
+use super::{CombatSet, Health, HitRecovery, Hitbox, MissalGuard, Stunned, Team};
 
 /// Applique les dégâts des corps à corps.
 pub(super) struct ContactPlugin;
@@ -35,9 +35,12 @@ fn resolve_contact_hits(
         &Team,
         &mut Health,
         Option<&mut HitRecovery>,
+        Option<&MissalGuard>,
     )>,
 ) {
-    for (target_transform, target_hitbox, target_team, mut health, mut recovery) in &mut targets {
+    for (target_transform, target_hitbox, target_team, mut health, mut recovery, guard) in
+        &mut targets
+    {
         if health.is_dead() {
             continue;
         }
@@ -46,12 +49,11 @@ fn resolve_contact_hits(
             let reach = Hitbox {
                 radius: hitbox.radius + CONTACT_REACH,
             };
+            let position = transform.translation.truncate();
+            let is_blocked = guard.is_some_and(|guard| guard.covers(target_position, position));
             *team != target_team
-                && reach.overlaps(
-                    transform.translation.truncate(),
-                    *target_hitbox,
-                    target_position,
-                )
+                && !is_blocked
+                && reach.overlaps(position, *target_hitbox, target_position)
         });
         // Un seul coup par image, même si plusieurs ennemis touchent la cible.
         if let Some((_, _, _, contact)) = hit {

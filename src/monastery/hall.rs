@@ -82,6 +82,7 @@ fn weapon_image_path(weapon: EquippedWeapon) -> &'static str {
         EquippedWeapon::Ferula => "monastere/arme-ferule.png",
         EquippedWeapon::Rosary => "monastere/arme-chapelet.png",
         EquippedWeapon::Candles => "monastere/arme-cierges.png",
+        EquippedWeapon::Missal => "monastere/arme-missel.png",
     }
 }
 

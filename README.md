@@ -103,6 +103,7 @@ Le moine porte une seule arme à la fois, choisie au monastère avant la run.
 | férule    | en ligne       | une onde qui traverse tout, 3 points, ou un cercle qui repousse, 4,5   |
 | chapelet  | moyenne portée | touche un ennemi puis rebondit sur 2 voisins, 2 points chacun          |
 | cierges   | posés au sol   | 3 au maximum, chacun tire tout seul, 1 point par flamme                |
+| missel    | corps à corps  | bloque tout devant le moine ; levé juste à temps, renvoie, 3 points    |
 
 L'encensoir touche tous les ennemis à portée, une fois par tour. Ses nuages restent 2 secondes
 au sol : les ennemis qui les traversent sont deux fois plus lents et perdent 1 point de vie
@@ -143,6 +144,13 @@ sur l'ennemi le plus proche qu'il voit, pendant que le moine se déplace et esqu
 maximum : en poser un de plus éteint le plus ancien. Un cierge s'éteint aussi au bout de 15 secondes.
 Les ennemis ne peuvent pas les détruire.
 
+Le missel protège le moine tant que le bouton est appuyé : un bouclier de lumière arrête les tirs et
+les griffes qui viennent de devant, mais pas ceux des côtés ni du dos, et le moine marche moins vite.
+Pendant le premier quart de seconde après l'avoir levé, le moine pare : les tirs qui touchent le
+bouclier repartent vers la visée et blessent les ennemis, et ceux qui sont tout près devant lui sont
+frappés et repoussés. Il faut baisser le missel avant de pouvoir parer à nouveau. Le Prieur maudit
+est blessé, mais pas repoussé.
+
 ### Les améliorations des armes
 
 Chaque arme a un petit arbre de deux branches, qui s'affiche devant son socle au monastère. Une
@@ -169,6 +177,8 @@ branches de chaque arme, et tout ce qui est acheté est gardé pour toujours.
 | chapelet  | longue dizaine  | ennemis touchés par coup                 | 3      | 4          | 5          | 7          |
 | cierges   | candélabre      | cierges allumés en même temps            | 3      | 4          | 5          | 6          |
 | cierges   | flamme vive     | temps entre deux flammes d'un cierge     | 0,9 s  | 0,75 s     | 0,6 s      | 0,45 s     |
+| missel    | parade large    | temps pour parer après l'avoir levé      | 0,25 s | 0,3 s      | 0,36 s     | 0,45 s     |
+| missel    | verset puissant | dégâts d'un tir renvoyé ou d'une parade  | 3      | 4          | 5          | 7          |
 
 ## Vie du moine
 

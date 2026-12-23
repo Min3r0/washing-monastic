@@ -41,11 +41,14 @@ pub enum EquippedWeapon {
     /// Les cierges, posés au sol, qui tirent tout seuls.
     #[serde(rename = "cierges")]
     Candles,
+    /// Le missel, qui bloque les coups et renvoie les tirs.
+    #[serde(rename = "missel")]
+    Missal,
 }
 
 impl EquippedWeapon {
     /// Toutes les armes, dans l'ordre où le monastère les expose.
-    pub const ALL: [Self; 9] = [
+    pub const ALL: [Self; 10] = [
         Self::Hosts,
         Self::Censer,
         Self::Paten,
@@ -55,6 +58,7 @@ impl EquippedWeapon {
         Self::Ferula,
         Self::Rosary,
         Self::Candles,
+        Self::Missal,
     ];
 
     /// Nom affiché à l'écran, sans accent : la police par défaut de Bevy ne
@@ -71,6 +75,7 @@ impl EquippedWeapon {
             Self::Ferula => "Ferule",
             Self::Rosary => "Chapelet",
             Self::Candles => "Cierges",
+            Self::Missal => "Missel",
         }
     }
 
@@ -87,6 +92,7 @@ impl EquippedWeapon {
             Self::Ferula => "Une onde en ligne. Maintenir : une onde en cercle.",
             Self::Rosary => "Touche un ennemi puis rebondit sur ses voisins.",
             Self::Candles => "Poses au sol, ils tirent sur les ennemis proches.",
+            Self::Missal => "Bloque les coups. Leve a temps, il les renvoie.",
         }
     }
 }

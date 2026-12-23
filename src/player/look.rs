@@ -132,6 +132,7 @@ impl MonkLook {
             (before.pose, self.pose),
             (Pose::Attacking { .. }, Pose::Attacking { .. })
                 | (Pose::Charging { .. }, Pose::Charging { .. })
+                | (Pose::Parrying { .. }, Pose::Parrying { .. })
                 | (Pose::Raising { .. }, Pose::Raising { .. })
                 | (Pose::Lowering { .. }, Pose::Lowering { .. })
                 | (Pose::Catching { .. }, Pose::Catching { .. })

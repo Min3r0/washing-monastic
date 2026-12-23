@@ -1,0 +1,424 @@
+{
+  "point_au_sol": [
+    128,
+    177
+  ],
+  "animations": {
+    "idle": {
+      "fichier": "moine-missel-idle.png",
+      "images": 8,
+      "largeur": 256,
+      "hauteur": 220,
+      "durees_ms": [
+        130,
+        130,
+        130,
+        130,
+        130,
+        130,
+        130,
+        130
+      ],
+      "boucle": true
+    },
+    "marche": {
+      "fichier": "moine-missel-marche.png",
+      "images": 8,
+      "largeur": 256,
+      "hauteur": 220,
+      "durees_ms": [
+        90,
+        90,
+        90,
+        90,
+        90,
+        90,
+        90,
+        90
+      ],
+      "boucle": true
+    },
+    "garde-debut": {
+      "fichier": "moine-missel-garde-debut.png",
+      "images": 4,
+      "largeur": 256,
+      "hauteur": 220,
+      "durees_ms": [
+        50,
+        60,
+        60,
+        70
+      ],
+      "boucle": false
+    },
+    "garde": {
+      "fichier": "moine-missel-garde.png",
+      "images": 8,
+      "largeur": 256,
+      "hauteur": 220,
+      "durees_ms": [
+        90,
+        90,
+        90,
+        90,
+        90,
+        90,
+        90,
+        90
+      ],
+      "boucle": true,
+      "depart_du_coup": {
+        "image": 0,
+        "point": [
+          157,
+          115
+        ]
+      }
+    },
+    "parade": {
+      "fichier": "moine-missel-parade.png",
+      "images": 5,
+      "largeur": 256,
+      "hauteur": 220,
+      "durees_ms": [
+        50,
+        70,
+        70,
+        80,
+        80
+      ],
+      "boucle": false,
+      "depart_du_coup": {
+        "image": 0,
+        "point": [
+          157,
+          115
+        ]
+      }
+    },
+    "garde-fin": {
+      "fichier": "moine-missel-garde-fin.png",
+      "images": 3,
+      "largeur": 256,
+      "hauteur": 220,
+      "durees_ms": [
+        60,
+        60,
+        60
+      ],
+      "boucle": false
+    },
+    "marche-garde-debut": {
+      "fichier": "moine-missel-marche-garde-debut.png",
+      "images": 4,
+      "largeur": 256,
+      "hauteur": 220,
+      "durees_ms": [
+        50,
+        60,
+        60,
+        70
+      ],
+      "boucle": false
+    },
+    "marche-garde": {
+      "fichier": "moine-missel-marche-garde.png",
+      "images": 8,
+      "largeur": 256,
+      "hauteur": 220,
+      "durees_ms": [
+        90,
+        90,
+        90,
+        90,
+        90,
+        90,
+        90,
+        90
+      ],
+      "boucle": true,
+      "depart_du_coup": {
+        "image": 0,
+        "point": [
+          157,
+          115
+        ]
+      }
+    },
+    "marche-parade": {
+      "fichier": "moine-missel-marche-parade.png",
+      "images": 5,
+      "largeur": 256,
+      "hauteur": 220,
+      "durees_ms": [
+        50,
+        70,
+        70,
+        80,
+        80
+      ],
+      "boucle": false,
+      "depart_du_coup": {
+        "image": 0,
+        "point": [
+          157,
+          115
+        ]
+      }
+    },
+    "marche-garde-fin": {
+      "fichier": "moine-missel-marche-garde-fin.png",
+      "images": 3,
+      "largeur": 256,
+      "hauteur": 220,
+      "durees_ms": [
+        60,
+        60,
+        60
+      ],
+      "boucle": false
+    },
+    "degats": {
+      "fichier": "moine-missel-degats.png",
+      "images": 4,
+      "largeur": 256,
+      "hauteur": 220,
+      "durees_ms": [
+        60,
+        80,
+        80,
+        80
+      ],
+      "boucle": false
+    },
+    "idle-dos": {
+      "fichier": "moine-missel-idle-dos.png",
+      "images": 8,
+      "largeur": 256,
+      "hauteur": 220,
+      "durees_ms": [
+        130,
+        130,
+        130,
+        130,
+        130,
+        130,
+        130,
+        130
+      ],
+      "boucle": true
+    },
+    "marche-dos": {
+      "fichier": "moine-missel-marche-dos.png",
+      "images": 8,
+      "largeur": 256,
+      "hauteur": 220,
+      "durees_ms": [
+        90,
+        90,
+        90,
+        90,
+        90,
+        90,
+        90,
+        90
+      ],
+      "boucle": true
+    },
+    "garde-debut-dos": {
+      "fichier": "moine-missel-garde-debut-dos.png",
+      "images": 4,
+      "largeur": 256,
+      "hauteur": 220,
+      "durees_ms": [
+        50,
+        60,
+        60,
+        70
+      ],
+      "boucle": false
+    },
+    "garde-dos": {
+      "fichier": "moine-missel-garde-dos.png",
+      "images": 8,
+      "largeur": 256,
+      "hauteur": 220,
+      "durees_ms": [
+        90,
+        90,
+        90,
+        90,
+        90,
+        90,
+        90,
+        90
+      ],
+      "boucle": true,
+      "depart_du_coup": {
+        "image": 0,
+        "point": [
+          141,
+          78
+        ]
+      }
+    },
+    "parade-dos": {
+      "fichier": "moine-missel-parade-dos.png",
+      "images": 5,
+      "largeur": 256,
+      "hauteur": 220,
+      "durees_ms": [
+        50,
+        70,
+        70,
+        80,
+        80
+      ],
+      "boucle": false,
+      "depart_du_coup": {
+        "image": 0,
+        "point": [
+          141,
+          78
+        ]
+      }
+    },
+    "garde-fin-dos": {
+      "fichier": "moine-missel-garde-fin-dos.png",
+      "images": 3,
+      "largeur": 256,
+      "hauteur": 220,
+      "durees_ms": [
+        60,
+        60,
+        60
+      ],
+      "boucle": false
+    },
+    "marche-garde-debut-dos": {
+      "fichier": "moine-missel-marche-garde-debut-dos.png",
+      "images": 4,
+      "largeur": 256,
+      "hauteur": 220,
+      "durees_ms": [
+        50,
+        60,
+        60,
+        70
+      ],
+      "boucle": false
+    },
+    "marche-garde-dos": {
+      "fichier": "moine-missel-marche-garde-dos.png",
+      "images": 8,
+      "largeur": 256,
+      "hauteur": 220,
+      "durees_ms": [
+        90,
+        90,
+        90,
+        90,
+        90,
+        90,
+        90,
+        90
+      ],
+      "boucle": true,
+      "depart_du_coup": {
+        "image": 0,
+        "point": [
+          141,
+          78
+        ]
+      }
+    },
+    "marche-parade-dos": {
+      "fichier": "moine-missel-marche-parade-dos.png",
+      "images": 5,
+      "largeur": 256,
+      "hauteur": 220,
+      "durees_ms": [
+        50,
+        70,
+        70,
+        80,
+        80
+      ],
+      "boucle": false,
+      "depart_du_coup": {
+        "image": 0,
+        "point": [
+          141,
+          78
+        ]
+      }
+    },
+    "marche-garde-fin-dos": {
+      "fichier": "moine-missel-marche-garde-fin-dos.png",
+      "images": 3,
+      "largeur": 256,
+      "hauteur": 220,
+      "durees_ms": [
+        60,
+        60,
+        60
+      ],
+      "boucle": false
+    },
+    "degats-dos": {
+      "fichier": "moine-missel-degats-dos.png",
+      "images": 4,
+      "largeur": 256,
+      "hauteur": 220,
+      "durees_ms": [
+        60,
+        80,
+        80,
+        80
+      ],
+      "boucle": false
+    },
+    "apparition": {
+      "fichier": "moine-missel-apparition.png",
+      "images": 9,
+      "largeur": 256,
+      "hauteur": 220,
+      "durees_ms": [
+        70,
+        70,
+        80,
+        90,
+        80,
+        80,
+        80,
+        80,
+        120
+      ],
+      "boucle": false
+    },
+    "mort": {
+      "fichier": "moine-missel-mort.png",
+      "images": 15,
+      "largeur": 256,
+      "hauteur": 220,
+      "durees_ms": [
+        70,
+        90,
+        100,
+        130,
+        150,
+        70,
+        60,
+        110,
+        350,
+        110,
+        110,
+        110,
+        110,
+        120,
+        400
+      ],
+      "boucle": false
+    }
+  }
+}

@@ -4,8 +4,9 @@ use bevy::ecs::query::QueryData;
 
 use super::pose::Action;
 use crate::combat::{
-    AspergillumSwing, BlowKind, CenserSwing, EquippedWeapon, HostLauncher, MonstranceBeam,
-    MonstranceGesture, PatenGesture, PatenThrower, SwingGesture, WeaponSwing,
+    AspergillumSwing, BlowKind, CenserSwing, EquippedWeapon, HostLauncher, MissalGesture,
+    MissalGuard, MonstranceBeam, MonstranceGesture, PatenGesture, PatenThrower, SwingGesture,
+    WeaponSwing,
 };
 use crate::sprites::Clip;
 
@@ -36,6 +37,7 @@ pub(super) struct Weapons {
     pub(super) monstrance: &'static mut MonstranceBeam,
     aspergillum: &'static AspergillumSwing,
     swing: &'static WeaponSwing,
+    missal: &'static MissalGuard,
 }
 
 impl WeaponsItem<'_, '_> {
@@ -56,6 +58,7 @@ impl WeaponsItem<'_, '_> {
             EquippedWeapon::Ferula => self.swinging(FERULA_FRAMES),
             EquippedWeapon::Rosary => self.swinging([LASH_FRAME; 2]),
             EquippedWeapon::Candles => self.swinging([PLANTING_FRAME; 2]),
+            EquippedWeapon::Missal => self.missal.gesture().map(Gesture::Missal),
         }
     }
 
@@ -84,6 +87,8 @@ pub(super) enum Gesture {
     Paten(PatenGesture),
     /// Le moine lève, tient ou baisse l'ostensoir.
     Monstrance(MonstranceGesture),
+    /// Le moine lève, tient ou baisse le missel, ou pare avec.
+    Missal(MissalGesture),
     /// Le moine donne un coup de goupillon. Temps par rapport au départ de
     /// l'eau, en secondes : négatif avant, positif après.
     Sprinkling(f32),
@@ -100,8 +105,11 @@ impl Gesture {
     pub(super) fn action(self) -> Action {
         match self {
             Self::Paten(PatenGesture::Catching(_)) => Action::Catch,
-            Self::Monstrance(MonstranceGesture::Raising(_)) => Action::Raise,
-            Self::Monstrance(MonstranceGesture::Lowering(_)) => Action::Lower,
+            Self::Monstrance(MonstranceGesture::Raising(_))
+            | Self::Missal(MissalGesture::Raising(_)) => Action::Raise,
+            Self::Monstrance(MonstranceGesture::Lowering(_))
+            | Self::Missal(MissalGesture::Lowering(_)) => Action::Lower,
+            Self::Missal(MissalGesture::Parrying(_)) => Action::Parry,
             Self::Swinging { swing, .. } if swing.kind == BlowKind::Charged => {
                 Action::ChargedAttack
             }
@@ -110,6 +118,7 @@ impl Gesture {
             | Self::TurningFor(_)
             | Self::Paten(_)
             | Self::Sprinkling(_)
+            | Self::Missal(MissalGesture::Guarding(_))
             | Self::Monstrance(MonstranceGesture::Shining(_)) => Action::Attack,
         }
     }
@@ -123,6 +132,12 @@ impl Gesture {
                 MonstranceGesture::Raising(seconds)
                 | MonstranceGesture::Shining(seconds)
                 | MonstranceGesture::Lowering(seconds),
+            )
+            | Self::Missal(
+                MissalGesture::Raising(seconds)
+                | MissalGesture::Guarding(seconds)
+                | MissalGesture::Parrying(seconds)
+                | MissalGesture::Lowering(seconds),
             ) => seconds,
             Self::Paten(PatenGesture::Throwing(seconds)) => {
                 (clip.start_of(PATEN_RELEASE_FRAME) + seconds).max(0.0)
