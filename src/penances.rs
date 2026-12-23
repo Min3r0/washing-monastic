@@ -62,26 +62,26 @@ impl Penance {
         Self::Fasting,
     ];
 
-    /// Son nom à l'écran (sans accent : la police par défaut n'en a pas).
+    /// Son nom à l'écran.
     #[must_use]
     pub fn label(self) -> &'static str {
         match self {
-            Self::Haste => "Celerite",
-            Self::Legion => "Legion",
+            Self::Haste => "Célérité",
+            Self::Legion => "Légion",
             Self::Endurance => "Endurance",
             Self::Mortification => "Mortification",
-            Self::Fasting => "Jeune",
+            Self::Fasting => "Jeûne",
         }
     }
 
-    /// Ce qu'elle fait, en une ligne (sans accent, 52 caractères au plus).
+    /// Ce qu'elle fait, en une ligne (52 caractères au plus).
     #[must_use]
     pub fn summary(self) -> &'static str {
         match self {
             Self::Haste => "Par cierge : ennemis 20 % plus rapides.",
             Self::Legion => "Par cierge : un ennemi de plus par salle.",
             Self::Endurance => "Par cierge : ennemis avec 30 % de vie en plus.",
-            Self::Mortification => "Par cierge : tu prends 50 % de degats en plus.",
+            Self::Mortification => "Par cierge : tu prends 50 % de dégâts en plus.",
             Self::Fasting => "Les soins rendent deux fois moins de vie.",
         }
     }

@@ -39,9 +39,6 @@ const REVEAL_DELAY: f32 = 1.6;
 
 /// Fond noir à moitié transparent : on devine encore la salle derrière.
 const BACKDROP_COLOR: Color = Color::srgba(0.0, 0.0, 0.0, 0.7);
-// La police par défaut de Bevy n'a pas les lettres accentuées : les textes
-// de cet écran s'en passent, en attendant une vraie police.
-
 /// Rouge sombre du titre.
 const TITLE_COLOR: Color = Color::srgb(0.85, 0.25, 0.2);
 const TITLE_FONT_SIZE: f32 = 56.0;

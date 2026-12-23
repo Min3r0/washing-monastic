@@ -122,13 +122,12 @@ impl Upgrade {
         }
     }
 
-    /// Nom affiché à l'écran, sans accent : la police par défaut de Bevy ne
-    /// les a pas.
+    /// Nom affiché à l'écran.
     #[must_use]
     pub fn label(self) -> &'static str {
         match self {
-            Self::HostFan => "Volee",
-            Self::HostPierce => "Percee",
+            Self::HostFan => "Volée",
+            Self::HostPierce => "Percée",
             Self::CenserWeight => "Encensoir lourd",
             Self::CenserIncense => "Encens tenace",
             Self::PatenRicochets => "Rebonds",
@@ -143,57 +142,56 @@ impl Upgrade {
             Self::FerulaWave => "Onde longue",
             Self::RosaryWeight => "Grains lourds",
             Self::RosaryLength => "Longue dizaine",
-            Self::CandleCount => "Candelabre",
+            Self::CandleCount => "Candélabre",
             Self::CandleFlame => "Flamme vive",
             Self::MissalParry => "Parade large",
             Self::MissalVerse => "Verset puissant",
         }
     }
 
-    /// Ce que fait la branche au niveau `level`, en une ligne, sans accent
-    /// non plus.
+    /// Ce que fait la branche au niveau `level`, en une ligne.
     #[must_use]
     pub fn effect(self, level: u8) -> String {
         let level = usize::from(level.min(MAX_LEVEL));
         match self {
             Self::HostFan => match FAN_EVERY[level] {
                 None => "une hostie par lancer".into(),
-                Some(throws) => format!("eventail 1 fois sur {throws}"),
+                Some(throws) => format!("éventail 1 fois sur {throws}"),
             },
             Self::HostPierce => match PIERCED_ENEMIES[level] {
-                0 => "s'arrete au 1er ennemi".into(),
+                0 => "s'arrête au 1er ennemi".into(),
                 1 => "traverse 1 ennemi".into(),
                 enemies => format!("traverse {enemies} ennemis"),
             },
-            Self::CenserWeight => format!("{} degats par coup", decimal(CENSER_DAMAGE[level])),
+            Self::CenserWeight => format!("{} dégâts par coup", decimal(CENSER_DAMAGE[level])),
             Self::CenserIncense => format!("nuages de {} s", decimal(CLOUD_LIFETIME[level])),
             Self::PatenRicochets => format!("{} ricochets", RICOCHETS[level]),
-            Self::PatenEdge => format!("{} degats / passage", decimal(PATEN_DAMAGE[level])),
+            Self::PatenEdge => format!("{} dégâts / passage", decimal(PATEN_DAMAGE[level])),
             Self::BeamKindling => {
                 let seconds = BLAZING_AFTER / KINDLING[level];
                 format!("plein feu en {} s", decimal(seconds))
             }
             Self::BeamEase => format!("vitesse : {} %", percent(BEAM_PACE[level])),
             Self::AspergillumStrength => {
-                format!("{} degats par coup", decimal(SPLASH_DAMAGE[level]))
+                format!("{} dégâts par coup", decimal(SPLASH_DAMAGE[level]))
             }
             Self::AspergillumWash => {
                 let bonus = percent(WASHED_DAMAGE_FACTOR[level] - 1.0);
-                format!("+{bonus} % sur les laves")
+                format!("+{bonus} % sur les lavés")
             }
-            Self::CrosierWeight => format!("{} degats par coup", decimal(CROSIER_DAMAGE[level])),
-            Self::CrosierStun => format!("etourdit {} s", decimal(STUN_SECONDS[level])),
-            Self::FerulaMight => format!("{} degats par coup", decimal(FERULA_DAMAGE[level])),
+            Self::CrosierWeight => format!("{} dégâts par coup", decimal(CROSIER_DAMAGE[level])),
+            Self::CrosierStun => format!("étourdit {} s", decimal(STUN_SECONDS[level])),
+            Self::FerulaMight => format!("{} dégâts par coup", decimal(FERULA_DAMAGE[level])),
             Self::FerulaWave => format!(
                 "onde de {} pas",
                 decimal(WAVE_RANGE[level] / PIXELS_PER_STEP)
             ),
-            Self::RosaryWeight => format!("{} degats par ennemi", decimal(ROSARY_DAMAGE[level])),
-            Self::RosaryLength => format!("jusqu'a {} ennemis", CHAINED_ENEMIES[level]),
-            Self::CandleCount => format!("{} cierges a la fois", MAX_CANDLES[level]),
+            Self::RosaryWeight => format!("{} dégâts par ennemi", decimal(ROSARY_DAMAGE[level])),
+            Self::RosaryLength => format!("jusqu'à {} ennemis", CHAINED_ENEMIES[level]),
+            Self::CandleCount => format!("{} cierges à la fois", MAX_CANDLES[level]),
             Self::CandleFlame => format!("une flamme / {} s", decimal(FLAME_INTERVAL[level])),
             Self::MissalParry => format!("parade de {} s", decimal(PARRY_WINDOW[level])),
-            Self::MissalVerse => format!("{} degats par parade", decimal(PARRY_DAMAGE[level])),
+            Self::MissalVerse => format!("{} dégâts par parade", decimal(PARRY_DAMAGE[level])),
         }
     }
 

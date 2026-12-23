@@ -336,6 +336,12 @@ aucun code à toucher. Le module `src/sprites/` charge et joue ces planches.
 `cargo run` trouve ces images tout seul. Pour donner le jeu à quelqu'un, copie le dossier
 `assets/` à côté de l'exécutable.
 
+## Les textes
+
+Les textes du jeu s'écrivent avec leurs accents. La police, Fira Mono, est dans `assets/fonts/`
+avec sa licence (SIL Open Font License) ; `src/font.rs` la met à la place de celle de Bevy, qui
+n'a que les caractères anglais. Elle est incluse dans l'exécutable.
+
 ## Avant de proposer une modification
 
 ```sh

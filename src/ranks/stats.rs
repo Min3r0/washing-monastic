@@ -51,26 +51,25 @@ impl Stat {
         Self::Tempo,
     ];
 
-    /// Nom affiché à l'écran, sans accent : la police par défaut de Bevy ne
-    /// les a pas.
+    /// Nom affiché à l'écran.
     #[must_use]
     pub fn label(self) -> &'static str {
         match self {
             Self::Vitality => "Vie",
             Self::Might => "Force",
             Self::Fervor => "Ferveur",
-            Self::Grace => "Grace",
+            Self::Grace => "Grâce",
             Self::Tempo => "Cadence",
         }
     }
 
-    /// Ce qu'apporte chaque niveau, en une ligne, sans accent non plus.
+    /// Ce qu'apporte chaque niveau, en une ligne.
     #[must_use]
     pub fn summary(self) -> &'static str {
         match self {
             Self::Vitality => "Par niveau : 1 point de vie en plus.",
-            Self::Might => "Par niveau : 10 % de degats en plus.",
-            Self::Fervor => "Par niveau : 10 foi max, prieres 10 % plus fortes.",
+            Self::Might => "Par niveau : 10 % de dégâts en plus.",
+            Self::Fervor => "Par niveau : 10 foi max, prières 10 % plus fortes.",
             Self::Grace => "Par niveau : 5 % de critiques, 10 % de butin double.",
             Self::Tempo => "Par niveau : attaques 8 % plus rapides.",
         }
