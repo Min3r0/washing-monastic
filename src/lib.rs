@@ -6,6 +6,7 @@
 use bevy::prelude::*;
 
 pub mod camera;
+pub mod coins;
 pub mod combat;
 pub mod controls;
 pub mod cursor;
@@ -18,6 +19,7 @@ pub mod obstacles;
 pub mod player;
 pub mod prayers;
 pub mod run;
+pub mod save;
 pub mod sprites;
 
 /// Plugin racine : regroupe tous les plugins du jeu.
@@ -27,6 +29,7 @@ impl Plugin for GamePlugin {
     fn build(&self, app: &mut App) {
         app.add_plugins((
             camera::CameraPlugin,
+            coins::CoinsPlugin,
             combat::CombatPlugin,
             controls::ControlsPlugin,
             cursor::CursorPlugin,
@@ -38,6 +41,7 @@ impl Plugin for GamePlugin {
             player::PlayerPlugin,
             prayers::PrayersPlugin,
             run::RunPlugin,
+            save::SavePlugin::default(),
             sprites::SpritesPlugin,
         ));
     }

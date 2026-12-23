@@ -5,20 +5,29 @@
 //! `combat`, ses gestes dans `player` et son socle dans `monastery`.
 
 use bevy::prelude::*;
+use serde::{Deserialize, Serialize};
 
 /// L'arme portée par le moine. Elle est gardée d'une run à l'autre.
-#[derive(Resource, Debug, Default, Clone, Copy, PartialEq, Eq)]
+///
+/// Les noms entre guillemets sont ceux du fichier de sauvegarde : les changer
+/// ferait oublier leur arme aux joueurs.
+#[derive(Resource, Debug, Default, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum EquippedWeapon {
     /// Les hosties, lancées de loin en rafale.
     #[default]
+    #[serde(rename = "hosties")]
     Hosts,
     /// L'encensoir, qui tourne autour du moine.
+    #[serde(rename = "encensoir")]
     Censer,
     /// La patène, qui ricoche sur les murs et revient.
+    #[serde(rename = "patene")]
     Paten,
     /// L'ostensoir, qui brûle d'un rayon continu.
+    #[serde(rename = "ostensoir")]
     Monstrance,
     /// Le goupillon, qui arrose devant le moine.
+    #[serde(rename = "goupillon")]
     Aspergillum,
 }
 

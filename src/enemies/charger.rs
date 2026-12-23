@@ -7,6 +7,7 @@
 use bevy::prelude::*;
 
 use super::{Emerging, Enemy, emerging_body, faces_right, player_position};
+use crate::coins::CoinReward;
 use crate::combat::{ContactDamage, DeathClip, Health, Hitbox, Incensed, Knockback, Team};
 use crate::faith::FaithReward;
 use crate::obstacles::Obstacles;
@@ -35,6 +36,8 @@ const CHARGER_SPEED: f32 = 170.0;
 const CHARGER_HEALTH: f32 = 3.0;
 /// Foi gagnée par le moine à la mort du fonceur.
 const CHARGER_FAITH: u32 = 10;
+/// Deniers que laisse tomber un fonceur.
+const CHARGER_COINS: u32 = 1;
 /// Points de vie retirés au moine à chaque coup au contact.
 const CHARGER_CONTACT_DAMAGE: f32 = 1.0;
 /// Rayon de la hitbox du fonceur.
@@ -91,6 +94,7 @@ pub(super) fn spawn_charger(commands: &mut Commands, assets: &ChargerAssets, pos
         Health::new(CHARGER_HEALTH),
         Knockback::default(),
         FaithReward(CHARGER_FAITH),
+        CoinReward(CHARGER_COINS),
         ContactDamage {
             damage: CHARGER_CONTACT_DAMAGE,
         },
