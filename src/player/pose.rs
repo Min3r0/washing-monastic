@@ -18,6 +18,14 @@ pub(super) enum Pose {
     Attacking {
         walking: bool,
     },
+    /// Il lève son arme avant de s'en servir.
+    Raising {
+        walking: bool,
+    },
+    /// Il la baisse après s'en être servi.
+    Lowering {
+        walking: bool,
+    },
     /// Il rattrape l'arme qu'il avait lancée.
     Catching {
         walking: bool,
@@ -41,6 +49,19 @@ impl Default for Facing {
             right: true,
             back: false,
         }
+    }
+}
+
+impl Pose {
+    /// Vrai si le moine se sert de son arme : l'animation suit alors le geste.
+    pub(super) fn is_gesture(self) -> bool {
+        matches!(
+            self,
+            Self::Raising { .. }
+                | Self::Attacking { .. }
+                | Self::Lowering { .. }
+                | Self::Catching { .. }
+        )
     }
 }
 
@@ -71,7 +92,9 @@ impl Facing {
 /// Ce que le moine fait de son arme.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum Action {
+    Raise,
     Attack,
+    Lower,
     Catch,
 }
 
@@ -86,27 +109,18 @@ pub(super) struct Orders {
 /// qu'il fait de lui-même : arriver ou grimacer.
 ///
 /// Attaquer passe avant grimacer, pour que le geste reste lisible, grimacer
-/// avant rattraper son arme, et agir coupe l'arrivée.
+/// avant rattraper ou baisser son arme, et agir coupe l'arrivée.
 pub(super) fn living_pose(orders: Orders, reaction: Option<Pose>) -> Pose {
-    match (orders, reaction) {
-        (
-            Orders {
-                action: Some(Action::Attack),
-                walking,
-            },
-            _,
-        ) => Pose::Attacking { walking },
+    let Orders { action, walking } = orders;
+    match (action, reaction) {
+        (Some(Action::Raise), _) => Pose::Raising { walking },
+        (Some(Action::Attack), _) => Pose::Attacking { walking },
         (_, Some(Pose::Hurt)) => Pose::Hurt,
-        (
-            Orders {
-                action: Some(Action::Catch),
-                walking,
-            },
-            _,
-        ) => Pose::Catching { walking },
-        (Orders { walking: true, .. }, _) => Pose::Walking,
-        (_, Some(pose)) => pose,
-        (_, None) => Pose::Idle,
+        (Some(Action::Lower), _) => Pose::Lowering { walking },
+        (Some(Action::Catch), _) => Pose::Catching { walking },
+        (None, _) if walking => Pose::Walking,
+        (None, Some(pose)) => pose,
+        (None, None) => Pose::Idle,
     }
 }
 
@@ -179,6 +193,21 @@ mod tests {
             Pose::Attacking { walking: false }
         );
     }
+
+    #[test]
+    fn a_wound_interrupts_lowering_but_not_raising() {
+        let orders = |action| Orders {
+            action: Some(action),
+            walking: false,
+        };
+        let hurt = Some(Pose::Hurt);
+        assert_eq!(
+            living_pose(orders(Action::Raise), hurt),
+            Pose::Raising { walking: false }
+        );
+        assert_eq!(living_pose(orders(Action::Lower), hurt), Pose::Hurt);
+    }
+
     #[test]
     fn a_wound_interrupts_catching_but_walking_does_not() {
         let catch = Orders {

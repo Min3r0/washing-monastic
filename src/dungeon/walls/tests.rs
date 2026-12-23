@@ -132,3 +132,24 @@ fn a_sealed_room_blocks_only_its_own_doors() {
         }
     }
 }
+
+#[test]
+fn a_ray_stops_at_the_first_wall() {
+    let area = two_rooms_and_a_corridor();
+    let from = Vec2::new(-300.0, 0.0);
+    let distance = |direction| area.distance_to_wall(from, direction);
+    assert!((distance(Vec2::NEG_X) - 200.0).abs() < 1e-3);
+    assert!((distance(Vec2::Y) - 300.0).abs() < 1e-3);
+    // En face, il traverse le couloir jusqu'au fond de l'autre salle.
+    assert!((distance(Vec2::X) - 800.0).abs() < 1e-3);
+    // En biais, il sort par le mur du haut.
+    let slanted = Vec2::new(-0.6, 0.8);
+    assert!((distance(slanted) - 200.0 / 0.6).abs() < 1e-3);
+}
+
+#[test]
+fn a_ray_does_not_jump_over_a_wall_to_the_next_room() {
+    let area = two_rooms_and_a_corridor();
+    let from = Vec2::new(-300.0, 200.0);
+    assert!((area.distance_to_wall(from, Vec2::X) - 200.0).abs() < 1e-3);
+}

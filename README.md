@@ -36,6 +36,7 @@ la run, on en change à tout moment avec Tab ou (Y).
 | hosties   | à distance     | une rafale vers la visée, 1 point de dégâts par hostie                 |
 | encensoir | corps à corps  | tourne autour du moine et sème des nuages d'encens, 2 points par coup  |
 | patène    | à distance     | ricoche sur les murs et revient, 3 points à chaque passage             |
+| ostensoir | à distance     | un rayon continu, de plus en plus fort sur la même cible               |
 | goupillon | en cône        | repousse et « lave » les ennemis devant le moine, 2 points par coup    |
 
 L'encensoir touche tous les ennemis à portée, une fois par tour. Ses nuages restent 2 secondes
@@ -46,6 +47,11 @@ La patène traverse les ennemis et les blesse tous, une fois par trajet entre de
 troisième ricochet (ou après 1,5 seconde de vol), elle revient droit vers le moine, en passant
 par-dessus les murs s'il le faut, et blesse encore ceux qu'elle croise. Tant qu'elle vole, le
 moine a les mains vides : il faut la rattraper avant de la relancer.
+
+Le rayon de l'ostensoir va jusqu'au premier ennemi ou au premier mur. Il retire 3 points de vie
+par seconde, puis 6 après 0,75 seconde sur la même cible, et 9 après 2 secondes : il grossit à
+chaque palier. S'il change de cible ou la perd, il repart au plus faible. Tant que le moine
+brandit l'ostensoir, il marche deux fois moins vite.
 
 Le goupillon arrose d'eau bénite tous les ennemis devant le moine, à courte distance. Il les
 fait reculer et les « lave » : pendant 3 secondes, des gouttes les entourent et tous les coups,

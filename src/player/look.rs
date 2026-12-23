@@ -1,9 +1,9 @@
 //! Apparence du moine : quelle animation jouer, et de quel côté le tourner.
 //!
 //! On le voit de face quand il va vers le bas ou sur les côtés, de dos quand
-//! il va vers le haut. Quand il lance des hosties ou la patène, ou qu'il
-//! arrose avec le goupillon, il regarde où il vise ; quand il fait tourner
-//! l'encensoir, il regarde où il va.
+//! il va vers le haut. Quand il lance des hosties ou la patène, qu'il lève
+//! l'ostensoir ou qu'il arrose avec le goupillon, il regarde où il vise ; quand
+//! il fait tourner l'encensoir, il regarde où il va.
 
 use bevy::prelude::*;
 
@@ -74,6 +74,10 @@ pub(super) fn animate_monk(
             (
                 Pose::Attacking { .. },
                 EquippedWeapon::Hosts | EquippedWeapon::Paten | EquippedWeapon::Aspergillum,
+            )
+            | (
+                Pose::Raising { .. } | Pose::Attacking { .. } | Pose::Lowering { .. },
+                EquippedWeapon::Monstrance,
             ) => aim
                 .direction_from(transform.translation.truncate())
                 .unwrap_or(Vec2::ZERO),
@@ -91,9 +95,7 @@ pub(super) fn animate_monk(
         let clip = clips.for_look(wanted);
         if wanted.continues(*look) {
             continue_gesture(&mut animation, clip);
-        } else if let (Pose::Attacking { .. } | Pose::Catching { .. }, Some(gesture)) =
-            (pose, gesture)
-        {
+        } else if let Some(gesture) = gesture.filter(|_| pose.is_gesture()) {
             animation.play_from(clip, gesture.progress(clip));
         } else {
             animation.restart(clip);
@@ -113,6 +115,9 @@ pub(super) fn animate_monk(
             _ => wanted.facing.is_mirrored(),
         });
         weapons.censer.face(wanted.facing.right, wanted.facing.back);
+        weapons
+            .monstrance
+            .face(wanted.facing.right, wanted.facing.back);
         *look = wanted;
     }
 }
@@ -124,6 +129,8 @@ impl MonkLook {
         let same_gesture = matches!(
             (before.pose, self.pose),
             (Pose::Attacking { .. }, Pose::Attacking { .. })
+                | (Pose::Raising { .. }, Pose::Raising { .. })
+                | (Pose::Lowering { .. }, Pose::Lowering { .. })
                 | (Pose::Catching { .. }, Pose::Catching { .. })
         );
         self.weapon == before.weapon && (same_gesture || self.pose == before.pose)

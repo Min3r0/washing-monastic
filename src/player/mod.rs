@@ -1,6 +1,6 @@
 //! Le moine joué : apparition, déplacement, vie et mort. Il peut
 //! lancer des hosties, faire tourner un encensoir, lancer une patène ou
-//! arroser avec un goupillon.
+//! arroser avec un goupillon. L'ostensoir, qu'il peut brandir, le ralentit.
 //!
 //! Il apparaît au début de chaque run. Les ennemis le blessent ; après
 //! chaque coup, il a un court répit (il clignote). Quand sa vie tombe à
@@ -10,7 +10,7 @@ use bevy::prelude::*;
 
 use crate::combat::{
     AspergillumSwing, CenserSwing, CombatSet, EquippedWeapon, Health, HitRecovery, Hitbox,
-    HostLauncher, KeepWhenDead, PatenThrower, Team,
+    HostLauncher, KeepWhenDead, MonstranceBeam, PatenThrower, Team,
 };
 use crate::controls::{ControlsSet, MovementIntent};
 use crate::faith::Faith;
@@ -60,6 +60,8 @@ pub struct Player;
 
 /// Vitesse maximale du moine, en pixels par seconde.
 const PLAYER_SPEED: f32 = 300.0;
+/// Part de sa vitesse que garde le moine quand il brandit l'ostensoir.
+const BEAM_PACE: f32 = 0.5;
 /// Rayon de la hitbox du moine.
 const PLAYER_RADIUS: f32 = 20.0;
 /// Les ennemis collés au moine, même un peu plus bas que lui, sont dessinés
@@ -82,6 +84,7 @@ fn spawn_player(mut commands: Commands, clips: Res<MonkClips>, weapon: Res<Equip
             HostLauncher::default(),
             CenserSwing::default(),
             PatenThrower::default(),
+            MonstranceBeam::default(),
             AspergillumSwing::default(),
         ),
         Team::Monk,
@@ -106,12 +109,13 @@ fn spawn_player(mut commands: Commands, clips: Res<MonkClips>, weapon: Res<Equip
 fn move_player(
     intent: Res<MovementIntent>,
     time: Res<Time>,
-    mut players: Query<&mut Transform, With<Player>>,
+    mut players: Query<(&mut Transform, &MonstranceBeam), With<Player>>,
 ) {
     // Multiplier par le temps écoulé rend la vitesse indépendante des FPS.
     let step = intent.0 * PLAYER_SPEED * time.delta_secs();
-    for mut transform in &mut players {
-        transform.translation += step.extend(0.0);
+    for (mut transform, beam) in &mut players {
+        let pace = if beam.weighs_down() { BEAM_PACE } else { 1.0 };
+        transform.translation += (step * pace).extend(0.0);
     }
 }
 
@@ -133,7 +137,8 @@ mod tests {
     use bevy::time::TimeUpdateStrategy;
 
     use super::*;
-    use crate::controls::{AimIntent, ConfirmIntent};
+    use crate::combat::CombatPlugin;
+    use crate::controls::{AimIntent, ConfirmIntent, FireIntent, SwitchWeaponIntent};
     use crate::run::RunPlugin;
     use crate::sprites::{SpritesPlugin, init_sprite_assets};
 
@@ -193,6 +198,31 @@ mod tests {
         app.update();
         app.update();
         assert_eq!(player_position(&mut app), Vec3::ZERO);
+    }
+
+    #[test]
+    fn the_shining_monstrance_slows_him_down() {
+        let mut app = test_app();
+        app.init_resource::<FireIntent>()
+            .init_resource::<SwitchWeaponIntent>()
+            .insert_resource(EquippedWeapon::Monstrance)
+            .insert_resource(AimIntent::Direction(Vec2::Y))
+            .add_plugins(CombatPlugin);
+        for _ in 0..3 {
+            app.update();
+        }
+        app.insert_resource(FireIntent(true));
+        for _ in 0..5 {
+            app.update();
+        }
+        let start = player_position(&mut app);
+
+        app.insert_resource(MovementIntent(Vec2::X));
+        app.update();
+
+        let moved = player_position(&mut app) - start;
+        let expected = PLAYER_SPEED * BEAM_PACE * FRAME.as_secs_f32();
+        assert!((moved.x - expected).abs() < 1e-3, "déplacé de {moved}");
     }
 
     fn hurt_player(app: &mut App, damage: f32) {

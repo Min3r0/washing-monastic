@@ -13,6 +13,8 @@ const HOSTS_SHEETS: SheetSource = sheet_source!("personnages/moine/hosties", "mo
 const CENSER_SHEETS: SheetSource =
     sheet_source!("personnages/moine/encensoir", "moine-encensoir.json");
 const PATEN_SHEETS: SheetSource = sheet_source!("personnages/moine/patene", "moine-patene.json");
+const MONSTRANCE_SHEETS: SheetSource =
+    sheet_source!("personnages/moine/ostensoir", "moine-ostensoir.json");
 const ASPERGILLUM_SHEETS: SheetSource =
     sheet_source!("personnages/moine/goupillon", "moine-goupillon.json");
 
@@ -71,6 +73,7 @@ pub(super) struct MonkClips {
     hosts: ArmedClips,
     censer: ArmedClips,
     paten: ArmedClips,
+    monstrance: ArmedClips,
     aspergillum: ArmedClips,
 }
 
@@ -82,12 +85,20 @@ pub(super) struct ArmedClips {
     attack: Gesture,
     /// Seulement pour une arme qui quitte sa main.
     away: Option<AwayClips>,
+    /// Seulement pour une arme qu'il lève avant de s'en servir.
+    held_up: Option<HeldUpClips>,
 }
 
 /// Les animations du moine dont l'arme vole, puis revient.
 struct AwayClips {
     empty_handed: Stance,
     catch: Gesture,
+}
+
+/// Les animations du moine qui lève son arme, puis la baisse.
+struct HeldUpClips {
+    raise: Gesture,
+    lower: Gesture,
 }
 
 impl FromWorld for MonkClips {
@@ -101,12 +112,22 @@ impl FromWorld for MonkClips {
             away: Some(AwayClips::new(&paten_sheets)),
             ..ArmedClips::new(&paten_sheets, "attaque", "marche-attaque")
         };
+        let monstrance_sheets = load(MONSTRANCE_SHEETS);
+        let monstrance = ArmedClips {
+            held_up: Some(HeldUpClips::new(&monstrance_sheets)),
+            ..ArmedClips::new(
+                &monstrance_sheets,
+                "attaque-boucle",
+                "marche-attaque-boucle",
+            )
+        };
         let aspergillum = ArmedClips::new(&load(ASPERGILLUM_SHEETS), "attaque", "marche-attaque");
         Self {
             shadow: loader.image(SHADOW_IMAGE),
             hosts,
             censer,
             paten,
+            monstrance,
             aspergillum,
         }
     }
@@ -119,6 +140,7 @@ impl MonkClips {
             EquippedWeapon::Hosts => &self.hosts,
             EquippedWeapon::Censer => &self.censer,
             EquippedWeapon::Paten => &self.paten,
+            EquippedWeapon::Monstrance => &self.monstrance,
             EquippedWeapon::Aspergillum => &self.aspergillum,
         }
     }
@@ -138,6 +160,7 @@ impl ArmedClips {
             },
             attack: Gesture::new(clips, attack, walk_and_attack),
             away: None,
+            held_up: None,
         }
     }
 
@@ -153,6 +176,14 @@ impl ArmedClips {
             Pose::Walking => &stance.walk,
             Pose::Hurt => &stance.hurt,
             Pose::Attacking { walking } => self.attack.pick(walking),
+            Pose::Raising { walking } => match &self.held_up {
+                Some(held_up) => held_up.raise.pick(walking),
+                None => &stance.idle,
+            },
+            Pose::Lowering { walking } => match &self.held_up {
+                Some(held_up) => held_up.lower.pick(walking),
+                None => &stance.idle,
+            },
             Pose::Catching { walking } => match &self.away {
                 Some(away) => away.catch.pick(walking),
                 None => &stance.idle,
@@ -185,10 +216,19 @@ impl AwayClips {
     }
 }
 
+impl HeldUpClips {
+    fn new(clips: &ClipSet) -> Self {
+        Self {
+            raise: Gesture::new(clips, "attaque-debut", "marche-attaque-debut"),
+            lower: Gesture::new(clips, "attaque-fin", "marche-attaque-fin"),
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::combat::CENSER_TURN_SECONDS;
+    use crate::combat::{CENSER_TURN_SECONDS, MONSTRANCE_LOWER_SECONDS, MONSTRANCE_RAISE_SECONDS};
     use crate::sprites::init_sprite_assets;
 
     fn monk_clips() -> MonkClips {
@@ -205,6 +245,21 @@ mod tests {
         for attack in [&censer.attack.still, &censer.attack.walking] {
             for clip in [&attack.front, &attack.back] {
                 assert!((clip.duration() - CENSER_TURN_SECONDS).abs() < 1e-4);
+            }
+        }
+    }
+
+    #[test]
+    fn the_monstrance_is_drawn_raised_when_it_shines() {
+        let clips = monk_clips();
+        let monstrance = clips.with(EquippedWeapon::Monstrance);
+        for walking in [false, true] {
+            for (pose, seconds) in [
+                (Pose::Raising { walking }, MONSTRANCE_RAISE_SECONDS),
+                (Pose::Lowering { walking }, MONSTRANCE_LOWER_SECONDS),
+            ] {
+                let clip = monstrance.for_look(MonkLook { pose, ..default() });
+                assert!((clip.duration() - seconds).abs() < 1e-4);
             }
         }
     }
