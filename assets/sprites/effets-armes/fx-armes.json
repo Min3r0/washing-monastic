@@ -464,6 +464,81 @@
         60
       ],
       "boucle": false
+    },
+    "missel-bouclier-debut": {
+      "fichier": "fx-armes-missel-bouclier-debut.png",
+      "images": 4,
+      "largeur": 48,
+      "hauteur": 120,
+      "durees_ms": [
+        45,
+        45,
+        45,
+        45
+      ],
+      "boucle": false
+    },
+    "missel-bouclier": {
+      "fichier": "fx-armes-missel-bouclier.png",
+      "images": 8,
+      "largeur": 48,
+      "hauteur": 120,
+      "durees_ms": [
+        80,
+        80,
+        80,
+        80,
+        80,
+        80,
+        80,
+        80
+      ],
+      "boucle": true
+    },
+    "missel-bouclier-fin": {
+      "fichier": "fx-armes-missel-bouclier-fin.png",
+      "images": 4,
+      "largeur": 48,
+      "hauteur": 120,
+      "durees_ms": [
+        50,
+        50,
+        50,
+        50
+      ],
+      "boucle": false
+    },
+    "missel-parade": {
+      "fichier": "fx-armes-missel-parade.png",
+      "images": 8,
+      "largeur": 104,
+      "hauteur": 104,
+      "durees_ms": [
+        40,
+        40,
+        45,
+        45,
+        50,
+        50,
+        55,
+        55
+      ],
+      "boucle": false
+    },
+    "tir-renvoye": {
+      "fichier": "fx-armes-tir-renvoye.png",
+      "images": 6,
+      "largeur": 56,
+      "hauteur": 34,
+      "durees_ms": [
+        50,
+        50,
+        50,
+        50,
+        50,
+        50
+      ],
+      "boucle": true
     }
   }
 }

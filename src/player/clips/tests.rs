@@ -1,7 +1,10 @@
 //! Tests des animations du moine.
 
 use super::*;
-use crate::combat::{CENSER_TURN_SECONDS, MONSTRANCE_LOWER_SECONDS, MONSTRANCE_RAISE_SECONDS};
+use crate::combat::{
+    CENSER_TURN_SECONDS, MISSAL_LOWER_SECONDS, MISSAL_PARRY_SECONDS, MISSAL_RAISE_SECONDS,
+    MONSTRANCE_LOWER_SECONDS, MONSTRANCE_RAISE_SECONDS,
+};
 use crate::sprites::init_sprite_assets;
 
 fn monk_clips() -> MonkClips {
@@ -32,6 +35,22 @@ fn the_monstrance_is_drawn_raised_when_it_shines() {
             (Pose::Lowering { walking }, MONSTRANCE_LOWER_SECONDS),
         ] {
             let clip = monstrance.for_look(MonkLook { pose, ..default() });
+            assert!((clip.duration() - seconds).abs() < 1e-4);
+        }
+    }
+}
+
+#[test]
+fn the_missal_is_drawn_as_fast_as_it_protects() {
+    let clips = monk_clips();
+    let missal = clips.with(EquippedWeapon::Missal);
+    for walking in [false, true] {
+        for (pose, seconds) in [
+            (Pose::Raising { walking }, MISSAL_RAISE_SECONDS),
+            (Pose::Parrying { walking }, MISSAL_PARRY_SECONDS),
+            (Pose::Lowering { walking }, MISSAL_LOWER_SECONDS),
+        ] {
+            let clip = missal.for_look(MonkLook { pose, ..default() });
             assert!((clip.duration() - seconds).abs() < 1e-4);
         }
     }

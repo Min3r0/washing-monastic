@@ -6,8 +6,8 @@
 //! ricoche sur les murs et lui revient, l'ostensoir et son rayon de lumière,
 //! le goupillon, qui arrose devant lui, la crosse, qui attire les ennemis, la
 //! férule papale, qui frappe le sol et envoie des ondes de lumière, le chapelet,
-//! qui rebondit d'un ennemi à l'autre, ou les cierges, posés au sol, qui tirent
-//! tout seuls.
+//! qui rebondit d'un ennemi à l'autre, les cierges, posés au sol, qui tirent tout
+//! seuls, ou le missel, qui bloque les coups et renvoie les tirs.
 //! Chaque arme s'améliore au monastère ([`WeaponUpgrades`]).
 //! Les projectiles sont génériques : les ennemis tireurs s'en servent aussi.
 
@@ -29,6 +29,7 @@ mod health;
 mod hits;
 mod hosts;
 mod knockback;
+mod missal;
 mod monstrance;
 mod paten;
 mod projectile;
@@ -51,6 +52,12 @@ pub use health::{DeathClip, Health, KeepWhenDead};
 pub use hits::{Hitbox, Team};
 pub use hosts::HostLauncher;
 pub use knockback::Knockback;
+#[cfg(test)]
+pub(crate) use missal::{
+    LOWER_SECONDS as MISSAL_LOWER_SECONDS, PARRY_SECONDS as MISSAL_PARRY_SECONDS,
+    RAISE_SECONDS as MISSAL_RAISE_SECONDS,
+};
+pub use missal::{MissalGesture, MissalGuard};
 #[cfg(test)]
 pub(crate) use monstrance::{
     LOWER_SECONDS as MONSTRANCE_LOWER_SECONDS, RAISE_SECONDS as MONSTRANCE_RAISE_SECONDS,
@@ -99,6 +106,7 @@ impl Plugin for CombatPlugin {
                 ferula::FerulaPlugin,
                 rosary::RosaryPlugin,
                 candles::CandlesPlugin,
+                missal::MissalPlugin,
                 stun::StunPlugin,
             ));
         order_combat_sets(app);

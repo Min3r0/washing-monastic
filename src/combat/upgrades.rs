@@ -20,6 +20,7 @@ use super::censer::{CENSER_DAMAGE, CLOUD_LIFETIME};
 use super::crosier::{CROSIER_DAMAGE, STUN_SECONDS};
 use super::ferula::{FERULA_DAMAGE, PIXELS_PER_STEP, WAVE_RANGE};
 use super::hosts::{FAN_EVERY, PIERCED_ENEMIES};
+use super::missal::{PARRY_DAMAGE, PARRY_WINDOW};
 use super::monstrance::{BEAM_PACE, BLAZING_AFTER, KINDLING};
 use super::paten::{PATEN_DAMAGE, RICOCHETS};
 use super::rosary::{CHAINED_ENEMIES, ROSARY_DAMAGE};
@@ -73,6 +74,10 @@ pub enum Upgrade {
     CandleCount,
     /// Cierges : ils tirent plus souvent.
     CandleFlame,
+    /// Missel : la parade dure plus longtemps.
+    MissalParry,
+    /// Missel : ce qu'il renvoie fait plus mal.
+    MissalVerse,
 }
 
 impl Upgrade {
@@ -96,6 +101,8 @@ impl Upgrade {
         Self::RosaryLength,
         Self::CandleCount,
         Self::CandleFlame,
+        Self::MissalParry,
+        Self::MissalVerse,
     ];
 
     /// Les branches de l'arbre de `weapon`.
@@ -111,6 +118,7 @@ impl Upgrade {
             EquippedWeapon::Ferula => [Self::FerulaMight, Self::FerulaWave],
             EquippedWeapon::Rosary => [Self::RosaryWeight, Self::RosaryLength],
             EquippedWeapon::Candles => [Self::CandleCount, Self::CandleFlame],
+            EquippedWeapon::Missal => [Self::MissalParry, Self::MissalVerse],
         }
     }
 
@@ -137,6 +145,8 @@ impl Upgrade {
             Self::RosaryLength => "Longue dizaine",
             Self::CandleCount => "Candelabre",
             Self::CandleFlame => "Flamme vive",
+            Self::MissalParry => "Parade large",
+            Self::MissalVerse => "Verset puissant",
         }
     }
 
@@ -182,6 +192,8 @@ impl Upgrade {
             Self::RosaryLength => format!("jusqu'a {} ennemis", CHAINED_ENEMIES[level]),
             Self::CandleCount => format!("{} cierges a la fois", MAX_CANDLES[level]),
             Self::CandleFlame => format!("une flamme / {} s", decimal(FLAME_INTERVAL[level])),
+            Self::MissalParry => format!("parade de {} s", decimal(PARRY_WINDOW[level])),
+            Self::MissalVerse => format!("{} degats par parade", decimal(PARRY_DAMAGE[level])),
         }
     }
 
@@ -207,6 +219,8 @@ impl Upgrade {
             Self::RosaryLength => "chapelet-long",
             Self::CandleCount => "cierges-nombre",
             Self::CandleFlame => "cierges-flamme",
+            Self::MissalParry => "missel-parade",
+            Self::MissalVerse => "missel-verset",
         }
     }
 }

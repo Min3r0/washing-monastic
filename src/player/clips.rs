@@ -23,6 +23,7 @@ const ROSARY_SHEETS: SheetSource =
     sheet_source!("personnages/moine/chapelet", "moine-chapelet.json");
 const CANDLES_SHEETS: SheetSource =
     sheet_source!("personnages/moine/cierges", "moine-cierges.json");
+const MISSAL_SHEETS: SheetSource = sheet_source!("personnages/moine/missel", "moine-missel.json");
 
 /// Hauteur du centre du corps au-dessus des pieds, en pixels.
 pub const BODY_HEIGHT: f32 = 45.0;
@@ -85,6 +86,7 @@ pub(super) struct MonkClips {
     ferula: ArmedClips,
     rosary: ArmedClips,
     candles: ArmedClips,
+    missal: ArmedClips,
 }
 
 /// Les animations du moine avec une arme en main.
@@ -95,6 +97,8 @@ pub(super) struct ArmedClips {
     attack: Gesture,
     /// Seulement pour une arme lourde, dont on peut charger les coups.
     charged: Option<Gesture>,
+    /// Seulement pour une arme avec laquelle on pare.
+    parry: Option<Gesture>,
     /// Seulement pour une arme qui quitte sa main.
     away: Option<AwayClips>,
     /// Seulement pour une arme qu'il lève avant de s'en servir.
@@ -126,7 +130,7 @@ impl FromWorld for MonkClips {
         };
         let monstrance_sheets = load(MONSTRANCE_SHEETS);
         let monstrance = ArmedClips {
-            held_up: Some(HeldUpClips::new(&monstrance_sheets)),
+            held_up: Some(HeldUpClips::new(&monstrance_sheets, "attaque")),
             ..ArmedClips::new(
                 &monstrance_sheets,
                 "attaque-boucle",
@@ -138,6 +142,12 @@ impl FromWorld for MonkClips {
         let ferula = ArmedClips::heavy(&load(FERULA_SHEETS));
         let rosary = ArmedClips::new(&load(ROSARY_SHEETS), "attaque", "marche-attaque");
         let candles = ArmedClips::new(&load(CANDLES_SHEETS), "attaque", "marche-attaque");
+        let missal_sheets = load(MISSAL_SHEETS);
+        let missal = ArmedClips {
+            held_up: Some(HeldUpClips::new(&missal_sheets, "garde")),
+            parry: Some(Gesture::new(&missal_sheets, "parade", "marche-parade")),
+            ..ArmedClips::new(&missal_sheets, "garde", "marche-garde")
+        };
         Self {
             shadow: loader.image(SHADOW_IMAGE),
             hosts,
@@ -149,6 +159,7 @@ impl FromWorld for MonkClips {
             ferula,
             rosary,
             candles,
+            missal,
         }
     }
 }
@@ -166,6 +177,7 @@ impl MonkClips {
             EquippedWeapon::Ferula => &self.ferula,
             EquippedWeapon::Rosary => &self.rosary,
             EquippedWeapon::Candles => &self.candles,
+            EquippedWeapon::Missal => &self.missal,
         }
     }
 }
@@ -184,6 +196,7 @@ impl ArmedClips {
             },
             attack: Gesture::new(clips, attack, walk_and_attack),
             charged: None,
+            parry: None,
             away: None,
             held_up: None,
         }
@@ -216,6 +229,7 @@ impl ArmedClips {
             Pose::Charging { walking } => {
                 self.charged.as_ref().unwrap_or(&self.attack).pick(walking)
             }
+            Pose::Parrying { walking } => self.parry.as_ref().unwrap_or(&self.attack).pick(walking),
             Pose::Raising { walking } => match &self.held_up {
                 Some(held_up) => held_up.raise.pick(walking),
                 None => &stance.idle,
@@ -257,10 +271,18 @@ impl AwayClips {
 }
 
 impl HeldUpClips {
-    fn new(clips: &ClipSet) -> Self {
+    /// Les animations de `clips` qui encadrent celles du geste `name`.
+    fn new(clips: &ClipSet, name: &str) -> Self {
+        let gesture = |step| {
+            Gesture::new(
+                clips,
+                &format!("{name}-{step}"),
+                &format!("marche-{name}-{step}"),
+            )
+        };
         Self {
-            raise: Gesture::new(clips, "attaque-debut", "marche-attaque-debut"),
-            lower: Gesture::new(clips, "attaque-fin", "marche-attaque-fin"),
+            raise: gesture("debut"),
+            lower: gesture("fin"),
         }
     }
 }

@@ -10,7 +10,8 @@ use bevy::prelude::*;
 
 use crate::combat::{
     AspergillumSwing, AttackSpeed, CenserSwing, CombatSet, EquippedWeapon, Health, HitRecovery,
-    Hitbox, HostLauncher, KeepWhenDead, MonstranceBeam, PatenThrower, Team, WeaponSwing,
+    Hitbox, HostLauncher, KeepWhenDead, MissalGuard, MonstranceBeam, PatenThrower, Team,
+    WeaponSwing,
 };
 use crate::controls::{ControlsSet, MovementIntent};
 use crate::faith::Faith;
@@ -100,6 +101,7 @@ fn spawn_player(
             MonstranceBeam::default(),
             AspergillumSwing::default(),
             WeaponSwing::default(),
+            MissalGuard::default(),
         ),
         Team::Monk,
         Hitbox {
@@ -123,12 +125,12 @@ fn spawn_player(
 fn move_player(
     intent: Res<MovementIntent>,
     time: Res<Time>,
-    mut players: Query<(&mut Transform, &MonstranceBeam), With<Player>>,
+    mut players: Query<(&mut Transform, &MonstranceBeam, &MissalGuard), With<Player>>,
 ) {
     // Multiplier par le temps écoulé rend la vitesse indépendante des FPS.
     let step = intent.0 * PLAYER_SPEED * time.delta_secs();
-    for (mut transform, beam) in &mut players {
-        transform.translation += (step * beam.pace()).extend(0.0);
+    for (mut transform, beam, guard) in &mut players {
+        transform.translation += (step * beam.pace() * guard.pace()).extend(0.0);
     }
 }
 
