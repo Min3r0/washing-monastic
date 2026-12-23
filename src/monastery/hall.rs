@@ -79,7 +79,7 @@ fn prayer_image_path(prayer: Prayer) -> String {
 
 impl HallLook {
     /// Le support de `station`, ce qui y est exposé et à quelle hauteur.
-    /// Rien pour la porte.
+    /// Rien pour la porte, ni pour les herses (voir `candles`).
     fn display_of(&self, station: Station) -> Option<(&Handle<Image>, Sprite, f32)> {
         match station {
             Station::Weapon(weapon) => {
@@ -97,7 +97,7 @@ impl HallLook {
                 };
                 Some((&self.lectern, sprite, LECTERN_TOP))
             }
-            Station::Door => None,
+            Station::Penance(_) | Station::Door => None,
         }
     }
 }
@@ -108,6 +108,14 @@ pub(super) struct Offering {
     station: Station,
     /// Sa position quand elle ne flotte pas.
     rest: Vec3,
+}
+
+/// Ce que le halo éclaire quand c'est à la portée du moine.
+#[derive(Component, Debug)]
+pub(super) struct Highlight {
+    pub(super) station: Station,
+    /// Le milieu du halo, à la profondeur du support.
+    pub(super) center: Vec3,
 }
 
 /// La lumière derrière ce que le moine peut prendre.
@@ -164,6 +172,10 @@ fn spawn_display(commands: &mut Commands, look: &HallLook, station: Station, foo
     commands.spawn((
         RunScoped,
         Offering { station, rest },
+        Highlight {
+            station,
+            center: (rest + Vec3::Y * OFFERING_MIDDLE).with_z(depth),
+        },
         offering,
         Anchor::BOTTOM_CENTER,
         Transform::from_translation(rest),
@@ -180,7 +192,7 @@ pub(super) fn fade_what_is_carried(
         let carried = match offering.station {
             Station::Weapon(offered) => offered == *weapon,
             Station::Prayer(offered) => prayers.iter().any(|prayer| prayer == offered),
-            Station::Door => false,
+            Station::Penance(_) | Station::Door => false,
         };
         let color = Color::WHITE.with_alpha(if carried { CARRIED_ALPHA } else { 1.0 });
         if sprite.color != color {
@@ -210,19 +222,18 @@ pub(super) fn float_nearby_offering(
 /// Place le halo derrière ce qui est à la portée du moine.
 pub(super) fn light_nearby_station(
     nearby: Res<NearbyStation>,
-    offerings: Query<&Offering>,
+    highlights: Query<&Highlight>,
     mut halos: Query<(&mut Transform, &mut Visibility), With<Halo>>,
 ) {
-    let lit = offerings
+    let lit = highlights
         .iter()
-        .find(|offering| nearby.0 == Some(offering.station));
+        .find(|highlight| nearby.0 == Some(highlight.station));
     for (mut transform, mut visibility) in &mut halos {
-        let Some(offering) = lit else {
+        let Some(highlight) = lit else {
             visibility.set_if_neq(Visibility::Hidden);
             continue;
         };
-        let middle = offering.rest + Vec3::Y * OFFERING_MIDDLE;
-        transform.translation = middle.with_z(middle.z - OFFERING_DEPTH + HALO_DEPTH);
+        transform.translation = highlight.center + Vec3::Z * HALO_DEPTH;
         visibility.set_if_neq(Visibility::Inherited);
     }
 }

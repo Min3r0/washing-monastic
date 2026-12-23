@@ -8,6 +8,7 @@ use bevy::prelude::*;
 
 use super::stations::{NearbyStation, Station};
 use crate::combat::EquippedWeapon;
+use crate::penances::Penances;
 use crate::prayers::EquippedPrayers;
 use crate::run::RunScoped;
 
@@ -94,9 +95,10 @@ pub(super) fn describe_station(
     nearby: Res<NearbyStation>,
     weapon: Res<EquippedWeapon>,
     prayers: Res<EquippedPrayers>,
+    penances: Res<Penances>,
     mut lines: Query<(&PanelLine, &mut Text)>,
 ) {
-    let description = describe(nearby.0, *weapon, *prayers);
+    let description = describe(nearby.0, *weapon, *prayers, *penances);
     for (line, mut text) in &mut lines {
         let wanted = match line {
             PanelLine::Title => &description.title,
@@ -113,11 +115,12 @@ fn describe(
     station: Option<Station>,
     carried_weapon: EquippedWeapon,
     prayers: EquippedPrayers,
+    penances: Penances,
 ) -> Description {
     match station {
         None => Description {
             title: "Le monastere".into(),
-            summary: "Les armes sont a gauche, les prieres a droite.".into(),
+            summary: "En haut, armes et prieres. En bas, les penitences.".into(),
             hint: "Passe par la porte scellee pour partir en run.".into(),
         },
         Some(Station::Weapon(weapon)) => Description {
@@ -140,6 +143,16 @@ fn describe(
                 },
             }
         }
+        Some(Station::Penance(penance)) => Description {
+            title: format!(
+                "{} - {} / {}",
+                penance.label(),
+                penances.candles(penance),
+                penance.max_candles()
+            ),
+            summary: penance.summary().into(),
+            hint: "1 (LB) : eteindre un cierge - 2 (RB) : en allumer un".into(),
+        },
         Some(Station::Door) => Description {
             title: "Partir en run".into(),
             summary: "Un lieu hante attend d'etre purifie.".into(),
@@ -151,6 +164,7 @@ fn describe(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::penances::Penance;
     use crate::prayers::Prayer;
 
     fn description_of(station: Station) -> Description {
@@ -158,6 +172,7 @@ mod tests {
             Some(station),
             EquippedWeapon::Hosts,
             EquippedPrayers::default(),
+            Penances::default(),
         )
     }
 
@@ -178,7 +193,9 @@ mod tests {
     fn every_text_is_short_and_without_accents() {
         let weapons = EquippedWeapon::ALL.map(Station::Weapon);
         let prayers = Prayer::ALL.map(Station::Prayer);
-        for station in weapons.into_iter().chain(prayers).chain([Station::Door]) {
+        let penances = Penance::ALL.map(Station::Penance);
+        let stations = weapons.into_iter().chain(prayers).chain(penances);
+        for station in stations.chain([Station::Door]) {
             let Description {
                 title,
                 summary,

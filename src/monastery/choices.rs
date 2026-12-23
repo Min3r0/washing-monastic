@@ -1,10 +1,11 @@
-//! Ce que le joueur demande devant un socle, un lutrin ou la porte.
+//! Ce que le joueur demande devant un socle, un lutrin, une herse ou la porte.
 
 use bevy::prelude::*;
 
 use super::stations::{NearbyStation, Station, station_near};
 use crate::combat::EquippedWeapon;
 use crate::controls::{ConfirmIntent, PrayerIntent};
+use crate::penances::Penances;
 use crate::player::Player;
 use crate::prayers::EquippedPrayers;
 use crate::run::RunState;
@@ -48,6 +49,27 @@ pub(super) fn choose_prayers(
             equipped.equip(slot, prayer);
         }
     }
+}
+
+/// Allume ou éteint un cierge de la herse, avec les touches des prières : la
+/// première éteint, la seconde allume.
+pub(super) fn choose_penances(
+    intent: Res<PrayerIntent>,
+    nearby: Res<NearbyStation>,
+    mut penances: ResMut<Penances>,
+) {
+    let Some(Station::Penance(penance)) = nearby.0 else {
+        return;
+    };
+    let [snuff, light] = intent.recite;
+    let mut wanted = *penances;
+    if snuff {
+        wanted.snuff(penance);
+    }
+    if light {
+        wanted.light(penance);
+    }
+    penances.set_if_neq(wanted);
 }
 
 /// Part en run quand le joueur valide devant la porte.
