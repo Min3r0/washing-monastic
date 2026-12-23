@@ -78,10 +78,13 @@ const HIT_RECOVERY_SECONDS: f32 = 1.0;
 fn spawn_player(mut commands: Commands, clips: Res<MonkClips>, weapon: Res<EquippedWeapon>) {
     commands.spawn((
         Player,
-        HostLauncher::default(),
-        CenserSwing::default(),
-        PatenThrower::default(),
-        MonstranceBeam::default(),
+        // Ses armes, groupées : Bevy n'accepte pas plus de 15 éléments à la suite.
+        (
+            HostLauncher::default(),
+            CenserSwing::default(),
+            PatenThrower::default(),
+            MonstranceBeam::default(),
+        ),
         Team::Monk,
         Hitbox {
             radius: PLAYER_RADIUS,
