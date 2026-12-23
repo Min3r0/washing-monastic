@@ -57,6 +57,13 @@ du fonceur au contact retire 1 point ; ensuite le moine clignote et ne peut pas 
 blessé pendant 1 seconde. À 0, la run est finie : l'écran de fin propose de recommencer
 sur un nouvel étage.
 
+## La foi
+
+Chaque ennemi vaincu laisse une flamme qui vole d'elle-même jusqu'au moine et lui donne de la
+foi : 10 pour un fonceur, 15 pour un tireur, 50 pour le Prieur maudit. L'orbe en bas à gauche
+montre la réserve, qui contient 100 de foi au plus : ce qui dépasse est perdu. La foi servira à
+payer les prières. Chaque run commence sans foi.
+
 ## Ennemis
 
 | Ennemi  | Apparence                       | Comportement                                            |

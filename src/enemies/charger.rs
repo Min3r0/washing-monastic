@@ -7,6 +7,7 @@ use bevy::prelude::*;
 
 use super::{Emerging, Enemy, emerging_body, faces_right, player_position};
 use crate::combat::{ContactDamage, DeathClip, Health, Hitbox, Incensed, Knockback, Team};
+use crate::faith::FaithReward;
 use crate::player::Player;
 use crate::sprites::{
     Clip, ClipLoader, Pivot, SHADOW_IMAGE, SheetSource, SpriteAnimation, sheet_source,
@@ -30,6 +31,8 @@ pub struct Charger;
 const CHARGER_SPEED: f32 = 170.0;
 /// Points de vie : trois hosties pour l'abattre.
 const CHARGER_HEALTH: f32 = 3.0;
+/// Foi gagnée par le moine à la mort du fonceur.
+const CHARGER_FAITH: u32 = 10;
 /// Points de vie retirés au moine à chaque coup au contact.
 const CHARGER_CONTACT_DAMAGE: f32 = 1.0;
 /// Rayon de la hitbox du fonceur.
@@ -85,6 +88,7 @@ pub(super) fn spawn_charger(commands: &mut Commands, assets: &ChargerAssets, pos
         },
         Health::new(CHARGER_HEALTH),
         Knockback::default(),
+        FaithReward(CHARGER_FAITH),
         ContactDamage {
             damage: CHARGER_CONTACT_DAMAGE,
         },
