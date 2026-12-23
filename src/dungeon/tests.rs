@@ -113,6 +113,16 @@ fn visible_doors(app: &mut App) -> Vec<usize> {
         .collect()
 }
 
+/// Les salles encore fermées par la grande porte du boss.
+fn sealed_gates(app: &mut App) -> Vec<usize> {
+    let world = app.world_mut();
+    world
+        .query::<&BossGate>()
+        .iter(world)
+        .map(|gate| gate.room)
+        .collect()
+}
+
 /// Index d'une salle de combat de l'étage de test.
 fn combat_room(app: &App) -> usize {
     layout(app)
@@ -163,12 +173,8 @@ fn floor_appears_with_a_purified_start_room() {
         assert_eq!(status_of(&mut app, index), Some(expected));
     }
     assert_eq!(enemy_count(&mut app), 0, "pas d'ennemis avant d'entrer");
-    let doors = visible_doors(&mut app);
-    assert_ne!(doors.len(), 0);
-    assert!(
-        doors.iter().all(|&room| room == boss),
-        "seule la porte du boss est fermée au départ"
-    );
+    assert_eq!(visible_doors(&mut app).len(), 0, "pas de combat au départ");
+    assert_eq!(sealed_gates(&mut app), vec![boss]);
 }
 
 #[test]
@@ -186,9 +192,7 @@ fn entering_a_room_closes_its_doors_then_brings_enemies() {
     ));
     let doors = visible_doors(&mut app);
     assert_ne!(doors.len(), 0);
-    let boss = boss_room(&app);
-    assert!(doors.contains(&index));
-    assert!(doors.iter().all(|&room| room == index || room == boss));
+    assert!(doors.iter().all(|&room| room == index));
     let area = app.world().resource::<WalkableArea>().clone();
     assert_eq!(area, WalkableArea::single_room(&layout(&app), index));
 
@@ -210,7 +214,8 @@ fn clearing_a_room_purifies_it_and_opens_the_doors() {
 
     assert_eq!(status_of(&mut app, index), Some(RoomStatus::Purified));
     let boss = boss_room(&app);
-    assert!(visible_doors(&mut app).iter().all(|&room| room == boss));
+    assert_eq!(visible_doors(&mut app).len(), 0);
+    assert_eq!(sealed_gates(&mut app), vec![boss]);
     let area = app.world().resource::<WalkableArea>().clone();
     assert_eq!(area, WalkableArea::floor_without_room(&layout(&app), boss));
 }
@@ -242,7 +247,7 @@ fn purifying_every_other_room_opens_the_boss_room() {
     app.update();
 
     assert_eq!(status_of(&mut app, boss), Some(RoomStatus::Dormant));
-    assert_eq!(visible_doors(&mut app).len(), 0);
+    assert_eq!(sealed_gates(&mut app).len(), 0);
     let area = app.world().resource::<WalkableArea>().clone();
     assert_eq!(area, WalkableArea::whole_floor(&layout(&app)));
 

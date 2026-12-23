@@ -6,6 +6,7 @@
 //! - `masonry` découpe les murs en morceaux à dessiner ;
 //! - `decor` place le mobilier et les torches ;
 //! - `look` charge les images de l'étage, `visuals` les pose ;
+//! - `boss_gate` dresse la grande porte scellée de la salle du boss ;
 //! - `rooms` fait vivre les salles (portes qui se ferment, purification) ;
 //! - `walls` empêche de traverser les murs ;
 //! - `hud` affiche la graine et la fin de l'étage.
@@ -23,6 +24,7 @@ use crate::combat::CombatSet;
 use crate::obstacles::Obstacles;
 use crate::run::RunState;
 
+mod boss_gate;
 mod decor;
 mod encounters;
 mod furnishing;
@@ -35,6 +37,7 @@ mod rooms;
 mod visuals;
 mod walls;
 
+pub use boss_gate::BossGate;
 pub use encounters::EnemySpawn;
 pub use furnishing::{ObstacleKind, ObstacleSpot};
 pub use hud::{FloorPurifiedBanner, SeedLabel};
@@ -61,6 +64,7 @@ impl Plugin for DungeonPlugin {
                         visuals::spawn_floor_visuals,
                         visuals::spawn_decor,
                         visuals::spawn_obstacles,
+                        boss_gate::spawn_boss_gate,
                         hud::spawn_seed_label,
                     ),
                 )
@@ -86,6 +90,7 @@ impl Plugin for DungeonPlugin {
                         (
                             rooms::update_walkable_area,
                             visuals::update_room_visuals,
+                            boss_gate::open_boss_gate,
                             hud::announce_floor_purified,
                         ),
                     )

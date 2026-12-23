@@ -1,7 +1,7 @@
 //! Dessine l'étage : dalles, murs, mobilier, torches et barrières des portes.
 //!
 //! Le sol d'une salle change quand elle est purifiée, et les barrières de ses
-//! portes ne brillent que tant qu'elles sont fermées.
+//! portes ne brillent que pendant le combat.
 
 use bevy::prelude::*;
 use bevy::sprite::Anchor;
@@ -33,8 +33,8 @@ const CARPET_TILE: Vec2 = Vec2::new(72.0, 64.0);
 /// Nombre de morceaux entre l'autel et le bout du tapis.
 const CARPET_LENGTH: f32 = 5.0;
 
-/// Une porte dans le mur de la salle `room` : sa barrière est visible quand
-/// elle est fermée.
+/// Une porte dans le mur de la salle `room` : sa barrière est visible pendant
+/// le combat. La salle du boss a en plus sa [`BossGate`](super::BossGate).
 #[derive(Component, Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Door {
     /// Index de la salle à laquelle appartient la porte.
@@ -195,9 +195,8 @@ pub(super) fn update_room_visuals(
             .get(room.index)
             .map_or(RoomKind::Combat, |layout| layout.kind);
         sprite.image = look.floor(kind, *status).clone();
-        // Une salle déjà ouverte quand elle apparaît (le départ) : pas d'effet.
-        let just_opened = !status.doors_closed() && !status.is_added();
-        let just_purified = just_opened && *status == RoomStatus::Purified;
+        // La salle de départ est déjà purifiée quand elle apparaît : pas d'effet.
+        let just_purified = *status == RoomStatus::Purified && !status.is_added();
         if just_purified && let Ok(monk) = players.single() {
             commands.spawn(one_shot_effect(
                 SpriteAnimation::new(&look.purification),
@@ -208,12 +207,12 @@ pub(super) fn update_room_visuals(
             if door.room != room.index {
                 continue;
             }
-            visibility.set_if_neq(if status.doors_closed() {
+            visibility.set_if_neq(if status.holds_monk() {
                 Visibility::Inherited
             } else {
                 Visibility::Hidden
             });
-            if just_opened {
+            if just_purified {
                 commands.spawn(one_shot_effect(
                     SpriteAnimation::new(&barrier.0.opening),
                     transform.translation,

@@ -127,9 +127,8 @@ impl FloorLayout {
                 let doors: Vec<Vec2> = doors_of(&corridors, index)
                     .map(|door| door.center())
                     .collect();
-                let obstacles = arrangements[index]
-                    .map(|arrangement| arrangement.place_in(floor))
-                    .unwrap_or_default();
+                let obstacles =
+                    arrangements[index].map_or_default(|arrangement| arrangement.place_in(floor));
                 RoomLayout {
                     kind,
                     floor,

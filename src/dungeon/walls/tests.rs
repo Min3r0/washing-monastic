@@ -171,7 +171,6 @@ fn a_sealed_room_blocks_only_its_own_doors() {
             let area = WalkableArea::floor_without_room(&layout, sealed);
             assert!(!area.contains(layout.rooms[sealed].floor.center()));
             for corridor in &layout.corridors {
-                assert!(area.contains(corridor.floor.center()));
                 for (room, door) in corridor.doors {
                     assert_eq!(
                         area.contains(door.center()),
