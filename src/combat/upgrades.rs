@@ -181,7 +181,7 @@ impl Upgrade {
             Self::RosaryWeight => format!("{} degats par ennemi", decimal(ROSARY_DAMAGE[level])),
             Self::RosaryLength => format!("jusqu'a {} ennemis", CHAINED_ENEMIES[level]),
             Self::CandleCount => format!("{} cierges a la fois", MAX_CANDLES[level]),
-            Self::CandleFlame => format!("un tir toutes les {} s", decimal(FLAME_INTERVAL[level])),
+            Self::CandleFlame => format!("une flamme / {} s", decimal(FLAME_INTERVAL[level])),
         }
     }
 
