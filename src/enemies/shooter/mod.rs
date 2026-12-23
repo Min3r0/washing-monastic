@@ -11,6 +11,7 @@ use crate::coins::CoinReward;
 use crate::combat::{DeathClip, Health, Hitbox, ImpactClip, Incensed, Knockback, Projectile, Team};
 use crate::faith::FaithReward;
 use crate::obstacles::Obstacles;
+use crate::penances::Penances;
 use crate::player::Player;
 use crate::sprites::{PROJECTILE_Z, SpriteAnimation};
 
@@ -25,6 +26,7 @@ impl Plugin for ShooterPlugin {
     fn build(&self, app: &mut App) {
         app.init_resource::<ShooterAssets>()
             .init_resource::<Obstacles>()
+            .init_resource::<Penances>()
             .add_systems(
                 Update,
                 (move_shooters, fire_curses, look::animate_shooters).chain(),
@@ -108,6 +110,7 @@ pub(super) fn spawn_shooter(commands: &mut Commands, assets: &ShooterAssets, pos
 fn move_shooters(
     time: Res<Time>,
     obstacles: Res<Obstacles>,
+    penances: Res<Penances>,
     players: Query<&Transform, (With<Player>, Without<Enemy>)>,
     mut shooters: Query<
         (&mut Transform, Has<Incensed>),
@@ -117,7 +120,7 @@ fn move_shooters(
     let Some(target) = player_position(&players) else {
         return;
     };
-    let step = SHOOTER_SPEED * time.delta_secs();
+    let step = SHOOTER_SPEED * penances.enemy_speed_factor() * time.delta_secs();
     for (mut transform, is_incensed) in &mut shooters {
         let step = step * Incensed::speed_factor(is_incensed);
         let position = transform.translation.truncate();

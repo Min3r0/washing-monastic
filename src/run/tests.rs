@@ -180,5 +180,5 @@ fn a_new_run_shows_its_own_seed() {
         .iter(world)
         .map(|text| text.0.clone())
         .collect();
-    assert_eq!(labels, vec![format!("Graine : {seed}")]);
+    assert_eq!(labels, vec![format!("Graine : {seed} - Difficulte : 0")]);
 }

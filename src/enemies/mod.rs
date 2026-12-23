@@ -10,7 +10,9 @@
 use bevy::ecs::system::SystemParam;
 use bevy::prelude::*;
 
+use crate::combat::Health;
 use crate::obstacles::Obstacles;
+use crate::penances::Penances;
 use crate::player::Player;
 use crate::run::RunScoped;
 use crate::sprites::{
@@ -34,12 +36,13 @@ impl Plugin for EnemiesPlugin {
     fn build(&self, app: &mut App) {
         app.init_resource::<ArrivalSeal>()
             .init_resource::<Obstacles>()
+            .init_resource::<Penances>()
             .add_plugins((
                 boss::BossPlugin,
                 charger::ChargerPlugin,
                 shooter::ShooterPlugin,
             ))
-            .add_systems(Update, finish_emerging);
+            .add_systems(Update, (finish_emerging, toughen_new_enemies));
     }
 }
 
@@ -153,6 +156,17 @@ fn finish_emerging(
     }
 }
 
+/// Donne aux ennemis qui arrivent la vie en plus due aux pénitences, y
+/// compris à ceux que le boss appelle.
+fn toughen_new_enemies(
+    penances: Res<Penances>,
+    mut newcomers: Query<&mut Health, (With<Enemy>, Added<Health>)>,
+) {
+    for mut health in &mut newcomers {
+        health.toughen(penances.enemy_health_factor());
+    }
+}
+
 /// Les ennemis sont dessinés tournés vers la gauche : faut-il retourner
 /// l'image pour regarder dans la direction `towards` ?
 fn faces_right(towards: Vec2) -> bool {
@@ -175,6 +189,7 @@ mod tests {
     use bevy::time::TimeUpdateStrategy;
 
     use super::*;
+    use crate::penances::Penance;
     use crate::sprites::init_sprite_assets;
 
     fn test_app() -> App {
@@ -208,6 +223,31 @@ mod tests {
         assert_eq!(world.query::<&shooter::Shooter>().iter(world).count(), 1);
         assert_eq!(world.query::<&Boss>().iter(world).count(), 1);
     }
+
+    fn total_health(app: &mut App) -> f32 {
+        let world = app.world_mut();
+        let mut enemies = world.query_filtered::<&Health, With<Enemy>>();
+        enemies.iter(world).map(Health::max).sum()
+    }
+
+    #[test]
+    fn endurance_toughens_enemies_once() {
+        let mut penances = Penances::default();
+        penances.light(Penance::Endurance);
+        let mut app = test_app();
+        app.insert_resource(penances);
+        app.world_mut()
+            .run_system_once(spawn_one_of_each)
+            .expect("l'apparence des ennemis est prête dès le départ");
+        let usual = total_health(&mut app);
+
+        app.update();
+        app.update();
+
+        let expected = usual * penances.enemy_health_factor();
+        assert!((total_health(&mut app) - expected).abs() < 1e-3);
+    }
+
     #[test]
     fn enemies_wait_until_they_are_out_of_the_ground() {
         let mut app = test_app();

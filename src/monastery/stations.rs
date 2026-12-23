@@ -1,10 +1,11 @@
-//! Les endroits du monastère où le moine peut faire quelque chose, tous le
-//! long du mur du fond : les armes à gauche, la porte au milieu, les prières
-//! à droite (logique pure).
+//! Les endroits du monastère où le moine peut faire quelque chose. Le long du
+//! mur du fond : les armes à gauche, la porte au milieu, les prières à droite.
+//! Près du mur du bas, à gauche : les pénitences (logique pure).
 
 use bevy::prelude::*;
 
 use crate::combat::EquippedWeapon;
+use crate::penances::Penance;
 use crate::prayers::Prayer;
 
 /// Le sol de la salle. Le moine arrive en (0, 0).
@@ -18,6 +19,10 @@ pub(super) const WALL_GAP: f32 = 14.0;
 const GROUP_OFFSET: f32 = 345.0;
 /// Distance entre deux socles ou deux lutrins voisins.
 const SPACING: f32 = 90.0;
+/// Milieu du pied des herses des pénitences, dans la moitié gauche de la salle.
+const PENANCES_MIDDLE: Vec2 = Vec2::new(-330.0, -190.0);
+/// Distance entre deux herses voisines.
+const PENANCE_SPACING: f32 = 120.0;
 /// Le moine peut se servir de ce qui est à cette distance de lui, en pixels.
 const REACH: f32 = 90.0;
 
@@ -28,6 +33,8 @@ pub enum Station {
     Weapon(EquippedWeapon),
     /// Un lutrin où choisir une prière.
     Prayer(Prayer),
+    /// Une herse où allumer les cierges d'une pénitence.
+    Penance(Penance),
     /// La porte par où partir en run.
     Door,
 }
@@ -39,23 +46,33 @@ pub struct NearbyStation(pub Option<Station>);
 /// Tous les endroits du monastère, avec le milieu de leur pied.
 pub(super) fn all_stations() -> impl Iterator<Item = (Station, Vec2)> {
     let foot = |x: f32| Vec2::new(x, HALL_FLOOR.max.y - WALL_GAP);
-    let weapons = spread(-GROUP_OFFSET, &EquippedWeapon::ALL.map(Station::Weapon));
-    let prayers = spread(GROUP_OFFSET, &Prayer::ALL.map(Station::Prayer));
+    let weapons = EquippedWeapon::ALL.map(Station::Weapon);
+    let weapons = spread(-GROUP_OFFSET, SPACING, &weapons);
+    let prayers = spread(GROUP_OFFSET, SPACING, &Prayer::ALL.map(Station::Prayer));
+    let penances = spread(
+        PENANCES_MIDDLE.x,
+        PENANCE_SPACING,
+        &Penance::ALL.map(Station::Penance),
+    )
+    .into_iter()
+    .map(|(station, x)| (station, Vec2::new(x, PENANCES_MIDDLE.y)));
     weapons
         .into_iter()
         .chain(prayers)
         .chain([(Station::Door, 0.0)])
         .map(move |(station, x)| (station, foot(x)))
+        .chain(penances)
 }
 
-/// Range `stations` côte à côte autour de l'abscisse `middle`.
-fn spread(middle: f32, stations: &[Station]) -> Vec<(Station, f32)> {
+/// Range `stations` côte à côte, tous les `spacing` pixels, autour de
+/// l'abscisse `middle`.
+fn spread(middle: f32, spacing: f32, stations: &[Station]) -> Vec<(Station, f32)> {
     let gaps = stations.len().saturating_sub(1);
-    let first = middle - SPACING * as_float(gaps) / 2.0;
+    let first = middle - spacing * as_float(gaps) / 2.0;
     stations
         .iter()
         .enumerate()
-        .map(|(index, station)| (*station, first + SPACING * as_float(index)))
+        .map(|(index, station)| (*station, first + spacing * as_float(index)))
         .collect()
 }
 
@@ -77,11 +94,11 @@ mod tests {
     use super::*;
 
     #[test]
-    fn every_weapon_and_prayer_has_its_own_place_in_the_hall() {
+    fn everything_has_its_own_place_in_the_hall() {
         let stations: Vec<_> = all_stations().collect();
         assert_eq!(
             stations.len(),
-            EquippedWeapon::ALL.len() + Prayer::ALL.len() + 1
+            EquippedWeapon::ALL.len() + Prayer::ALL.len() + Penance::ALL.len() + 1
         );
         for (index, (station, foot)) in stations.iter().enumerate() {
             assert!(HALL_FLOOR.contains(*foot), "{station:?} dans un mur");

@@ -14,6 +14,7 @@ use crate::dungeon::{CurrentFloor, DungeonPlugin, FloorSeed, Room, RoomStatus};
 use crate::enemies::EnemiesPlugin;
 use crate::faith::FaithPlugin;
 use crate::minimap::{Minimap, MinimapPlugin};
+use crate::penances::{Penance, Penances};
 use crate::player::{Player, PlayerPlugin};
 use crate::prayers::{EquippedPrayers, Prayer, PrayersPlugin};
 use crate::run::RunPlugin;
@@ -101,6 +102,7 @@ fn the_game_starts_in_the_monastery() {
     assert_eq!(run_state(&app), RunState::Monastery);
     assert_eq!(count::<Player>(&mut app), 1);
     assert_eq!(count::<StationPanel>(&mut app), 1);
+    assert_eq!(count::<DifficultyGauge>(&mut app), 1);
     assert_eq!(count::<Room>(&mut app), 0);
 }
 
@@ -140,6 +142,59 @@ fn he_puts_the_prayer_he_stands_before_in_the_wanted_slot() {
     let equipped = *app.world().resource::<EquippedPrayers>();
     assert_eq!(equipped.get(0), Some(Prayer::Blessing));
     assert_eq!(equipped.get(1), Some(Prayer::Exorcism));
+}
+
+#[test]
+fn he_sets_the_difficulty_with_the_candles() {
+    let mut app = test_app();
+    stand_before(&mut app, Station::Penance(Penance::Legion));
+
+    press_slot(&mut app, 1);
+    press_slot(&mut app, 1);
+    assert_eq!(app.world().resource::<Penances>().level(), 2);
+    press_slot(&mut app, 0);
+
+    let penances = *app.world().resource::<Penances>();
+    assert_eq!(penances.candles(Penance::Legion), 1);
+    assert_eq!(penances.level(), 1);
+    let prayers = *app.world().resource::<EquippedPrayers>();
+    assert_eq!(prayers, EquippedPrayers::default(), "les prières restent");
+}
+
+fn enemies_planned(app: &App) -> usize {
+    let floor = &app.world().resource::<CurrentFloor>().0;
+    floor.rooms.iter().map(|room| room.encounter.len()).sum()
+}
+
+#[test]
+fn legion_brings_more_enemies_on_the_same_floor() {
+    let mut usual = test_app();
+    leave_for_a_run(&mut usual);
+    let mut hard = test_app();
+    stand_before(&mut hard, Station::Penance(Penance::Legion));
+    press_slot(&mut hard, 1);
+    leave_for_a_run(&mut hard);
+
+    assert!(enemies_planned(&hard) > enemies_planned(&usual));
+    assert_eq!(count::<Room>(&mut hard), count::<Room>(&mut usual));
+    assert_eq!(count::<DifficultyGauge>(&mut hard), 0);
+}
+
+#[test]
+fn mortification_makes_hits_hurt_more() {
+    let mut app = test_app();
+    stand_before(&mut app, Station::Penance(Penance::Mortification));
+    press_slot(&mut app, 1);
+    press_slot(&mut app, 1);
+    leave_for_a_run(&mut app);
+
+    let world = app.world_mut();
+    let mut monks = world.query_filtered::<&mut Health, With<Player>>();
+    let mut health = monks.single_mut(world).expect("un seul moine");
+    let before = health.current();
+    health.take_damage(1.0);
+
+    assert!((before - health.current() - 2.0).abs() < 1e-6);
 }
 
 #[test]

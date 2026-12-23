@@ -1,5 +1,5 @@
-//! La sauvegarde : les deniers, l'arme et les prières du moine sont gardés
-//! dans un petit fichier quand on ferme le jeu.
+//! La sauvegarde : les deniers, l'arme, les prières et les pénitences du
+//! moine sont gardés dans un petit fichier quand on ferme le jeu.
 //!
 //! - ce fichier lit la sauvegarde au lancement et l'écrit quand il le faut ;
 //! - `file` : où est le fichier, comment le lire et l'écrire sans l'abîmer.
@@ -14,6 +14,7 @@ use serde::{Deserialize, Deserializer, Serialize};
 
 use crate::coins::Purse;
 use crate::combat::EquippedWeapon;
+use crate::penances::Penances;
 use crate::prayers::EquippedPrayers;
 use crate::run::RunState;
 
@@ -41,6 +42,7 @@ impl Plugin for SavePlugin {
         app.insert_resource(Purse::new(game.coins))
             .insert_resource(game.weapon)
             .insert_resource(game.prayers)
+            .insert_resource(game.penances)
             .insert_resource(Saved { file, game })
             // Tout à la fin de l'image : on voit la demande de fermeture.
             .add_systems(Last, save_progress);
@@ -58,6 +60,8 @@ struct SavedGame {
     weapon: EquippedWeapon,
     #[serde(rename = "prieres", deserialize_with = "or_default")]
     prayers: EquippedPrayers,
+    #[serde(rename = "penitences", deserialize_with = "or_default")]
+    penances: Penances,
 }
 
 /// Lit une valeur, ou prend celle de départ si elle est incompréhensible.
@@ -90,6 +94,7 @@ fn save_progress(
     purse: Res<Purse>,
     weapon: Res<EquippedWeapon>,
     prayers: Res<EquippedPrayers>,
+    penances: Res<Penances>,
     mut saved: ResMut<Saved>,
 ) {
     if *state.get() == RunState::Playing && exits.is_empty() {
@@ -99,6 +104,7 @@ fn save_progress(
         coins: purse.coins(),
         weapon: *weapon,
         prayers: *prayers,
+        penances: *penances,
     };
     if game != saved.game {
         saved.file.write(&game);

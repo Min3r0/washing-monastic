@@ -14,6 +14,7 @@ use crate::combat::{
 };
 use crate::controls::{ControlsSet, MovementIntent};
 use crate::faith::Faith;
+use crate::penances::Penances;
 use crate::run::{RunScoped, RunState};
 use crate::sprites::{DepthSorted, SpriteAnimation, body_shadow};
 
@@ -36,6 +37,7 @@ impl Plugin for PlayerPlugin {
     fn build(&self, app: &mut App) {
         app.init_resource::<MonkClips>()
             .init_resource::<health_bar::HealthGauge>()
+            .init_resource::<Penances>()
             .add_systems(Startup, health_bar::spawn_health_bar)
             .add_systems(OnEnter(RunState::Monastery), spawn_player)
             .add_systems(OnEnter(RunState::Playing), spawn_player)
@@ -77,7 +79,14 @@ const PLAYER_MAX_FAITH: u32 = 100;
 /// Durée du répit après un coup, en secondes.
 const HIT_RECOVERY_SECONDS: f32 = 1.0;
 
-fn spawn_player(mut commands: Commands, clips: Res<MonkClips>, weapon: Res<EquippedWeapon>) {
+fn spawn_player(
+    mut commands: Commands,
+    clips: Res<MonkClips>,
+    weapon: Res<EquippedWeapon>,
+    penances: Res<Penances>,
+) {
+    let mut health = Health::new(PLAYER_HEALTH).with_healing_factor(penances.healing_factor());
+    health.set_fragility(penances.damage_taken_factor());
     commands.spawn((
         Player,
         // Ses armes, groupées : Bevy n'accepte pas plus de 15 éléments à la suite.
@@ -92,7 +101,7 @@ fn spawn_player(mut commands: Commands, clips: Res<MonkClips>, weapon: Res<Equip
         Hitbox {
             radius: PLAYER_RADIUS,
         },
-        Health::new(PLAYER_HEALTH),
+        health,
         Faith::new(PLAYER_MAX_FAITH),
         // À zéro PV, le moine reste à l'écran sous l'écran de fin de run.
         KeepWhenDead,

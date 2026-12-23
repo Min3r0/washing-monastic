@@ -34,9 +34,27 @@ touche presser.
 - **À droite, les prières** : 1 ou 2 (LB ou RB) devant un lutrin pour emporter la prière dans cette
   case. Si le moine l'a déjà dans l'autre case, les deux prières échangent leur place.
 - **Au milieu, la porte scellée** : valider pour partir en run.
+- **En bas à gauche, les pénitences** : 1 (LB) éteint un cierge, 2 (RB) en allume un. Voir plus bas.
 
 L'arme et les prières emportées apparaissent en transparence à leur place. Elles sont gardées d'une
 run à l'autre, même quand on ferme le jeu (voir [La sauvegarde](#la-sauvegarde)).
+
+### Les pénitences : régler la difficulté
+
+Le moine peut s'imposer des pénitences avant de partir, pour une run plus dure. Chacune a sa herse,
+avec un à trois cierges. Chaque cierge allumé ajoute 1 au niveau de difficulté, de 0 à 10, montré en
+haut de l'écran, et rapporte 10 % de deniers en plus. En run, ce niveau est affiché à côté de la graine.
+
+| Pénitence     | Cierges | Effet de chaque cierge                               |
+|---------------|---------|------------------------------------------------------|
+| célérité      | 2       | les ennemis marchent 20 % plus vite                  |
+| légion        | 2       | un ennemi de plus dans chaque salle de combat        |
+| endurance     | 3       | les ennemis et le boss ont 30 % de vie en plus       |
+| mortification | 2       | les coups reçus par le moine font 50 % plus mal      |
+| jeûne         | 1       | les soins rendent deux fois moins de vie             |
+
+La célérité fait aussi approcher le Prieur maudit plus vite, mais ne change ni sa charge ni les
+maléfices.
 
 ## Les armes
 
@@ -110,7 +128,7 @@ Ils serviront plus tard à améliorer les armes au monastère.
 
 ## La sauvegarde
 
-Le jeu garde tout seul les deniers, l'arme et les prières emportées. Une run en cours n'est pas
+Le jeu garde tout seul les deniers, l'arme, les prières emportées et les pénitences. Une run en cours n'est pas
 gardée : si on ferme le jeu au milieu, le moine se retrouve au monastère, avec les deniers qu'il
 avait déjà ramassés.
 
@@ -182,6 +200,7 @@ En haut à droite, la minicarte se révèle **salle par salle** :
 ### Graine
 
 La graine de l'étage est affichée en haut à gauche. Même graine = même étage, mêmes ennemis.
+Les ennemis ajoutés par la pénitence « légion » viennent en plus, toujours aux mêmes endroits.
 Pour rejouer (ou partager) un étage :
 
 ```sh

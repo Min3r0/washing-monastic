@@ -27,6 +27,8 @@ pub struct Health {
     /// Par combien ils le sont encore si elle est lavée (1 : elle est sèche).
     /// À part, car la bénédiction règle `fragility` à chaque image.
     washed_factor: f32,
+    /// Par combien les soins reçus sont multipliés (1 : soins normaux).
+    healing_factor: f32,
 }
 
 /// Une entité qui reste en jeu quand sa vie tombe à zéro, parce qu'un autre
@@ -51,7 +53,21 @@ impl Health {
             fragility: 1.0,
             shield: 0,
             washed_factor: 1.0,
+            healing_factor: 1.0,
         }
+    }
+
+    /// Multiplie les soins à venir par `factor`.
+    #[must_use]
+    pub fn with_healing_factor(mut self, factor: f32) -> Self {
+        self.healing_factor = factor;
+        self
+    }
+
+    /// Multiplie par `factor` sa vie, actuelle et maximale.
+    pub fn toughen(&mut self, factor: f32) {
+        self.current *= factor;
+        self.max *= factor;
     }
 
     /// Points de vie quand l'entité est en pleine forme.
@@ -92,9 +108,10 @@ impl Health {
         self.current = (self.current - amount * self.fragility * self.washed_factor).max(0.0);
     }
 
-    /// Rend `amount` points de vie, sans dépasser le maximum.
+    /// Rend `amount` points de vie (plus ou moins, selon son facteur de
+    /// soins), sans dépasser le maximum.
     pub fn heal(&mut self, amount: f32) {
-        self.current = (self.current + amount).min(self.max);
+        self.current = (self.current + amount * self.healing_factor).min(self.max);
     }
 
     /// Multiplie par `fragility` les dégâts des prochains coups reçus.
@@ -189,6 +206,23 @@ mod tests {
         assert!((health.current() - 5.0).abs() < 1e-6);
         health.heal(2.0);
         assert!((health.current() - 6.0).abs() < 1e-6);
+    }
+
+    #[test]
+    fn a_healing_factor_changes_what_is_healed() {
+        let mut health = Health::new(6.0).with_healing_factor(0.5);
+        health.take_damage(4.0);
+        health.heal(2.0);
+        assert!((health.current() - 3.0).abs() < 1e-6);
+    }
+
+    #[test]
+    fn toughening_keeps_the_same_share_of_health() {
+        let mut health = Health::new(4.0);
+        health.take_damage(1.0);
+        health.toughen(2.0);
+        assert!((health.current() - 6.0).abs() < 1e-6);
+        assert!((health.fraction() - 0.75).abs() < 1e-6);
     }
 
     #[test]
