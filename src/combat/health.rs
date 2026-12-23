@@ -24,6 +24,9 @@ pub struct Health {
     fragility: f32,
     /// Nombre de coups que le bouclier peut encore arrêter.
     shield: u8,
+    /// Par combien ils le sont encore si elle est lavée (1 : elle est sèche).
+    /// À part, car la bénédiction règle `fragility` à chaque image.
+    washed_factor: f32,
 }
 
 /// Une entité qui reste en jeu quand sa vie tombe à zéro, parce qu'un autre
@@ -47,6 +50,7 @@ impl Health {
             max,
             fragility: 1.0,
             shield: 0,
+            washed_factor: 1.0,
         }
     }
 
@@ -85,7 +89,7 @@ impl Health {
             self.shield -= 1;
             return;
         }
-        self.current = (self.current - amount * self.fragility).max(0.0);
+        self.current = (self.current - amount * self.fragility * self.washed_factor).max(0.0);
     }
 
     /// Rend `amount` points de vie, sans dépasser le maximum.
@@ -99,6 +103,12 @@ impl Health {
     /// fois, sans que chacune ait à connaître les bonus du moine.
     pub fn set_fragility(&mut self, fragility: f32) {
         self.fragility = fragility;
+    }
+
+    /// Multiplie par `factor` les dégâts des prochains coups reçus, en plus
+    /// de la fragilité : une cible lavée face à un moine béni cumule les deux.
+    pub(super) fn set_washed_factor(&mut self, factor: f32) {
+        self.washed_factor = factor;
     }
 
     /// Nombre de coups que le bouclier peut encore arrêter.
@@ -148,6 +158,19 @@ mod tests {
         health.take_damage(1.0);
         assert!((health.current() - 2.0).abs() < 1e-6);
         assert!(!health.is_dead());
+    }
+
+    #[test]
+    fn being_washed_adds_to_fragility() {
+        let mut health = Health::new(10.0);
+        health.set_washed_factor(1.5);
+        health.set_fragility(2.0);
+        health.take_damage(1.0);
+        assert!((health.current() - 7.0).abs() < 1e-6);
+        // La fin de la bénédiction ne sèche pas la cible.
+        health.set_fragility(1.0);
+        health.take_damage(2.0);
+        assert!((health.current() - 4.0).abs() < 1e-6);
     }
 
     #[test]

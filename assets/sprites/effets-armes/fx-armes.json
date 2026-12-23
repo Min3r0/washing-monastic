@@ -83,6 +83,61 @@
         40
       ],
       "boucle": false
+    },
+    "goupillon-gerbe": {
+      "fichier": "fx-armes-goupillon-gerbe.png",
+      "images": 11,
+      "largeur": 184,
+      "hauteur": 200,
+      "durees_ms": [
+        50,
+        50,
+        50,
+        50,
+        50,
+        50,
+        50,
+        50,
+        50,
+        50,
+        50
+      ],
+      "boucle": false
+    },
+    "etat-lave": {
+      "fichier": "fx-armes-etat-lave.png",
+      "images": 10,
+      "largeur": 64,
+      "hauteur": 64,
+      "durees_ms": [
+        80,
+        80,
+        80,
+        80,
+        80,
+        80,
+        80,
+        80,
+        80,
+        80
+      ],
+      "boucle": true
+    },
+    "impact-eau": {
+      "fichier": "fx-armes-impact-eau.png",
+      "images": 7,
+      "largeur": 38,
+      "hauteur": 38,
+      "durees_ms": [
+        40,
+        40,
+        45,
+        50,
+        55,
+        60,
+        60
+      ],
+      "boucle": false
     }
   }
 }

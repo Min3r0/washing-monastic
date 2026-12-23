@@ -1,5 +1,6 @@
 //! Le moine joué : apparition, déplacement, vie et mort. Il peut
-//! lancer des hosties, faire tourner un encensoir ou lancer une patène.
+//! lancer des hosties, faire tourner un encensoir, lancer une patène ou
+//! arroser avec un goupillon.
 //!
 //! Il apparaît au début de chaque run. Les ennemis le blessent ; après
 //! chaque coup, il a un court répit (il clignote). Quand sa vie tombe à
@@ -8,8 +9,8 @@
 use bevy::prelude::*;
 
 use crate::combat::{
-    CenserSwing, CombatSet, EquippedWeapon, Health, HitRecovery, Hitbox, HostLauncher,
-    KeepWhenDead, PatenThrower, Team,
+    AspergillumSwing, CenserSwing, CombatSet, EquippedWeapon, Health, HitRecovery, Hitbox,
+    HostLauncher, KeepWhenDead, PatenThrower, Team,
 };
 use crate::controls::{ControlsSet, MovementIntent};
 use crate::faith::Faith;
@@ -76,9 +77,13 @@ const HIT_RECOVERY_SECONDS: f32 = 1.0;
 fn spawn_player(mut commands: Commands, clips: Res<MonkClips>, weapon: Res<EquippedWeapon>) {
     commands.spawn((
         Player,
-        HostLauncher::default(),
-        CenserSwing::default(),
-        PatenThrower::default(),
+        // Ses armes, groupées : Bevy n'accepte pas plus de 15 éléments à la suite.
+        (
+            HostLauncher::default(),
+            CenserSwing::default(),
+            PatenThrower::default(),
+            AspergillumSwing::default(),
+        ),
         Team::Monk,
         Hitbox {
             radius: PLAYER_RADIUS,
