@@ -371,6 +371,99 @@
         50
       ],
       "boucle": false
+    },
+    "cierge-pose": {
+      "fichier": "fx-armes-cierge-pose.png",
+      "images": 5,
+      "largeur": 72,
+      "hauteur": 92,
+      "durees_ms": [
+        60,
+        60,
+        60,
+        60,
+        60
+      ],
+      "boucle": false
+    },
+    "cierge-boucle": {
+      "fichier": "fx-armes-cierge-boucle.png",
+      "images": 8,
+      "largeur": 72,
+      "hauteur": 92,
+      "durees_ms": [
+        90,
+        90,
+        90,
+        90,
+        90,
+        90,
+        90,
+        90
+      ],
+      "boucle": true
+    },
+    "cierge-tir": {
+      "fichier": "fx-armes-cierge-tir.png",
+      "images": 5,
+      "largeur": 72,
+      "hauteur": 92,
+      "durees_ms": [
+        60,
+        70,
+        50,
+        60,
+        70
+      ],
+      "boucle": false
+    },
+    "cierge-extinction": {
+      "fichier": "fx-armes-cierge-extinction.png",
+      "images": 8,
+      "largeur": 72,
+      "hauteur": 92,
+      "durees_ms": [
+        90,
+        90,
+        90,
+        90,
+        80,
+        80,
+        80,
+        80
+      ],
+      "boucle": false
+    },
+    "cierge-flamme": {
+      "fichier": "fx-armes-cierge-flamme.png",
+      "images": 6,
+      "largeur": 56,
+      "hauteur": 36,
+      "durees_ms": [
+        55,
+        55,
+        55,
+        55,
+        55,
+        55
+      ],
+      "boucle": true
+    },
+    "impact-flamme": {
+      "fichier": "fx-armes-impact-flamme.png",
+      "images": 7,
+      "largeur": 38,
+      "hauteur": 38,
+      "durees_ms": [
+        40,
+        40,
+        45,
+        50,
+        55,
+        60,
+        60
+      ],
+      "boucle": false
     }
   }
 }

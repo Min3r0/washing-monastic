@@ -15,6 +15,7 @@ use serde::{Deserialize, Serialize};
 
 use super::EquippedWeapon;
 use super::aspergillum::{SPLASH_DAMAGE, WASHED_DAMAGE_FACTOR};
+use super::candles::{FLAME_INTERVAL, MAX_CANDLES};
 use super::censer::{CENSER_DAMAGE, CLOUD_LIFETIME};
 use super::crosier::{CROSIER_DAMAGE, STUN_SECONDS};
 use super::ferula::{FERULA_DAMAGE, PIXELS_PER_STEP, WAVE_RANGE};
@@ -68,6 +69,10 @@ pub enum Upgrade {
     RosaryWeight,
     /// Chapelet : il touche plus d'ennemis d'un coup.
     RosaryLength,
+    /// Cierges : il y en a plus à la fois.
+    CandleCount,
+    /// Cierges : ils tirent plus souvent.
+    CandleFlame,
 }
 
 impl Upgrade {
@@ -89,6 +94,8 @@ impl Upgrade {
         Self::FerulaWave,
         Self::RosaryWeight,
         Self::RosaryLength,
+        Self::CandleCount,
+        Self::CandleFlame,
     ];
 
     /// Les branches de l'arbre de `weapon`.
@@ -103,6 +110,7 @@ impl Upgrade {
             EquippedWeapon::Crosier => [Self::CrosierWeight, Self::CrosierStun],
             EquippedWeapon::Ferula => [Self::FerulaMight, Self::FerulaWave],
             EquippedWeapon::Rosary => [Self::RosaryWeight, Self::RosaryLength],
+            EquippedWeapon::Candles => [Self::CandleCount, Self::CandleFlame],
         }
     }
 
@@ -127,6 +135,8 @@ impl Upgrade {
             Self::FerulaWave => "Onde longue",
             Self::RosaryWeight => "Grains lourds",
             Self::RosaryLength => "Longue dizaine",
+            Self::CandleCount => "Candelabre",
+            Self::CandleFlame => "Flamme vive",
         }
     }
 
@@ -170,6 +180,8 @@ impl Upgrade {
             ),
             Self::RosaryWeight => format!("{} degats par ennemi", decimal(ROSARY_DAMAGE[level])),
             Self::RosaryLength => format!("jusqu'a {} ennemis", CHAINED_ENEMIES[level]),
+            Self::CandleCount => format!("{} cierges a la fois", MAX_CANDLES[level]),
+            Self::CandleFlame => format!("une flamme / {} s", decimal(FLAME_INTERVAL[level])),
         }
     }
 
@@ -193,6 +205,8 @@ impl Upgrade {
             Self::FerulaWave => "ferule-onde",
             Self::RosaryWeight => "chapelet-lourd",
             Self::RosaryLength => "chapelet-long",
+            Self::CandleCount => "cierges-nombre",
+            Self::CandleFlame => "cierges-flamme",
         }
     }
 }
