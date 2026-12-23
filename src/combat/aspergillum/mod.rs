@@ -2,7 +2,8 @@
 //!
 //! Chaque coup (voir [`swing`]) touche d'un seul coup tous les ennemis dans un
 //! [`cone`] : il les blesse, les repousse et les « lave » (voir [`washed`]),
-//! ce qui les rend plus fragiles pendant quelques secondes.
+//! ce qui les rend plus fragiles pendant quelques secondes. Un ennemi caché
+//! derrière un obstacle haut reste au sec.
 
 use bevy::prelude::*;
 
@@ -11,6 +12,7 @@ use super::{
     CombatSet, EquippedWeapon, Health, HitRecovery, Hitbox, Knockback, Team, WEAPON_EFFECTS,
 };
 use crate::controls::{AimIntent, ControlsSet, FireIntent};
+use crate::obstacles::Obstacles;
 use crate::sprites::{Clip, ClipLoader, EFFECT_Z, Pivot, SpriteAnimation, one_shot_effect};
 
 mod cone;
@@ -27,6 +29,7 @@ pub(super) struct AspergillumPlugin;
 impl Plugin for AspergillumPlugin {
     fn build(&self, app: &mut App) {
         app.init_resource::<AspergillumClips>()
+            .init_resource::<Obstacles>()
             .add_message::<Splash>()
             .add_plugins(washed::WashedPlugin)
             .add_systems(
@@ -123,6 +126,7 @@ fn show_splashes(
 fn hit_with_splashes(
     mut commands: Commands,
     clips: Res<AspergillumClips>,
+    obstacles: Res<Obstacles>,
     mut splashes: MessageReader<Splash>,
     mut targets: Query<(
         Entity,
@@ -140,7 +144,9 @@ fn hit_with_splashes(
             &mut targets
         {
             let position = transform.translation.truncate();
-            if *team != Team::Enemies || health.is_dead() || !cone.reaches(position, *hitbox) {
+            let is_splashed =
+                cone.reaches(position, *hitbox) && !obstacles.hide(cone.origin, position);
+            if *team != Team::Enemies || health.is_dead() || !is_splashed {
                 continue;
             }
             inflict(&mut health, recovery.as_deref_mut(), SPLASH_DAMAGE);

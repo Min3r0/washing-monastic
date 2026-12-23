@@ -3,6 +3,7 @@
 use bevy::prelude::*;
 
 use super::decor::DecorKind;
+use super::furnishing::ObstacleKind;
 use super::layout::{Corridor, RoomKind};
 use super::masonry::Block;
 use super::rooms::RoomStatus;
@@ -16,6 +17,7 @@ pub(crate) struct DungeonLook {
     floors: FloorImages,
     walls: WallImages,
     furniture: Furniture,
+    obstacles: ObstacleImages,
     horizontal_barrier: Barrier,
     vertical_barrier: Barrier,
     boss_gate_front: Barrier,
@@ -52,6 +54,13 @@ struct Furniture {
     urn: Handle<Image>,
     candelabra: Clip,
     font: Clip,
+}
+
+/// Ce qui se dresse au milieu des salles.
+struct ObstacleImages {
+    column: Handle<Image>,
+    statue: Handle<Image>,
+    bench: Handle<Image>,
 }
 
 /// Ce qui ferme une porte : la barrière magique d'un combat, ou la grande
@@ -110,6 +119,11 @@ impl FromWorld for DungeonLook {
                 candelabra: clips.clip("decor-candelabre").standing(),
                 font: clips.clip("decor-benitier").standing(),
             },
+            obstacles: ObstacleImages {
+                column: image("obstacle-colonne"),
+                statue: image("obstacle-statue"),
+                bench: image("obstacle-banc"),
+            },
             horizontal_barrier: barrier("barriere-horizontale"),
             vertical_barrier: barrier("barriere-verticale"),
             boss_gate_front: gate("porte-boss-face"),
@@ -153,6 +167,14 @@ impl DungeonLook {
             &self.horizontal_barrier
         } else {
             &self.vertical_barrier
+        }
+    }
+
+    pub(super) fn obstacle(&self, kind: ObstacleKind) -> Handle<Image> {
+        match kind {
+            ObstacleKind::Column => self.obstacles.column.clone(),
+            ObstacleKind::Statue => self.obstacles.statue.clone(),
+            ObstacleKind::Bench => self.obstacles.bench.clone(),
         }
     }
 

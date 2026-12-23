@@ -6,7 +6,7 @@ use bevy::state::app::StatesPlugin;
 use bevy::time::TimeUpdateStrategy;
 
 use super::*;
-use crate::combat::CombatPlugin;
+use crate::combat::{CombatPlugin, ContactDamage, Health};
 use crate::controls::{AimIntent, ConfirmIntent, FireIntent, MovementIntent};
 use crate::enemies::{EnemiesPlugin, Enemy};
 use crate::player::{Player, PlayerPlugin};
@@ -18,11 +18,15 @@ const SEED: u64 = 42;
 const FRAME: Duration = Duration::from_millis(100);
 
 fn test_app() -> App {
+    test_app_with(SEED)
+}
+
+fn test_app_with(seed: u64) -> App {
     let mut app = App::new();
     app.add_plugins((MinimalPlugins, AssetPlugin::default()));
     init_sprite_assets(&mut app);
     app.insert_resource(TimeUpdateStrategy::ManualDuration(FRAME))
-        .insert_resource(FloorSeed(SEED))
+        .insert_resource(FloorSeed(seed))
         .init_resource::<MovementIntent>()
         .init_resource::<AimIntent>()
         .init_resource::<FireIntent>()
@@ -340,4 +344,74 @@ fn seed_can_be_given_on_the_command_line() {
 #[test]
 fn random_seeds_are_short() {
     assert!(FloorSeed::default().0 < RANDOM_SEED_LIMIT);
+}
+
+/// Donne au moine assez de vie pour que la run ne s'arrête pas.
+fn make_monk_tough(app: &mut App) {
+    let world = app.world_mut();
+    for mut health in world
+        .query_filtered::<&mut Health, With<Player>>()
+        .iter_mut(world)
+    {
+        *health = Health::new(1000.0);
+    }
+}
+
+/// La distance entre le moine et le fonceur le plus loin de lui, ou `None` s'il n'y
+/// a pas de fonceur.
+fn farthest_charger(app: &mut App) -> Option<f32> {
+    let monk = player_position(app);
+    let world = app.world_mut();
+    world
+        .query_filtered::<&Transform, With<ContactDamage>>()
+        .iter(world)
+        .map(|transform| transform.translation.truncate().distance(monk))
+        .max_by(f32::total_cmp)
+}
+
+#[test]
+fn chargers_reach_the_monk_behind_any_obstacle() {
+    /// Assez pour traverser la plus grande salle en faisant un détour.
+    const SECONDS: f32 = 12.0;
+    /// Le fonceur s'arrête à 38 pixels du moine.
+    const CONTACT: f32 = 40.0;
+    let mut rooms_tried = 0;
+    for seed in 0..12 {
+        let rooms = FloorLayout::generate(seed).rooms;
+        for (index, room) in rooms.iter().enumerate() {
+            let Some(spot) = room.obstacles.first() else {
+                continue;
+            };
+            let mut app = test_app_with(seed);
+            // Collé derrière l'obstacle, contre son bord bas.
+            let shelter = spot.center - Vec2::new(0.0, 45.0);
+            teleport_player(&mut app, shelter);
+            make_monk_tough(&mut app);
+            run_for(&mut app, SECONDS);
+
+            assert!(room.floor.contains(player_position(&mut app)));
+            if let Some(distance) = farthest_charger(&mut app) {
+                rooms_tried += 1;
+                assert!(
+                    distance < CONTACT,
+                    "graine {seed}, salle {index} : {distance}"
+                );
+            }
+        }
+    }
+    assert!(rooms_tried > 10, "{rooms_tried} salles essayées");
+}
+
+#[test]
+fn no_obstacle_follows_the_monk_home() {
+    // La graine 3 donne un étage qui a des obstacles.
+    let mut app = test_app_with(3);
+    assert_ne!(*app.world().resource::<Obstacles>(), Obstacles::default());
+
+    app.world_mut()
+        .resource_mut::<NextState<RunState>>()
+        .set(RunState::Monastery);
+    app.update();
+
+    assert_eq!(*app.world().resource::<Obstacles>(), Obstacles::default());
 }

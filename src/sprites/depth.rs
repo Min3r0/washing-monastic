@@ -17,7 +17,7 @@ pub const PROJECTILE_Z: f32 = 1.1;
 pub const EFFECT_Z: f32 = 1.2;
 
 /// Écart de profondeur par pixel vers le bas. Un étage s'étend à moins de
-/// 8000 pixels du départ : les personnages restent entre -1 et 1.
+/// 8500 pixels du départ : les personnages restent entre -1 et 1.
 const DEPTH_PER_PIXEL: f32 = 0.0001;
 /// L'ombre passe sous tous les personnages proches, mais reste sur le sol.
 const SHADOW_DEPTH: f32 = -0.5;
@@ -69,7 +69,7 @@ mod tests {
 
     #[test]
     fn bodies_stay_behind_the_front_walls_on_the_whole_floor() {
-        assert!(depth_of_ground(-8000.0) < FRONT_WALL_Z);
+        assert!(depth_of_ground(-8500.0) < FRONT_WALL_Z);
     }
 
     #[test]

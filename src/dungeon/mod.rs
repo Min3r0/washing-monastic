@@ -2,6 +2,7 @@
 //!
 //! - `layout` décide du plan (salles, tailles, couloirs) ;
 //! - `encounters` place les ennemis de chaque salle ;
+//! - `furnishing` pose des obstacles au milieu de certaines salles ;
 //! - `masonry` découpe les murs en morceaux à dessiner ;
 //! - `decor` place le mobilier et les torches ;
 //! - `look` charge les images de l'étage, `visuals` les pose ;
@@ -22,11 +23,13 @@ use bevy::transform::TransformSystems;
 use crate::camera::CameraSet;
 use crate::combat::CombatSet;
 use crate::controls::ControlsSet;
+use crate::obstacles::Obstacles;
 use crate::run::RunState;
 
 mod boss_gate;
 mod decor;
 mod encounters;
+mod furnishing;
 mod hud;
 mod layout;
 mod look;
@@ -40,6 +43,7 @@ mod walls;
 pub use boss_gate::BossGate;
 pub(crate) use decor::{DecorKind, DecorSpot};
 pub use encounters::EnemySpawn;
+pub use furnishing::{ObstacleKind, ObstacleSpot};
 pub use hud::SeedLabel;
 pub use layout::{Corridor, FloorLayout, RoomKind, RoomLayout};
 pub(crate) use look::DungeonLook;
@@ -57,6 +61,7 @@ impl Plugin for DungeonPlugin {
     fn build(&self, app: &mut App) {
         app.init_resource::<FloorSeed>()
             .init_resource::<WalkableArea>()
+            .init_resource::<Obstacles>()
             .init_resource::<look::DungeonLook>()
             .insert_resource(ClearColor(visuals::VOID_COLOR))
             .add_systems(
@@ -66,6 +71,7 @@ impl Plugin for DungeonPlugin {
                     (
                         visuals::spawn_floor_visuals,
                         visuals::spawn_decor,
+                        visuals::spawn_obstacles,
                         boss_gate::spawn_boss_gate,
                         hud::spawn_seed_label,
                     ),
@@ -153,8 +159,9 @@ fn draw_new_seed(mut commands: Commands) {
     commands.insert_resource(FloorSeed::default());
 }
 
-/// Le moine est rentré : il n'y a plus d'étage en cours.
+/// Le moine est rentré : il n'y a plus d'étage en cours, ni d'obstacles.
 fn forget_floor(mut commands: Commands) {
+    commands.insert_resource(Obstacles::default());
     commands.remove_resource::<CurrentFloor>();
 }
 
@@ -166,6 +173,8 @@ fn generate_floor(mut commands: Commands, seed: Res<FloorSeed>) {
         seed.0,
         layout.rooms.len()
     );
+    let spots = layout.rooms.iter().flat_map(|room| &room.obstacles);
+    commands.insert_resource(furnishing::solids(spots));
     commands.insert_resource(CurrentFloor(layout));
 }
 

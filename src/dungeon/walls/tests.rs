@@ -1,6 +1,7 @@
 //! Tests des murs : rester sur le sol, s'y arrêter ou y ricocher.
 
 use super::*;
+use crate::obstacles::Obstacle;
 
 fn two_rooms_and_a_corridor() -> WalkableArea {
     WalkableArea {
@@ -50,8 +51,11 @@ fn projectiles_stop_outside_the_floor() {
 fn a_disc_bounces_like_a_ball() {
     let area = two_rooms_and_a_corridor();
     let radius = 10.0;
-    let bounce =
-        |direction: Vec2, from: Vec2| area.bounce(direction, from, from + direction * 20.0, radius);
+    let bounce = |direction: Vec2, from: Vec2| {
+        super::bounce(direction, from, from + direction * 20.0, |point| {
+            area.fits(point, radius)
+        })
+    };
     let up_left = Vec2::new(-0.6, 0.8);
     // Mur de gauche, mur du haut, puis coin en haut à gauche.
     assert_eq!(bounce(up_left, Vec2::new(-485.0, 0.0)), Vec2::new(0.6, 0.8));
@@ -62,10 +66,19 @@ fn a_disc_bounces_like_a_ball() {
     assert_eq!(bounce(up_left, Vec2::new(-485.0, 285.0)), -up_left);
 }
 
+/// Une colonne dans la salle de droite, de x = 370 à 430.
+fn one_column() -> Obstacles {
+    Obstacles(vec![Obstacle {
+        solid: Rect::new(370.0, -120.0, 430.0, -80.0),
+        is_tall: true,
+    }])
+}
+
 /// Une patène lancée vers la droite depuis `previous`, un pas plus loin.
 fn paten_after_one_step(previous: Vec2) -> (Vec2, Paten) {
     let mut app = App::new();
     app.insert_resource(two_rooms_and_a_corridor())
+        .insert_resource(one_column())
         .add_systems(Update, bounce_patens_off_walls);
     let paten = app
         .world_mut()
@@ -90,6 +103,44 @@ fn a_paten_ricochets_only_on_walls() {
     assert_eq!(position, Vec2::new(480.0, 200.0));
     assert_eq!(paten.direction(), Vec2::NEG_X);
     assert!(!paten.is_returning());
+}
+
+#[test]
+fn a_paten_ricochets_on_a_column() {
+    let (position, paten) = paten_after_one_step(Vec2::new(345.0, -100.0));
+    assert_eq!(position, Vec2::new(345.0, -100.0));
+    assert_eq!(paten.direction(), Vec2::NEG_X);
+}
+
+/// Ce que deviennent un projectile et un corps posés en `position`.
+fn after_one_frame_at(position: Vec2) -> (bool, Vec2) {
+    let mut app = App::new();
+    app.insert_resource(two_rooms_and_a_corridor())
+        .insert_resource(one_column())
+        .add_systems(Update, (stop_projectiles_at_walls, keep_bodies_on_floor));
+    let place = Transform::from_translation(position.extend(0.0));
+    let shot = Projectile {
+        velocity: Vec2::X,
+        remaining_lifetime: 1.0,
+        damage: 1.0,
+    };
+    let shot = app.world_mut().spawn((shot, place)).id();
+    let body = app.world_mut().spawn((Hitbox { radius: 20.0 }, place)).id();
+    app.update();
+    let world = app.world();
+    (
+        world.get::<Projectile>(shot).unwrap().is_spent(),
+        world.get::<Transform>(body).unwrap().translation.truncate(),
+    )
+}
+
+#[test]
+fn a_column_stops_shots_and_bodies() {
+    let free = Vec2::new(300.0, -100.0);
+    assert_eq!(after_one_frame_at(free), (false, free));
+    let (is_spent, body) = after_one_frame_at(Vec2::new(375.0, -100.0));
+    assert!(is_spent);
+    assert_eq!(body, Vec2::new(350.0, -100.0));
 }
 
 #[test]

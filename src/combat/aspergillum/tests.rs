@@ -6,6 +6,7 @@ use bevy::time::TimeUpdateStrategy;
 
 use super::*;
 use crate::combat::{CombatPlugin, KeepWhenDead};
+use crate::obstacles::Obstacle;
 use crate::sprites::init_sprite_assets;
 
 /// Durée simulée d'une image.
@@ -104,6 +105,22 @@ fn it_hurts_and_pushes_everyone_in_front() {
         assert!(!is_washed(&app, spared));
     }
     assert_eq!(position_of(&app, behind), -IN_FRONT);
+}
+
+#[test]
+fn a_column_keeps_dry_whoever_stands_behind() {
+    for is_tall in [true, false] {
+        let mut app = test_app();
+        app.insert_resource(Obstacles(vec![Obstacle {
+            solid: Rect::from_center_size(Vec2::new(50.0, 0.0), Vec2::splat(30.0)),
+            is_tall,
+        }]));
+        let enemy = spawn_target(&mut app, Team::Enemies, IN_FRONT);
+
+        splash_once(&mut app);
+
+        assert_eq!(is_washed(&app, enemy), !is_tall);
+    }
 }
 
 #[test]

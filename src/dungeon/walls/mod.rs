@@ -1,6 +1,7 @@
 //! Murs : le moine et les ennemis restent sur le sol, les projectiles
 //! s'écrasent contre les murs, la patène ricoche dessus et le rayon de
-//! l'ostensoir s'y arrête.
+//! l'ostensoir s'y arrête. Les obstacles posés dans les salles (voir
+//! [`crate::obstacles`]) font comme les murs.
 //!
 //! Le sol praticable est une liste de rectangles (salles et couloirs). Une
 //! entité qui en sort, par exemple en marchant dans un mur, est ramenée au
@@ -11,6 +12,7 @@ use bevy::prelude::*;
 use super::boss_gate;
 use super::layout::{Corridor, FloorLayout};
 use crate::combat::{Hitbox, MonstranceBeam, PATEN_RADIUS, Paten, Projectile};
+use crate::obstacles::{Obstacles, crossing};
 
 /// Un couloir déborde de cette longueur dans chaque salle qu'il relie, pour
 /// que le passage de la salle au couloir soit continu même pour un gros
@@ -121,39 +123,20 @@ impl WalkableArea {
         }
         reach
     }
-
-    /// La direction que prend un cercle après avoir ricoché, quand il allait
-    /// de `from`, où il tient, vers `to`, où il ne tient plus.
-    fn bounce(&self, direction: Vec2, from: Vec2, to: Vec2, radius: f32) -> Vec2 {
-        let hits_side = !self.fits(Vec2::new(to.x, from.y), radius);
-        let hits_top_or_bottom = !self.fits(Vec2::new(from.x, to.y), radius);
-        match (hits_side, hits_top_or_bottom) {
-            (true, false) => Vec2::new(-direction.x, direction.y),
-            (false, true) => Vec2::new(direction.x, -direction.y),
-            // Dans un coin, ou pile sur l'angle d'un mur : demi-tour.
-            _ => -direction,
-        }
-    }
 }
 
-/// Les distances où la demi-droite partie de `origin` entre dans `rect` et en
-/// sort, ou `None` si elle ne le traverse pas.
-fn crossing(rect: Rect, origin: Vec2, direction: Vec2) -> Option<(f32, f32)> {
-    let (mut entry, mut exit) = (0.0_f32, f32::INFINITY);
-    for axis in 0..2 {
-        let (from, step) = (origin[axis], direction[axis]);
-        let (low, high) = (rect.min[axis], rect.max[axis]);
-        if step == 0.0 {
-            if from < low || from > high {
-                return None;
-            }
-            continue;
-        }
-        let (a, b) = ((low - from) / step, (high - from) / step);
-        entry = entry.max(a.min(b));
-        exit = exit.min(a.max(b));
+/// La direction que prend un cercle après avoir ricoché, quand il allait de
+/// `from`, où il tient, vers `to`, où il ne tient plus. `fits` dit s'il tient
+/// en un point.
+fn bounce(direction: Vec2, from: Vec2, to: Vec2, fits: impl Fn(Vec2) -> bool) -> Vec2 {
+    let hits_side = !fits(Vec2::new(to.x, from.y));
+    let hits_top_or_bottom = !fits(Vec2::new(from.x, to.y));
+    match (hits_side, hits_top_or_bottom) {
+        (true, false) => Vec2::new(-direction.x, direction.y),
+        (false, true) => Vec2::new(direction.x, -direction.y),
+        // Dans un coin, ou pile sur l'angle d'un mur : demi-tour.
+        _ => -direction,
     }
-    (entry < exit).then_some((entry, exit))
 }
 
 /// Le sol praticable d'un couloir : il déborde dans les salles ouvertes et
@@ -177,14 +160,17 @@ fn corridor_passage(corridor: &Corridor, sealed: Option<usize>) -> Rect {
     )
 }
 
-/// Ramène sur le sol le moine et les ennemis.
+/// Ramène sur le sol, hors des obstacles, le moine et les ennemis.
 pub(super) fn keep_bodies_on_floor(
     area: Res<WalkableArea>,
+    obstacles: Res<Obstacles>,
     mut bodies: Query<(&mut Transform, &Hitbox), Without<Projectile>>,
 ) {
     for (mut transform, hitbox) in &mut bodies {
         let position = transform.translation.truncate();
-        let allowed = area.nearest_standing_point(position, hitbox.radius);
+        // Un obstacle est toujours loin des murs : en sortir laisse sur le sol.
+        let on_floor = area.nearest_standing_point(position, hitbox.radius);
+        let allowed = obstacles.push_out(on_floor, hitbox.radius);
         // On ne touche au Transform que s'il faut : Bevy repère les changements.
         if allowed != position {
             transform.translation = allowed.extend(transform.translation.z);
@@ -192,39 +178,48 @@ pub(super) fn keep_bodies_on_floor(
     }
 }
 
-/// Arrête les projectiles qui sortent du sol (ils ont touché un mur).
+/// Arrête les projectiles qui sortent du sol (ils ont touché un mur) ou qui
+/// heurtent un obstacle haut.
 pub(super) fn stop_projectiles_at_walls(
     area: Res<WalkableArea>,
+    obstacles: Res<Obstacles>,
     mut projectiles: Query<(&Transform, &mut Projectile)>,
 ) {
     for (transform, mut projectile) in &mut projectiles {
-        if !area.contains(transform.translation.truncate()) {
+        let position = transform.translation.truncate();
+        if !area.contains(position) || obstacles.stops_shot(position, 0.0) {
             projectile.spend();
         }
     }
 }
 
-/// Arrête les rayons de l'ostensoir au premier mur.
+/// Arrête les rayons de l'ostensoir au premier mur ou obstacle haut.
 pub(super) fn stop_beams_at_walls(
     area: Res<WalkableArea>,
+    obstacles: Res<Obstacles>,
     mut beams: Query<(&Transform, &mut MonstranceBeam)>,
 ) {
     for (transform, mut beam) in &mut beams {
         if let Some(direction) = beam.direction() {
             let origin = transform.translation.truncate();
             beam.block_at(area.distance_to_wall(origin, direction));
+            beam.block_at(obstacles.distance_to_cover(origin, direction));
         }
     }
 }
 
-/// Fait ricocher sur les murs les patènes qui ne sont pas sur le retour.
+/// Fait ricocher sur les murs et les obstacles hauts les patènes qui ne sont
+/// pas sur le retour.
 pub(super) fn bounce_patens_off_walls(
     area: Res<WalkableArea>,
+    obstacles: Res<Obstacles>,
     mut patens: Query<(&mut Transform, &mut Paten)>,
 ) {
+    let fits =
+        |point: Vec2| area.fits(point, PATEN_RADIUS) && !obstacles.stops_shot(point, PATEN_RADIUS);
     for (mut transform, mut paten) in &mut patens {
         let position = transform.translation.truncate();
-        if paten.is_returning() || area.fits(position, PATEN_RADIUS) {
+        if paten.is_returning() || fits(position) {
             continue;
         }
         let previous = paten.previous_position();
@@ -234,7 +229,7 @@ pub(super) fn bounce_patens_off_walls(
             paten.recall();
             continue;
         }
-        let bounced = area.bounce(paten.direction(), from, position, PATEN_RADIUS);
+        let bounced = bounce(paten.direction(), from, position, fits);
         paten.ricochet(bounced);
         transform.translation = from.extend(transform.translation.z);
     }
