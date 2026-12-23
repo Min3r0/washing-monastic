@@ -35,11 +35,14 @@ pub enum EquippedWeapon {
     /// La férule papale, qui frappe le sol et fait jaillir la lumière.
     #[serde(rename = "ferule")]
     Ferula,
+    /// Le chapelet, qui rebondit d'un ennemi à l'autre.
+    #[serde(rename = "chapelet")]
+    Rosary,
 }
 
 impl EquippedWeapon {
     /// Toutes les armes, dans l'ordre où le monastère les expose.
-    pub const ALL: [Self; 7] = [
+    pub const ALL: [Self; 8] = [
         Self::Hosts,
         Self::Censer,
         Self::Paten,
@@ -47,6 +50,7 @@ impl EquippedWeapon {
         Self::Aspergillum,
         Self::Crosier,
         Self::Ferula,
+        Self::Rosary,
     ];
 
     /// Nom affiché à l'écran, sans accent : la police par défaut de Bevy ne
@@ -61,6 +65,7 @@ impl EquippedWeapon {
             Self::Aspergillum => "Goupillon",
             Self::Crosier => "Crosse",
             Self::Ferula => "Ferule",
+            Self::Rosary => "Chapelet",
         }
     }
 
@@ -75,6 +80,7 @@ impl EquippedWeapon {
             Self::Aspergillum => "Repousse et lave les ennemis juste devant le moine.",
             Self::Crosier => "Attire les ennemis. Maintenir : frappe tout autour.",
             Self::Ferula => "Une onde en ligne. Maintenir : une onde en cercle.",
+            Self::Rosary => "Touche un ennemi puis rebondit sur ses voisins.",
         }
     }
 }

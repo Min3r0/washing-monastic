@@ -4,8 +4,9 @@
 //! Le moine porte une seule arme à la fois ([`EquippedWeapon`]) : les hosties,
 //! lancées vers la visée, l'encensoir, qui tourne autour de lui, la patène, qui
 //! ricoche sur les murs et lui revient, l'ostensoir et son rayon de lumière,
-//! le goupillon, qui arrose devant lui, la crosse, qui attire les ennemis, ou la
-//! férule papale, qui frappe le sol et envoie des ondes de lumière.
+//! le goupillon, qui arrose devant lui, la crosse, qui attire les ennemis, la
+//! férule papale, qui frappe le sol et envoie des ondes de lumière, ou le
+//! chapelet, qui rebondit d'un ennemi à l'autre.
 //! Chaque arme s'améliore au monastère ([`WeaponUpgrades`]).
 //! Les projectiles sont génériques : les ennemis tireurs s'en servent aussi.
 
@@ -30,6 +31,7 @@ mod monstrance;
 mod paten;
 mod projectile;
 mod recovery;
+mod rosary;
 mod stun;
 mod swing;
 mod upgrades;
@@ -93,6 +95,7 @@ impl Plugin for CombatPlugin {
                 swing::SwingPlugin,
                 crosier::CrosierPlugin,
                 ferula::FerulaPlugin,
+                rosary::RosaryPlugin,
                 stun::StunPlugin,
             ));
         order_combat_sets(app);

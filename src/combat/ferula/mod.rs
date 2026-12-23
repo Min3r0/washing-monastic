@@ -40,7 +40,7 @@ impl Plugin for FerulaPlugin {
 /// Le rythme des coups : celui des animations du moine.
 pub(super) const TIMING: SwingTiming = SwingTiming {
     windup: 0.35,
-    charge: 0.65,
+    charge: Some(0.65),
     follow_through: [0.5, 0.52],
 };
 /// Points de vie retirés par l'onde du coup rapide, à chaque niveau.

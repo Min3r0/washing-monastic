@@ -19,6 +19,8 @@ const ASPERGILLUM_SHEETS: SheetSource =
     sheet_source!("personnages/moine/goupillon", "moine-goupillon.json");
 const CROSIER_SHEETS: SheetSource = sheet_source!("personnages/moine/crosse", "moine-crosse.json");
 const FERULA_SHEETS: SheetSource = sheet_source!("personnages/moine/ferule", "moine-ferule.json");
+const ROSARY_SHEETS: SheetSource =
+    sheet_source!("personnages/moine/chapelet", "moine-chapelet.json");
 
 /// Hauteur du centre du corps au-dessus des pieds, en pixels.
 pub const BODY_HEIGHT: f32 = 45.0;
@@ -79,6 +81,7 @@ pub(super) struct MonkClips {
     aspergillum: ArmedClips,
     crosier: ArmedClips,
     ferula: ArmedClips,
+    rosary: ArmedClips,
 }
 
 /// Les animations du moine avec une arme en main.
@@ -130,6 +133,7 @@ impl FromWorld for MonkClips {
         let aspergillum = ArmedClips::new(&load(ASPERGILLUM_SHEETS), "attaque", "marche-attaque");
         let crosier = ArmedClips::heavy(&load(CROSIER_SHEETS));
         let ferula = ArmedClips::heavy(&load(FERULA_SHEETS));
+        let rosary = ArmedClips::new(&load(ROSARY_SHEETS), "attaque", "marche-attaque");
         Self {
             shadow: loader.image(SHADOW_IMAGE),
             hosts,
@@ -139,6 +143,7 @@ impl FromWorld for MonkClips {
             aspergillum,
             crosier,
             ferula,
+            rosary,
         }
     }
 }
@@ -154,6 +159,7 @@ impl MonkClips {
             EquippedWeapon::Aspergillum => &self.aspergillum,
             EquippedWeapon::Crosier => &self.crosier,
             EquippedWeapon::Ferula => &self.ferula,
+            EquippedWeapon::Rosary => &self.rosary,
         }
     }
 }
@@ -254,74 +260,4 @@ impl HeldUpClips {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::combat::{CENSER_TURN_SECONDS, MONSTRANCE_LOWER_SECONDS, MONSTRANCE_RAISE_SECONDS};
-    use crate::sprites::init_sprite_assets;
-
-    fn monk_clips() -> MonkClips {
-        let mut app = App::new();
-        app.add_plugins((MinimalPlugins, AssetPlugin::default()));
-        init_sprite_assets(&mut app);
-        MonkClips::from_world(app.world_mut())
-    }
-
-    #[test]
-    fn the_drawn_censer_turns_as_fast_as_the_real_one() {
-        let clips = monk_clips();
-        let censer = clips.with(EquippedWeapon::Censer);
-        for attack in [&censer.attack.still, &censer.attack.walking] {
-            for clip in [&attack.front, &attack.back] {
-                assert!((clip.duration() - CENSER_TURN_SECONDS).abs() < 1e-4);
-            }
-        }
-    }
-
-    #[test]
-    fn the_monstrance_is_drawn_raised_when_it_shines() {
-        let clips = monk_clips();
-        let monstrance = clips.with(EquippedWeapon::Monstrance);
-        for walking in [false, true] {
-            for (pose, seconds) in [
-                (Pose::Raising { walking }, MONSTRANCE_RAISE_SECONDS),
-                (Pose::Lowering { walking }, MONSTRANCE_LOWER_SECONDS),
-            ] {
-                let clip = monstrance.for_look(MonkLook { pose, ..default() });
-                assert!((clip.duration() - seconds).abs() < 1e-4);
-            }
-        }
-    }
-
-    #[test]
-    fn heavy_weapons_have_a_drawing_for_each_blow() {
-        let clips = monk_clips();
-        let crosier = clips.with(EquippedWeapon::Crosier);
-        for walking in [false, true] {
-            let clip = |pose| crosier.for_look(MonkLook { pose, ..default() });
-            let quick = clip(Pose::Attacking { walking });
-            let charged = clip(Pose::Charging { walking });
-            assert!(!quick.is_same(charged));
-        }
-    }
-
-    #[test]
-    fn hands_are_empty_only_while_the_paten_flies() {
-        let clips = monk_clips();
-        let armed = MonkLook {
-            pose: Pose::Idle,
-            ..default()
-        };
-        let empty_handed = MonkLook {
-            empty_handed: true,
-            ..armed
-        };
-        let paten = clips.with(EquippedWeapon::Paten);
-        let is_same = |a: &Clip, b: &Clip| a.is_same(b);
-        assert!(!is_same(
-            paten.for_look(armed),
-            paten.for_look(empty_handed)
-        ));
-        let hosts = clips.with(EquippedWeapon::Hosts);
-        assert!(is_same(hosts.for_look(armed), hosts.for_look(empty_handed)));
-    }
-}
+mod tests;

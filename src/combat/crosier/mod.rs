@@ -34,7 +34,7 @@ impl Plugin for CrosierPlugin {
 /// Le rythme des coups : celui des animations du moine.
 pub(super) const TIMING: SwingTiming = SwingTiming {
     windup: 0.2,
-    charge: 0.4,
+    charge: Some(0.4),
     follow_through: [0.35, 0.5],
 };
 /// Points de vie retirés par un coup rapide, à chaque niveau.
