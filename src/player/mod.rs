@@ -22,6 +22,7 @@ mod health_bar;
 mod look;
 mod pose;
 
+pub use clips::BODY_HEIGHT as PLAYER_BODY_HEIGHT;
 use clips::{BODY_HEIGHT, MonkClips};
 pub use health_bar::HealthBar;
 use look::MonkLook;

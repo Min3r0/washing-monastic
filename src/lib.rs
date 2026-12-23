@@ -14,6 +14,7 @@ pub mod enemies;
 pub mod faith;
 pub mod minimap;
 pub mod player;
+pub mod prayers;
 pub mod run;
 pub mod sprites;
 
@@ -32,6 +33,7 @@ impl Plugin for GamePlugin {
             faith::FaithPlugin,
             minimap::MinimapPlugin,
             player::PlayerPlugin,
+            prayers::PrayersPlugin,
             run::RunPlugin,
             sprites::SpritesPlugin,
         ));
