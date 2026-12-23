@@ -11,6 +11,7 @@ pub mod controls;
 pub mod cursor;
 pub mod dungeon;
 pub mod enemies;
+pub mod faith;
 pub mod minimap;
 pub mod player;
 pub mod run;
@@ -28,6 +29,7 @@ impl Plugin for GamePlugin {
             cursor::CursorPlugin,
             dungeon::DungeonPlugin,
             enemies::EnemiesPlugin,
+            faith::FaithPlugin,
             minimap::MinimapPlugin,
             player::PlayerPlugin,
             run::RunPlugin,

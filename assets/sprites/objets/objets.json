@@ -1,0 +1,25 @@
+{
+ "point_au_sol": [
+  0,
+  0
+ ],
+ "animations": {
+  "foi": {
+   "fichier": "objets-foi.png",
+   "images": 8,
+   "largeur": 32,
+   "hauteur": 36,
+   "durees_ms": [
+    80,
+    80,
+    80,
+    80,
+    80,
+    80,
+    80,
+    80
+   ],
+   "boucle": true
+  }
+ }
+}

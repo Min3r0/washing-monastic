@@ -49,6 +49,24 @@
     80
    ],
    "boucle": false
+  },
+  "orbe-de-foi": {
+   "fichier": "ath-orbe-de-foi.png",
+   "images": 9,
+   "largeur": 56,
+   "hauteur": 66,
+   "durees_ms": [
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100
+   ],
+   "boucle": false
   }
  }
 }

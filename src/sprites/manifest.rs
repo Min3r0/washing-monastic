@@ -68,7 +68,7 @@ mod tests {
 
     use super::*;
 
-    const SOURCES: [SheetSource; 10] = [
+    const SOURCES: [SheetSource; 11] = [
         sheet_source!("personnages/moine/hosties", "moine-hosties.json"),
         sheet_source!("personnages/moine/encensoir", "moine-encensoir.json"),
         sheet_source!("personnages/moine/patene", "moine-patene.json"),
@@ -79,6 +79,7 @@ mod tests {
         sheet_source!("effets-armes", "fx-armes.json"),
         sheet_source!("salles", "salles.json"),
         sheet_source!("ath", "ath.json"),
+        sheet_source!("objets", "objets.json"),
     ];
 
     /// Largeur maximale d'une image acceptée par toutes les cartes graphiques.
