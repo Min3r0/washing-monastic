@@ -49,7 +49,7 @@ pub(super) fn wash(
         washed.remaining = WASHED_SECONDS;
         return;
     }
-    set_damage_factor(health, WASHED_DAMAGE_FACTOR);
+    set_washed_factor(health, WASHED_DAMAGE_FACTOR);
     // Un nombre entier, pour garder des pixels nets.
     let scale = (hitbox.radius / DROPS_BODY_RADIUS).round().max(1.0);
     let drops = commands
@@ -73,7 +73,7 @@ fn dry_washed_enemies(
     for (entity, mut washed, mut health) in &mut enemies {
         washed.remaining -= time.delta_secs();
         if washed.remaining <= 0.0 {
-            set_damage_factor(&mut health, 1.0);
+            set_washed_factor(&mut health, 1.0);
             commands.entity(washed.drops).despawn();
             commands.entity(entity).remove::<Washed>();
         }
@@ -82,6 +82,6 @@ fn dry_washed_enemies(
 
 /// Change la fragilité sans signaler de changement de vie : les ennemis
 /// grimacent dès que leur [`Health`] change, et ce n'est pas un coup.
-fn set_damage_factor(health: &mut Mut<Health>, factor: f32) {
-    health.bypass_change_detection().set_damage_factor(factor);
+fn set_washed_factor(health: &mut Mut<Health>, factor: f32) {
+    health.bypass_change_detection().set_washed_factor(factor);
 }

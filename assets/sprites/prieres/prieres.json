@@ -1,0 +1,162 @@
+{
+  "point_au_sol": [
+    80,
+    137
+  ],
+  "animations": {
+    "icone-benediction": {
+      "fichier": "prieres-icone-benediction.png",
+      "images": 2,
+      "largeur": 40,
+      "hauteur": 40,
+      "durees_ms": [
+        100,
+        100
+      ],
+      "boucle": false
+    },
+    "icone-protection": {
+      "fichier": "prieres-icone-protection.png",
+      "images": 2,
+      "largeur": 40,
+      "hauteur": 40,
+      "durees_ms": [
+        100,
+        100
+      ],
+      "boucle": false
+    },
+    "icone-guerison": {
+      "fichier": "prieres-icone-guerison.png",
+      "images": 2,
+      "largeur": 40,
+      "hauteur": 40,
+      "durees_ms": [
+        100,
+        100
+      ],
+      "boucle": false
+    },
+    "icone-exorcisme": {
+      "fichier": "prieres-icone-exorcisme.png",
+      "images": 2,
+      "largeur": 40,
+      "hauteur": 40,
+      "durees_ms": [
+        100,
+        100
+      ],
+      "boucle": false
+    },
+    "benediction": {
+      "fichier": "prieres-benediction.png",
+      "images": 10,
+      "largeur": 160,
+      "hauteur": 170,
+      "durees_ms": [
+        80,
+        80,
+        80,
+        80,
+        80,
+        80,
+        80,
+        80,
+        80,
+        80
+      ],
+      "boucle": true
+    },
+    "protection-debut": {
+      "fichier": "prieres-protection-debut.png",
+      "images": 4,
+      "largeur": 160,
+      "hauteur": 170,
+      "durees_ms": [
+        50,
+        50,
+        50,
+        50
+      ],
+      "boucle": false
+    },
+    "protection": {
+      "fichier": "prieres-protection.png",
+      "images": 10,
+      "largeur": 160,
+      "hauteur": 170,
+      "durees_ms": [
+        90,
+        90,
+        90,
+        90,
+        90,
+        90,
+        90,
+        90,
+        90,
+        90
+      ],
+      "boucle": true
+    },
+    "protection-fin": {
+      "fichier": "prieres-protection-fin.png",
+      "images": 8,
+      "largeur": 160,
+      "hauteur": 170,
+      "durees_ms": [
+        50,
+        50,
+        50,
+        50,
+        50,
+        50,
+        50,
+        50
+      ],
+      "boucle": false
+    },
+    "guerison": {
+      "fichier": "prieres-guerison.png",
+      "images": 12,
+      "largeur": 160,
+      "hauteur": 170,
+      "durees_ms": [
+        65,
+        65,
+        65,
+        65,
+        65,
+        65,
+        65,
+        65,
+        65,
+        65,
+        65,
+        65
+      ],
+      "boucle": false
+    },
+    "exorcisme": {
+      "fichier": "prieres-exorcisme.png",
+      "images": 12,
+      "largeur": 480,
+      "hauteur": 480,
+      "durees_ms": [
+        50,
+        50,
+        50,
+        50,
+        50,
+        50,
+        50,
+        50,
+        50,
+        50,
+        50,
+        50
+      ],
+      "boucle": false
+    }
+  }
+}

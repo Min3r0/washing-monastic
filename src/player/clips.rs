@@ -17,7 +17,7 @@ const ASPERGILLUM_SHEETS: SheetSource =
     sheet_source!("personnages/moine/goupillon", "moine-goupillon.json");
 
 /// Hauteur du centre du corps au-dessus des pieds, en pixels.
-pub(super) const BODY_HEIGHT: f32 = 45.0;
+pub const BODY_HEIGHT: f32 = 45.0;
 
 /// Une animation vue de face et la même vue de dos.
 struct TwoSided {

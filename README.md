@@ -22,6 +22,8 @@ La première compilation est longue (Bevy est gros), les suivantes sont rapides.
 | Viser               | curseur de la souris                         | stick droit                    |
 | Attaquer            | clic gauche (maintenu)                       | incliner le stick droit        |
 | Changer d'arme      | Tab                                          | (Y)                            |
+| Réciter une prière  | 1 et 2 (rangée du haut, sans Maj)            | LB et RB                       |
+| Changer de prière   | 3 et 4 (rangée du haut, sans Maj)            | croix gauche et croix droite   |
 | Recommencer (mort)  | Espace ou Entrée                             | (A) ou Start                   |
 
 ## Les armes
@@ -61,8 +63,24 @@ sur un nouvel étage.
 
 Chaque ennemi vaincu laisse une flamme qui vole d'elle-même jusqu'au moine et lui donne de la
 foi : 10 pour un fonceur, 15 pour un tireur, 50 pour le Prieur maudit. L'orbe en bas à gauche
-montre la réserve, qui contient 100 de foi au plus : ce qui dépasse est perdu. La foi servira à
+montre la réserve, qui contient 100 de foi au plus : ce qui dépasse est perdu. La foi sert à
 payer les prières. Chaque run commence sans foi.
+
+## Les prières
+
+Le moine emporte deux prières, affichées à droite de l'orbe de foi avec leur touche et leur
+prix. L'icône est grise tant que la foi manque. En attendant le monastère, où on les choisira
+avant la run, on en change à tout moment avec 3 et 4 ou la croix de la manette.
+
+| Prière      | Prix   | Effet                                                                     |
+|-------------|--------|---------------------------------------------------------------------------|
+| bénédiction | 40 foi | tous les coups du moine font 50 % de dégâts en plus pendant 10 secondes   |
+| protection  | 40 foi | une bulle arrête les 2 prochains coups                                    |
+| exorcisme   | 50 foi | une onde de lumière retire 4 points de vie à tous les ennemis proches     |
+| guérison    | 60 foi | rend 2 points de vie                                                      |
+
+Une prière qui ne servirait à rien n'est pas récitée et ne coûte rien : se soigner en pleine
+forme, exorciser sans ennemi à portée, ou relancer une prière qui agit encore.
 
 ## Ennemis
 

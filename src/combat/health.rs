@@ -20,8 +20,13 @@ impl Plugin for HealthPlugin {
 pub struct Health {
     current: f32,
     max: f32,
-    /// Par combien sont multipliés les dégâts reçus.
-    damage_factor: f32,
+    /// Par combien les dégâts reçus sont multipliés (1 : dégâts normaux).
+    fragility: f32,
+    /// Nombre de coups que le bouclier peut encore arrêter.
+    shield: u8,
+    /// Par combien ils le sont encore si elle est lavée (1 : elle est sèche).
+    /// À part, car la bénédiction règle `fragility` à chaque image.
+    washed_factor: f32,
 }
 
 /// Une entité qui reste en jeu quand sa vie tombe à zéro, parce qu'un autre
@@ -43,7 +48,9 @@ impl Health {
         Self {
             current: max,
             max,
-            damage_factor: 1.0,
+            fragility: 1.0,
+            shield: 0,
+            washed_factor: 1.0,
         }
     }
 
@@ -75,16 +82,44 @@ impl Health {
         self.current <= 0.0
     }
 
-    /// Retire `amount` points de vie, sans descendre sous zéro. Une entité
-    /// fragilisée en perd davantage.
+    /// Subit un coup de `amount` points, sans descendre sous zéro. S'il
+    /// reste du bouclier, il arrête le coup en entier.
     pub fn take_damage(&mut self, amount: f32) {
-        self.current = (self.current - amount * self.damage_factor).max(0.0);
+        if self.shield > 0 {
+            self.shield -= 1;
+            return;
+        }
+        self.current = (self.current - amount * self.fragility * self.washed_factor).max(0.0);
     }
 
-    /// Multiplie par `factor` tous les dégâts reçus à partir de maintenant
-    /// (1 : dégâts normaux).
-    pub(super) fn set_damage_factor(&mut self, factor: f32) {
-        self.damage_factor = factor;
+    /// Rend `amount` points de vie, sans dépasser le maximum.
+    pub fn heal(&mut self, amount: f32) {
+        self.current = (self.current + amount).min(self.max);
+    }
+
+    /// Multiplie par `fragility` les dégâts des prochains coups reçus.
+    ///
+    /// Régler les dégâts du côté de la cible vaut pour toutes les armes à la
+    /// fois, sans que chacune ait à connaître les bonus du moine.
+    pub fn set_fragility(&mut self, fragility: f32) {
+        self.fragility = fragility;
+    }
+
+    /// Multiplie par `factor` les dégâts des prochains coups reçus, en plus
+    /// de la fragilité : une cible lavée face à un moine béni cumule les deux.
+    pub(super) fn set_washed_factor(&mut self, factor: f32) {
+        self.washed_factor = factor;
+    }
+
+    /// Nombre de coups que le bouclier peut encore arrêter.
+    #[must_use]
+    pub fn shield(&self) -> u8 {
+        self.shield
+    }
+
+    /// Protège des `hits` prochains coups.
+    pub fn raise_shield(&mut self, hits: u8) {
+        self.shield = hits;
     }
 }
 
@@ -126,14 +161,16 @@ mod tests {
     }
 
     #[test]
-    fn a_weakened_entity_loses_more_health() {
-        let mut health = Health::new(5.0);
-        health.set_damage_factor(1.5);
-        health.take_damage(2.0);
-        assert!((health.current() - 2.0).abs() < 1e-6);
-        health.set_damage_factor(1.0);
+    fn being_washed_adds_to_fragility() {
+        let mut health = Health::new(10.0);
+        health.set_washed_factor(1.5);
+        health.set_fragility(2.0);
         health.take_damage(1.0);
-        assert!((health.current() - 1.0).abs() < 1e-6);
+        assert!((health.current() - 7.0).abs() < 1e-6);
+        // La fin de la bénédiction ne sèche pas la cible.
+        health.set_fragility(1.0);
+        health.take_damage(2.0);
+        assert!((health.current() - 4.0).abs() < 1e-6);
     }
 
     #[test]
@@ -142,6 +179,35 @@ mod tests {
         health.take_damage(5.0);
         assert!(health.current().abs() < 1e-6);
         assert!(health.is_dead());
+    }
+
+    #[test]
+    fn healing_stops_at_full_health() {
+        let mut health = Health::new(6.0);
+        health.take_damage(3.0);
+        health.heal(2.0);
+        assert!((health.current() - 5.0).abs() < 1e-6);
+        health.heal(2.0);
+        assert!((health.current() - 6.0).abs() < 1e-6);
+    }
+
+    #[test]
+    fn a_shield_stops_whole_hits_then_runs_out() {
+        let mut health = Health::new(3.0);
+        health.raise_shield(1);
+        health.take_damage(2.0);
+        assert!((health.current() - 3.0).abs() < 1e-6);
+        assert_eq!(health.shield(), 0);
+        health.take_damage(2.0);
+        assert!((health.current() - 1.0).abs() < 1e-6);
+    }
+
+    #[test]
+    fn fragile_targets_take_more_damage() {
+        let mut health = Health::new(3.0);
+        health.set_fragility(1.5);
+        health.take_damage(1.0);
+        assert!((health.current() - 1.5).abs() < 1e-6);
     }
 
     #[test]
