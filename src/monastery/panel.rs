@@ -98,7 +98,7 @@ pub(super) fn describe_station(
     penances: Res<Penances>,
     mut lines: Query<(&PanelLine, &mut Text)>,
 ) {
-    let description = describe(nearby.0, *weapon, *prayers, &penances);
+    let description = describe(nearby.0, *weapon, *prayers, *penances);
     for (line, mut text) in &mut lines {
         let wanted = match line {
             PanelLine::Title => &description.title,
@@ -115,7 +115,7 @@ fn describe(
     station: Option<Station>,
     carried_weapon: EquippedWeapon,
     prayers: EquippedPrayers,
-    penances: &Penances,
+    penances: Penances,
 ) -> Description {
     match station {
         None => Description {
@@ -172,7 +172,7 @@ mod tests {
             Some(station),
             EquippedWeapon::Hosts,
             EquippedPrayers::default(),
-            &Penances::default(),
+            Penances::default(),
         )
     }
 

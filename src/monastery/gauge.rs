@@ -23,6 +23,10 @@ pub(super) struct Notch(u8);
 
 /// Distance entre la jauge et le haut de la fenêtre, en pixels.
 const GAUGE_TOP: f32 = 12.0;
+const PADDING: f32 = 8.0;
+const CORNER_RADIUS: f32 = 6.0;
+/// Un fond sombre : le texte reste lisible devant le mur et les armes.
+const BACKGROUND: Color = Color::srgba(0.05, 0.03, 0.05, 0.85);
 const TEXT_FONT_SIZE: f32 = 22.0;
 /// Espace entre le texte et les crans, en pixels.
 const TEXT_GAP: f32 = 6.0;
@@ -39,32 +43,47 @@ pub(super) fn spawn_gauge(mut commands: Commands) {
     commands
         .spawn((
             DifficultyGauge,
+            // Une bande sur toute la largeur, pour centrer la jauge.
             Node {
                 position_type: PositionType::Absolute,
                 top: Val::Px(GAUGE_TOP),
                 width: Val::Percent(100.0),
-                flex_direction: FlexDirection::Column,
-                align_items: AlignItems::Center,
-                row_gap: Val::Px(TEXT_GAP),
+                justify_content: JustifyContent::Center,
                 ..default()
             },
         ))
-        .with_children(|gauge| {
-            gauge.spawn((
-                LevelText,
-                Text::default(),
-                TextFont::from_font_size(TEXT_FONT_SIZE),
-            ));
-            gauge
-                .spawn(Node {
-                    column_gap: Val::Px(NOTCH_GAP),
+        .with_children(|band| {
+            band.spawn((
+                Node {
+                    flex_direction: FlexDirection::Column,
+                    align_items: AlignItems::Center,
+                    row_gap: Val::Px(TEXT_GAP),
+                    padding: UiRect::all(Val::Px(PADDING)),
+                    border_radius: BorderRadius::all(Val::Px(CORNER_RADIUS)),
                     ..default()
-                })
-                .with_children(|notches| {
-                    for rank in 0..Penances::max_level() {
-                        notches.spawn(notch(rank));
-                    }
-                });
+                },
+                BackgroundColor(BACKGROUND),
+            ))
+            .with_children(fill_gauge);
+        });
+}
+
+/// Le texte, et les crans en dessous.
+fn fill_gauge(gauge: &mut ChildSpawnerCommands) {
+    gauge.spawn((
+        LevelText,
+        Text::default(),
+        TextFont::from_font_size(TEXT_FONT_SIZE),
+    ));
+    gauge
+        .spawn(Node {
+            column_gap: Val::Px(NOTCH_GAP),
+            ..default()
+        })
+        .with_children(|notches| {
+            for rank in 0..Penances::max_level() {
+                notches.spawn(notch(rank));
+            }
         });
 }
 
@@ -90,7 +109,7 @@ pub(super) fn show_level(
 ) {
     let level = penances.level();
     for mut text in &mut texts {
-        text.set_if_neq(Text(level_text(&penances)));
+        text.set_if_neq(Text(level_text(*penances)));
     }
     for (notch, mut color) in &mut notches {
         color.set_if_neq(BackgroundColor(if notch.0 < level {
@@ -101,7 +120,7 @@ pub(super) fn show_level(
     }
 }
 
-fn level_text(penances: &Penances) -> String {
+fn level_text(penances: Penances) -> String {
     let level = penances.level();
     let max = Penances::max_level();
     if level == 0 {

@@ -19,7 +19,10 @@ const CANDLE_BASE: f32 = 41.0;
 const CUP_SPACING: f32 = 24.0;
 /// Hauteur du milieu du halo, sur les cierges.
 const HALO_HEIGHT: f32 = 58.0;
-/// Les cierges passent devant la herse et devant le halo.
+/// Les herses passent devant le moine dès que ses pieds sont plus hauts que
+/// les leurs : quand il vient du milieu de la salle, il ne cache pas les cierges.
+const FRONT_LEAD: f32 = 60.0;
+/// Les cierges passent devant la herse.
 const CANDLE_DEPTH: f32 = 0.000_04;
 
 /// Les images des herses et des cierges.
@@ -61,7 +64,7 @@ pub(super) struct Candle {
 }
 
 impl Candle {
-    fn is_lit(self, penances: &Penances) -> bool {
+    fn is_lit(self, penances: Penances) -> bool {
         penances.candles(self.penance) > self.rank
     }
 }
@@ -75,12 +78,13 @@ pub(super) fn spawn_racks(mut commands: Commands, look: Res<CandleLook>) {
         let Some((_, rack)) = look.racks.iter().find(|(other, _)| *other == penance) else {
             continue;
         };
-        let depth = depth_of_ground(foot.y);
+        let depth = depth_of_ground(foot.y - FRONT_LEAD);
         commands.spawn((
             RunScoped,
             Highlight {
                 station,
-                center: (foot + Vec2::Y * HALO_HEIGHT).extend(depth),
+                // Lui reste derrière le moine.
+                center: (foot + Vec2::Y * HALO_HEIGHT).extend(depth_of_ground(foot.y)),
             },
             Sprite::from_image(rack.clone()),
             Anchor::BOTTOM_CENTER,
@@ -115,7 +119,7 @@ pub(super) fn light_candles(
     mut candles: Query<(&Candle, &mut SpriteAnimation)>,
 ) {
     for (candle, mut animation) in &mut candles {
-        animation.play(if candle.is_lit(&penances) {
+        animation.play(if candle.is_lit(*penances) {
             &look.lit
         } else {
             &look.unlit

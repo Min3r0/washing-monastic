@@ -139,13 +139,13 @@ impl Penances {
 
     /// Le niveau de difficulté : le nombre total de cierges allumés.
     #[must_use]
-    pub fn level(&self) -> u8 {
+    pub fn level(self) -> u8 {
         self.candles.iter().sum()
     }
 
     /// Nombre de cierges allumés pour `penance`.
     #[must_use]
-    pub fn candles(&self, penance: Penance) -> u8 {
+    pub fn candles(self, penance: Penance) -> u8 {
         self.candles[penance.index()]
     }
 
@@ -163,41 +163,41 @@ impl Penances {
 
     /// Par combien est multipliée la vitesse de marche des ennemis.
     #[must_use]
-    pub fn enemy_speed_factor(&self) -> f32 {
+    pub fn enemy_speed_factor(self) -> f32 {
         1.0 + HASTE_PER_CANDLE * self.strength(Penance::Haste)
     }
 
     /// Nombre d'ennemis ajoutés à chaque salle de combat.
     #[must_use]
-    pub fn extra_enemies(&self) -> u8 {
+    pub fn extra_enemies(self) -> u8 {
         LEGION_PER_CANDLE * self.candles(Penance::Legion)
     }
 
     /// Par combien est multipliée la vie des ennemis.
     #[must_use]
-    pub fn enemy_health_factor(&self) -> f32 {
+    pub fn enemy_health_factor(self) -> f32 {
         1.0 + ENDURANCE_PER_CANDLE * self.strength(Penance::Endurance)
     }
 
     /// Par combien sont multipliés les dégâts que reçoit le moine.
     #[must_use]
-    pub fn damage_taken_factor(&self) -> f32 {
+    pub fn damage_taken_factor(self) -> f32 {
         1.0 + MORTIFICATION_PER_CANDLE * self.strength(Penance::Mortification)
     }
 
     /// Par combien sont multipliés les soins du moine.
     #[must_use]
-    pub fn healing_factor(&self) -> f32 {
+    pub fn healing_factor(self) -> f32 {
         1.0 - FASTING_PER_CANDLE * self.strength(Penance::Fasting)
     }
 
     /// Deniers en plus que laissent les ennemis, en pour cent.
     #[must_use]
-    pub fn extra_coins_percent(&self) -> u32 {
+    pub fn extra_coins_percent(self) -> u32 {
         COINS_PERCENT_PER_LEVEL * u32::from(self.level())
     }
 
-    fn strength(&self, penance: Penance) -> f32 {
+    fn strength(self, penance: Penance) -> f32 {
         f32::from(self.candles(penance))
     }
 }
