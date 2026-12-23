@@ -12,8 +12,10 @@ use bevy::prelude::*;
 use crate::sprites::{SheetSource, sheet_source};
 
 mod aspergillum;
+mod attack_speed;
 mod censer;
 mod contact;
+mod critical;
 mod flash;
 mod health;
 mod hits;
@@ -26,10 +28,12 @@ mod recovery;
 mod weapon;
 
 pub use aspergillum::AspergillumSwing;
+pub use attack_speed::AttackSpeed;
 #[cfg(test)]
 pub(crate) use censer::TURN_SECONDS as CENSER_TURN_SECONDS;
 pub use censer::{CenserSwing, Incensed};
 pub use contact::ContactDamage;
+pub use critical::CriticalLabel;
 pub use flash::HurtFlash;
 pub use health::{DeathClip, Health, KeepWhenDead};
 pub use hits::{Hitbox, Team};
@@ -53,20 +57,23 @@ pub struct CombatPlugin;
 
 impl Plugin for CombatPlugin {
     fn build(&self, app: &mut App) {
-        app.init_resource::<EquippedWeapon>().add_plugins((
-            hosts::HostsPlugin,
-            censer::CenserPlugin,
-            paten::PatenPlugin,
-            monstrance::MonstrancePlugin,
-            aspergillum::AspergillumPlugin,
-            knockback::KnockbackPlugin,
-            projectile::ProjectilePlugin,
-            hits::HitsPlugin,
-            contact::ContactPlugin,
-            flash::FlashPlugin,
-            recovery::RecoveryPlugin,
-            health::HealthPlugin,
-        ));
+        app.init_resource::<EquippedWeapon>()
+            .init_resource::<AttackSpeed>()
+            .add_plugins((
+                hosts::HostsPlugin,
+                censer::CenserPlugin,
+                paten::PatenPlugin,
+                monstrance::MonstrancePlugin,
+                aspergillum::AspergillumPlugin,
+                knockback::KnockbackPlugin,
+                projectile::ProjectilePlugin,
+                hits::HitsPlugin,
+                contact::ContactPlugin,
+                critical::CriticalPlugin,
+                flash::FlashPlugin,
+                recovery::RecoveryPlugin,
+                health::HealthPlugin,
+            ));
         order_combat_sets(app);
     }
 }

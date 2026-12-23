@@ -19,6 +19,8 @@ pub mod obstacles;
 pub mod penances;
 pub mod player;
 pub mod prayers;
+pub mod ranks;
+mod rng;
 pub mod run;
 pub mod save;
 pub mod sprites;
@@ -44,6 +46,8 @@ impl Plugin for GamePlugin {
             run::RunPlugin,
             save::SavePlugin::default(),
             sprites::SpritesPlugin,
-        ));
+        ))
+        // À part : Bevy n'accepte pas plus de 15 éléments à la suite.
+        .add_plugins(ranks::RanksPlugin);
     }
 }

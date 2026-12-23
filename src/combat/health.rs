@@ -29,7 +29,16 @@ pub struct Health {
     washed_factor: f32,
     /// Par combien les soins reçus sont multipliés (1 : soins normaux).
     healing_factor: f32,
+    /// Par combien ils le sont encore selon la force de l'attaquant.
+    might: f32,
+    /// Le prochain coup reçu sera critique.
+    is_exposed: bool,
+    /// Un coup critique vient de porter, et il reste à le montrer.
+    was_struck_critically: bool,
 }
+
+/// Par combien un coup critique multiplie les dégâts.
+const CRITICAL_FACTOR: f32 = 2.0;
 
 /// Une entité qui reste en jeu quand sa vie tombe à zéro, parce qu'un autre
 /// module s'occupe de sa mort (le moine : l'écran de fin de run).
@@ -54,6 +63,9 @@ impl Health {
             shield: 0,
             washed_factor: 1.0,
             healing_factor: 1.0,
+            might: 1.0,
+            is_exposed: false,
+            was_struck_critically: false,
         }
     }
 
@@ -105,7 +117,12 @@ impl Health {
             self.shield -= 1;
             return;
         }
-        self.current = (self.current - amount * self.fragility * self.washed_factor).max(0.0);
+        let mut damage = amount * self.fragility * self.washed_factor * self.might;
+        if self.is_exposed {
+            damage *= CRITICAL_FACTOR;
+            self.was_struck_critically = true;
+        }
+        self.current = (self.current - damage).max(0.0);
     }
 
     /// Rend `amount` points de vie (plus ou moins, selon son facteur de
@@ -126,6 +143,20 @@ impl Health {
     /// de la fragilité : une cible lavée face à un moine béni cumule les deux.
     pub(super) fn set_washed_factor(&mut self, factor: f32) {
         self.washed_factor = factor;
+    }
+
+    /// Prépare les coups de cette image : leur force, et s'ils sont critiques.
+    ///
+    /// Comme la fragilité, c'est réglé du côté de la cible : cela vaut pour
+    /// toutes les armes et toutes les prières.
+    pub fn face_blows(&mut self, might: f32, critical: bool) {
+        self.might = might;
+        self.is_exposed = critical;
+    }
+
+    /// Dit si un coup critique a porté depuis la dernière fois.
+    pub(super) fn take_critical_strike(&mut self) -> bool {
+        std::mem::take(&mut self.was_struck_critically)
     }
 
     /// Nombre de coups que le bouclier peut encore arrêter.
@@ -242,6 +273,21 @@ mod tests {
         health.set_fragility(1.5);
         health.take_damage(1.0);
         assert!((health.current() - 1.5).abs() < 1e-6);
+    }
+
+    #[test]
+    fn might_and_critical_hits_multiply_the_damage() {
+        let mut health = Health::new(10.0);
+        health.face_blows(1.5, false);
+        health.take_damage(1.0);
+        assert!((health.current() - 8.5).abs() < 1e-6);
+        assert!(!health.take_critical_strike());
+
+        health.face_blows(1.5, true);
+        health.take_damage(1.0);
+        assert!((health.current() - 5.5).abs() < 1e-6);
+        assert!(health.take_critical_strike());
+        assert!(!health.take_critical_strike(), "montré une seule fois");
     }
 
     #[test]

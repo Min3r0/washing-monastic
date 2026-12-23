@@ -7,6 +7,7 @@
 
 use bevy::prelude::*;
 
+use super::attack_speed::AttackClock;
 use super::recovery::inflict;
 use super::{
     CombatSet, EquippedWeapon, Health, HitRecovery, Hitbox, Knockback, Team, WEAPON_EFFECTS,
@@ -78,7 +79,7 @@ impl FromWorld for AspergillumClips {
 }
 
 fn swing_aspergillums(
-    time: Res<Time>,
+    clock: AttackClock,
     fire: Res<FireIntent>,
     aim: Res<AimIntent>,
     weapon: Res<EquippedWeapon>,
@@ -95,7 +96,7 @@ fn swing_aspergillums(
         let aimed = aim.direction_from(origin);
         // Le bras se repose même si le moine a changé d'arme : en changer
         // deux fois ne fait pas gagner de coup.
-        if let Some(direction) = swing.advance(time.delta_secs(), fire.0 && can_swing, aimed) {
+        if let Some(direction) = swing.advance(clock.delta_secs(), fire.0 && can_swing, aimed) {
             splashes.write(Splash(Cone { origin, direction }));
         }
     }

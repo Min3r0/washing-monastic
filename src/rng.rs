@@ -7,13 +7,13 @@
 
 /// Tirage de nombres pseudo-aléatoires, entièrement déterminé par sa graine.
 #[derive(Debug, Clone)]
-pub(super) struct SeededRng {
+pub(crate) struct SeededRng {
     state: u64,
 }
 
 impl SeededRng {
     /// Un générateur qui démarre à `seed`.
-    pub(super) fn new(seed: u64) -> Self {
+    pub(crate) fn new(seed: u64) -> Self {
         Self { state: seed }
     }
 
@@ -27,7 +27,7 @@ impl SeededRng {
     }
 
     /// Un entier entre `min` et `max` inclus.
-    pub(super) fn range(&mut self, min: u32, max: u32) -> u32 {
+    pub(crate) fn range(&mut self, min: u32, max: u32) -> u32 {
         if max <= min {
             return min;
         }
@@ -39,13 +39,13 @@ impl SeededRng {
     }
 
     /// Un index au hasard dans une liste de `len` éléments (`len` > 0).
-    pub(super) fn index(&mut self, len: usize) -> usize {
+    pub(crate) fn index(&mut self, len: usize) -> usize {
         let max = u32::try_from(len.saturating_sub(1)).unwrap_or(u32::MAX);
         usize::try_from(self.range(0, max)).unwrap_or(0)
     }
 
     /// Un nombre à virgule entre `min` et `max`.
-    pub(super) fn range_f32(&mut self, min: f32, max: f32) -> f32 {
+    pub(crate) fn range_f32(&mut self, min: f32, max: f32) -> f32 {
         // 24 bits : exactement la précision d'un f32 entre 0 et 1.
         let bits = u32::try_from(self.next_u64() >> 40).unwrap_or(0);
         #[expect(

@@ -35,7 +35,6 @@ mod hud;
 mod layout;
 mod look;
 mod masonry;
-mod rng;
 mod rooms;
 mod victory;
 mod visuals;

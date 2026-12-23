@@ -7,7 +7,7 @@
 use bevy::prelude::*;
 
 use super::layout::{FloorLayout, RoomKind, RoomLayout, doors_of};
-use super::rng::SeededRng;
+use crate::rng::SeededRng;
 
 /// Un meuble ou un vestige.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
