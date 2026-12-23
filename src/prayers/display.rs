@@ -6,7 +6,7 @@ use bevy::prelude::*;
 
 use super::{Blessing, EquippedPrayers, Prayer, PrayerSet, protection};
 use crate::combat::Health;
-use crate::controls::PRAYER_SLOTS;
+use crate::controls::{InputDevice, PRAYER_SLOTS};
 use crate::faith::Faith;
 use crate::player::Player;
 use crate::sprites::{Clip, ClipLoader, PRAYER_SHEETS, Pivot};
@@ -21,6 +21,7 @@ impl Plugin for DisplayPlugin {
             .add_systems(
                 Update,
                 (
+                    write_keys.run_if(resource_changed::<InputDevice>),
                     write_labels.run_if(resource_changed::<EquippedPrayers>),
                     show_icons,
                     show_time_left,
@@ -39,8 +40,6 @@ const SLOT_WIDTH: f32 = 100.0;
 /// Espace entre deux lignes d'une case.
 const LINE_GAP: f32 = 3.0;
 const FONT_SIZE: f32 = 14.0;
-/// Les touches de chaque case, au clavier et à la manette.
-const SLOT_KEYS: [&str; PRAYER_SLOTS] = ["1 / LB", "2 / RB"];
 /// Taille de la barre de temps restant.
 const TIME_BAR_SIZE: Vec2 = Vec2::new(80.0, 5.0);
 const TIME_BAR_BACKGROUND: Color = Color::srgba(0.05, 0.03, 0.05, 0.8);
@@ -54,6 +53,10 @@ pub(super) struct SlotIcon {
     /// Ce que l'icône montre : quelle prière, et si on peut la payer.
     pub(super) shown: Option<(Prayer, bool)>,
 }
+
+/// La touche qui récite la prière de la case.
+#[derive(Component, Debug)]
+pub(super) struct SlotKey(usize);
 
 /// Le nom et le prix de la prière de la case.
 #[derive(Component, Debug)]
@@ -92,7 +95,7 @@ fn spawn_slots(mut commands: Commands, icons: Res<PrayerIcons>) {
             ..default()
         })
         .with_children(|row| {
-            for (slot, keys) in SLOT_KEYS.into_iter().enumerate() {
+            for slot in 0..PRAYER_SLOTS {
                 row.spawn(Node {
                     width: Val::Px(SLOT_WIDTH),
                     flex_direction: FlexDirection::Column,
@@ -101,7 +104,11 @@ fn spawn_slots(mut commands: Commands, icons: Res<PrayerIcons>) {
                     ..default()
                 })
                 .with_children(|column| {
-                    column.spawn((Text::new(keys), TextFont::from_font_size(FONT_SIZE)));
+                    column.spawn((
+                        SlotKey(slot),
+                        Text::default(),
+                        TextFont::from_font_size(FONT_SIZE),
+                    ));
                     column.spawn((SlotIcon { slot, shown: None }, any_icon.ui_node()));
                     column.spawn(time_bar(slot));
                     column.spawn((
@@ -135,6 +142,12 @@ fn time_bar(slot: usize) -> impl Bundle {
             BackgroundColor(GOLD),
         )],
     )
+}
+
+fn write_keys(device: Res<InputDevice>, mut keys: Query<(&SlotKey, &mut Text)>) {
+    for (key, mut text) in &mut keys {
+        device.prayer_key(key.0).clone_into(&mut text.0);
+    }
 }
 
 fn write_labels(equipped: Res<EquippedPrayers>, mut labels: Query<(&SlotLabel, &mut Text)>) {

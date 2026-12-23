@@ -5,16 +5,21 @@
 //! [`PrayerIntent`] et [`ConfirmIntent`]. On peut ainsi
 //! changer les touches, ou ajouter un autre périphérique, sans toucher au code
 //! du moine ni à celui du combat.
+//!
+//! Pour écrire une touche à l'écran, ils la demandent à [`InputDevice`], le
+//! dernier périphérique utilisé.
 
 use bevy::prelude::*;
 
 mod aim;
 mod confirm;
+mod device;
 mod movement;
 mod prayers;
 
 pub use aim::{AimIntent, FireIntent};
 pub use confirm::ConfirmIntent;
+pub use device::InputDevice;
 pub use movement::MovementIntent;
 pub use prayers::{PRAYER_SLOTS, PrayerIntent};
 
@@ -28,6 +33,7 @@ impl Plugin for ControlsPlugin {
             .init_resource::<FireIntent>()
             .init_resource::<PrayerIntent>()
             .init_resource::<ConfirmIntent>()
+            .init_resource::<InputDevice>()
             .add_systems(
                 Update,
                 (
@@ -36,6 +42,7 @@ impl Plugin for ControlsPlugin {
                     aim::read_fire_intent,
                     prayers::read_prayer_intent,
                     confirm::read_confirm_intent,
+                    device::detect_input_device,
                 )
                     .in_set(ControlsSet),
             );

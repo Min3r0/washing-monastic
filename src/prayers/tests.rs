@@ -249,3 +249,22 @@ fn icons_turn_grey_when_faith_runs_out() {
     recite(&mut app);
     assert!(shown(&mut app).contains(&(Prayer::Healing, false)));
 }
+
+#[test]
+fn the_slots_show_the_keys_of_the_last_device() {
+    let (mut app, _) = test_app([Prayer::Blessing, Prayer::Healing], 0);
+    for (device, expected) in [
+        (InputDevice::Gamepad, ["LB", "RB"]),
+        (InputDevice::KeyboardMouse, ["A", "E"]),
+    ] {
+        app.insert_resource(device);
+        app.update();
+        let world = app.world_mut();
+        let keys: Vec<&str> = world
+            .query_filtered::<&Text, With<display::SlotKey>>()
+            .iter(world)
+            .map(|text| text.0.as_str())
+            .collect();
+        assert_eq!(keys, expected);
+    }
+}

@@ -4,7 +4,7 @@
 use bevy::prelude::*;
 use bevy::time::Real;
 
-use super::RunState;
+use super::{RunState, return_hint};
 use crate::controls::{ConfirmIntent, ControlsSet};
 
 /// Fige le jeu à la mort du moine et le ramène au monastère quand le joueur valide.
@@ -45,7 +45,6 @@ const BACKDROP_COLOR: Color = Color::srgba(0.0, 0.0, 0.0, 0.7);
 /// Rouge sombre du titre.
 const TITLE_COLOR: Color = Color::srgb(0.85, 0.25, 0.2);
 const TITLE_FONT_SIZE: f32 = 56.0;
-const HINT_FONT_SIZE: f32 = 24.0;
 /// Espace entre le titre et la consigne, en pixels.
 const TEXT_GAP: f32 = 24.0;
 
@@ -86,10 +85,7 @@ fn spawn_game_over_screen(mut commands: Commands) {
                 TextFont::from_font_size(TITLE_FONT_SIZE),
                 TextColor(TITLE_COLOR),
             ),
-            (
-                Text::new("Espace ou (A) pour rentrer au monastere"),
-                TextFont::from_font_size(HINT_FONT_SIZE),
-            ),
+            return_hint(),
         ],
     ));
 }

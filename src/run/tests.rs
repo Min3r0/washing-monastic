@@ -7,7 +7,7 @@ use bevy::time::TimeUpdateStrategy;
 
 use super::*;
 use crate::combat::{CombatPlugin, Health};
-use crate::controls::{AimIntent, ConfirmIntent, FireIntent, MovementIntent};
+use crate::controls::{AimIntent, ConfirmIntent, FireIntent, InputDevice, MovementIntent};
 use crate::dungeon::{DungeonPlugin, FloorSeed, Room, SeedLabel};
 use crate::enemies::EnemiesPlugin;
 use crate::faith::Faith;
@@ -181,4 +181,27 @@ fn a_new_run_shows_its_own_seed() {
         .map(|text| text.0.clone())
         .collect();
     assert_eq!(labels, vec![format!("Graine : {seed} - Difficulte : 0")]);
+}
+
+#[test]
+fn the_end_screen_shows_the_key_of_the_last_device() {
+    let mut app = test_app();
+    kill_the_monk(&mut app);
+    for (device, expected) in [
+        (
+            InputDevice::KeyboardMouse,
+            "Espace pour rentrer au monastere",
+        ),
+        (InputDevice::Gamepad, "(A) pour rentrer au monastere"),
+    ] {
+        app.insert_resource(device);
+        app.update();
+        let world = app.world_mut();
+        let hints: Vec<&str> = world
+            .query_filtered::<&Text, With<ReturnHint>>()
+            .iter(world)
+            .map(|text| text.0.as_str())
+            .collect();
+        assert_eq!(hints, vec![expected]);
+    }
 }

@@ -22,9 +22,12 @@ La première compilation est longue (Bevy est gros), les suivantes sont rapides.
 | Viser               | curseur de la souris                         | stick droit                    |
 | Attaquer            | clic gauche (maintenu)                       | incliner le stick droit        |
 | Charger un coup     | garder le clic gauche, crosse et férule      | garder le stick incliné        |
-| Réciter une prière  | 1 et 2 (rangée du haut, sans Maj)            | LB et RB                       |
-| Améliorer une arme  | 1 et 2, devant son socle au monastère        | LB et RB                       |
+| Réciter une prière  | A et E (AZERTY) / Q et E (QWERTY)            | LB et RB                       |
+| Améliorer une arme  | les mêmes, devant son socle au monastère     | LB et RB                       |
 | Valider             | Espace ou Entrée                             | (A) ou Start                   |
+
+Les touches affichées dans le jeu suivent le dernier périphérique utilisé : celles du clavier dès
+qu'on appuie sur une touche ou qu'on bouge la souris, celles de la manette dès qu'on s'en sert.
 
 ## Le monastère
 
@@ -33,13 +36,13 @@ quand il s'approche de quelque chose, un panneau en bas de l'écran explique ce 
 touche presser.
 
 - **À gauche, les armes** : valider devant un socle pour prendre l'arme. On peut l'essayer sur place.
-  1 ou 2 (LB ou RB) pour l'améliorer (voir [Les améliorations](#les-améliorations-des-armes)).
-- **À droite, les prières** : 1 ou 2 (LB ou RB) devant un lutrin pour emporter la prière dans cette
+  A ou E (LB ou RB) pour l'améliorer (voir [Les améliorations](#les-améliorations-des-armes)).
+- **À droite, les prières** : A ou E (LB ou RB) devant un lutrin pour emporter la prière dans cette
   case. Si le moine l'a déjà dans l'autre case, les deux prières échangent leur place.
-- **En bas à droite, les cinq autels des stats** : 2 ou RB pour placer un point, 1 ou LB pour le reprendre
+- **En bas à droite, les cinq autels des stats** : E ou RB pour placer un point, A ou LB pour le reprendre
   (voir [Les grades et les stats](#les-grades-et-les-stats)).
 - **Au milieu, la porte scellée** : valider pour partir en run.
-- **En bas à gauche, les pénitences** : 1 (LB) éteint un cierge, 2 (RB) en allume un. Voir plus bas.
+- **En bas à gauche, les pénitences** : A (LB) éteint un cierge, E (RB) en allume un. Voir plus bas.
 
 L'arme et les prières emportées apparaissent en transparence à leur place. Elles sont gardées d'une
 run à l'autre, même quand on ferme le jeu (voir [La sauvegarde](#la-sauvegarde)).

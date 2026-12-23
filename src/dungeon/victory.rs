@@ -7,7 +7,7 @@ use bevy::prelude::*;
 
 use super::rooms::{RoomStatus, floor_purified};
 use crate::controls::ConfirmIntent;
-use crate::run::{RunScoped, RunState};
+use crate::run::{RunScoped, RunState, return_hint};
 
 /// Annonce affichée quand tout l'étage est purifié.
 #[derive(Component, Debug)]
@@ -15,7 +15,6 @@ use crate::run::{RunScoped, RunState};
 pub struct FloorPurifiedBanner;
 
 const TITLE_FONT_SIZE: f32 = 48.0;
-const HINT_FONT_SIZE: f32 = 24.0;
 /// Hauteur de l'annonce, en pourcentage de la fenêtre depuis le haut.
 const TOP_PERCENT: f32 = 20.0;
 /// Espace entre l'annonce et la consigne, en pixels.
@@ -51,10 +50,7 @@ pub(super) fn announce_floor_purified(
                 TextFont::from_font_size(TITLE_FONT_SIZE),
                 TextColor(TITLE_COLOR),
             ),
-            (
-                Text::new("Espace ou (A) pour rentrer au monastere"),
-                TextFont::from_font_size(HINT_FONT_SIZE),
-            ),
+            return_hint(),
         ],
     ));
 }

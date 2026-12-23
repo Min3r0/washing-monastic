@@ -12,7 +12,7 @@ use bevy::ecs::query::QueryData;
 use bevy::prelude::*;
 
 use crate::combat::{CombatSet, Health};
-use crate::controls::{ControlsSet, PrayerIntent};
+use crate::controls::{ControlsSet, InputDevice, PrayerIntent};
 use crate::faith::{Faith, FaithSet};
 use crate::player::{PLAYER_BODY_HEIGHT, Player};
 use crate::ranks::MonkStats;
@@ -38,6 +38,7 @@ impl Plugin for PrayersPlugin {
     fn build(&self, app: &mut App) {
         app.init_resource::<EquippedPrayers>()
             .init_resource::<MonkStats>()
+            .init_resource::<InputDevice>()
             .init_resource::<PrayerClips>()
             .add_plugins((
                 blessing::BlessingPlugin,

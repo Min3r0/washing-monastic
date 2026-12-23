@@ -18,7 +18,7 @@
 use bevy::prelude::*;
 
 use crate::combat::CombatSet;
-use crate::controls::ControlsSet;
+use crate::controls::{ControlsSet, InputDevice};
 use crate::penances::Penances;
 use crate::ranks::{Career, MonkStats};
 use crate::run::RunState;
@@ -45,6 +45,7 @@ impl Plugin for MonasteryPlugin {
             .init_resource::<Penances>()
             .init_resource::<Career>()
             .init_resource::<MonkStats>()
+            .init_resource::<InputDevice>()
             .init_resource::<hall::HallLook>()
             .init_resource::<candles::CandleLook>()
             .add_systems(

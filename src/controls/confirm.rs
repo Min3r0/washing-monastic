@@ -3,6 +3,8 @@
 
 use bevy::prelude::*;
 
+use super::InputDevice;
+
 /// Vrai uniquement à l'image où le joueur valide (la touche vient d'être
 /// enfoncée) : garder la touche appuyée ne valide pas en boucle.
 #[derive(Resource, Debug, Default, Clone, Copy, PartialEq, Eq)]
@@ -11,6 +13,17 @@ pub struct ConfirmIntent(pub bool);
 const CONFIRM_KEYS: [KeyCode; 3] = [KeyCode::Enter, KeyCode::NumpadEnter, KeyCode::Space];
 /// `South` est le bouton du bas : (A) sur une manette Xbox, (X) sur une manette Sony.
 const CONFIRM_BUTTONS: [GamepadButton; 2] = [GamepadButton::South, GamepadButton::Start];
+
+impl InputDevice {
+    /// La touche de validation à écrire à l'écran.
+    #[must_use]
+    pub const fn confirm_key(self) -> &'static str {
+        match self {
+            Self::KeyboardMouse => "Espace",
+            Self::Gamepad => "(A)",
+        }
+    }
+}
 
 pub(super) fn read_confirm_intent(
     keyboard: Res<ButtonInput<KeyCode>>,
