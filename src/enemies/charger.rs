@@ -1,4 +1,5 @@
-//! Fonceur (goule, possédé) : court droit sur le moine.
+//! Fonceur (goule, possédé) : court droit sur le moine, en contournant les
+//! obstacles.
 //!
 //! Plus lent que le moine, pour qu'on puisse le distancer en tirant. Au
 //! contact, il le frappe.
@@ -8,6 +9,7 @@ use bevy::prelude::*;
 use super::{Emerging, Enemy, emerging_body, faces_right, player_position};
 use crate::combat::{ContactDamage, DeathClip, Health, Hitbox, Incensed, Knockback, Team};
 use crate::faith::FaithReward;
+use crate::obstacles::Obstacles;
 use crate::player::Player;
 use crate::sprites::{
     Clip, ClipLoader, Pivot, SHADOW_IMAGE, SheetSource, SpriteAnimation, sheet_source,
@@ -105,6 +107,7 @@ pub(super) fn spawn_charger(commands: &mut Commands, assets: &ChargerAssets, pos
 
 fn move_chargers(
     time: Res<Time>,
+    obstacles: Res<Obstacles>,
     players: Query<&Transform, (With<Player>, Without<Enemy>)>,
     mut chargers: Query<
         (&mut Transform, Has<Incensed>),
@@ -118,7 +121,13 @@ fn move_chargers(
     for (mut transform, is_incensed) in &mut chargers {
         let max_step = max_step * Incensed::speed_factor(is_incensed);
         let position = transform.translation.truncate();
-        transform.translation += charge_step(position, target, max_step).extend(0.0);
+        let waypoint = obstacles.next_step_towards(position, target, CHARGER_RADIUS);
+        let step = if waypoint == target {
+            charge_step(position, target, max_step)
+        } else {
+            (waypoint - position).clamp_length_max(max_step)
+        };
+        transform.translation += step.extend(0.0);
     }
 }
 

@@ -117,9 +117,24 @@ Chaque partie génère un étage de 5 à 8 salles de tailles variées, reliées 
 
 - Tu commences dans une salle calme (sol clair).
 - Quand tu entres dans une salle sombre, des barrières magiques ferment ses portes et des ennemis apparaissent.
+- Certaines salles, un peu plus grandes, ont des obstacles en leur milieu (voir plus bas).
 - Une fois tous les ennemis vaincus, la salle est **purifiée** : son sol s'éclaircit et les barrières se dissipent.
 - La salle au sol rougeâtre, la plus grande et la plus éloignée, est celle du boss. Une barrière la ferme tant que toutes les autres salles ne sont pas purifiées.
 - Quand toutes les salles sont purifiées, « Étage purifié ! » s'affiche.
+
+### Obstacles
+
+Deux salles de combat sur trois environ ont des colonnes, des rangées de bancs ou une statue en
+leur milieu. Personne ne passe au travers : les ennemis les contournent.
+
+| Obstacle        | Hauteur | Tirs, patène et rayon         | Goupillon        |
+|-----------------|---------|-------------------------------|------------------|
+| colonne, statue | haut    | arrêtés ; la patène y ricoche | arrêté           |
+| banc            | bas     | passent au-dessus             | passe au-dessus  |
+
+Derrière une colonne ou une statue, tu es à l'abri des maléfices : le tireur doit en faire le
+tour pour te revoir. L'encensoir, son encens et l'exorcisme atteignent les ennemis même de
+l'autre côté d'un obstacle, et la patène passe par-dessus quand elle revient.
 
 ### Minicarte
 

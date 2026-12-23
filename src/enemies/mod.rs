@@ -10,6 +10,7 @@
 use bevy::ecs::system::SystemParam;
 use bevy::prelude::*;
 
+use crate::obstacles::Obstacles;
 use crate::player::Player;
 use crate::run::RunScoped;
 use crate::sprites::{
@@ -32,6 +33,7 @@ pub struct EnemiesPlugin;
 impl Plugin for EnemiesPlugin {
     fn build(&self, app: &mut App) {
         app.init_resource::<ArrivalSeal>()
+            .init_resource::<Obstacles>()
             .add_plugins((
                 boss::BossPlugin,
                 charger::ChargerPlugin,

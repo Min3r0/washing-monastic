@@ -11,6 +11,7 @@
 use bevy::prelude::*;
 
 use super::encounters::{EnemySpawn, plan_encounter};
+use super::furnishing::{Arrangement, ObstacleSpot, draw_arrangement, solids};
 use super::rng::SeededRng;
 
 /// Nombre de salles d'un étage, départ et boss compris.
@@ -19,12 +20,15 @@ const MAX_ROOMS: u32 = 8;
 
 /// Écart entre les centres de deux cases voisines de la grille, en pixels.
 /// Plus grand que la plus grande salle : deux salles ne se touchent jamais.
-const CELL_SPACING: Vec2 = Vec2::new(1450.0, 1050.0);
+const CELL_SPACING: Vec2 = Vec2::new(1530.0, 1090.0);
 /// Les tailles de salle sont des multiples de ce pas, en pixels.
 const SIZE_STEP: f32 = 40.0;
 /// Taille minimale et maximale du sol d'une salle normale, en pas de [`SIZE_STEP`].
 const MIN_ROOM_STEPS: UVec2 = UVec2::new(14, 10);
 const MAX_ROOM_STEPS: UVec2 = UVec2::new(26, 19);
+/// Agrandissement d'une salle qui a des obstacles, en pas de [`SIZE_STEP`] :
+/// il reste de la place pour se battre autour.
+const FURNISHED_EXTRA_STEPS: UVec2 = UVec2::new(4, 2);
 /// Taille du sol de la salle du boss : la plus grande de l'étage.
 const BOSS_ROOM_SIZE: Vec2 = Vec2::new(1240.0, 880.0);
 
@@ -32,6 +36,9 @@ const BOSS_ROOM_SIZE: Vec2 = Vec2::new(1240.0, 880.0);
 pub(super) const WALL_THICKNESS: f32 = 24.0;
 /// Largeur du sol d'un couloir (et donc d'une porte), en pixels.
 const CORRIDOR_WIDTH: f32 = 120.0;
+
+/// Mélangé à la graine de l'étage pour obtenir celle des obstacles.
+const OBSTACLES_SALT: u64 = 0x0B57_AC1E;
 
 /// Les quatre voisins d'une case de la grille.
 const NEIGHBOURS: [IVec2; 4] = [IVec2::X, IVec2::NEG_X, IVec2::Y, IVec2::NEG_Y];
@@ -54,6 +61,8 @@ pub struct RoomLayout {
     pub kind: RoomKind,
     /// Le sol de la salle (sans les murs), en pixels.
     pub floor: Rect,
+    /// Les obstacles au milieu de la salle (aucun dans certaines).
+    pub obstacles: Vec<ObstacleSpot>,
     /// Les ennemis qui apparaissent quand le moine entre.
     pub encounter: Vec<EnemySpawn>,
 }
@@ -88,12 +97,13 @@ impl FloorLayout {
         let tree = RoomTree::grow(&mut rng, room_count);
         let boss = tree.farthest_from_start();
 
+        let arrangements = draw_arrangements(seed, tree.cells.len(), boss);
         let floors: Vec<Rect> = (0..tree.cells.len())
             .map(|index| {
                 let size = if index == boss {
                     BOSS_ROOM_SIZE
                 } else {
-                    random_room_size(&mut rng)
+                    random_room_size(&mut rng, arrangements[index].is_some())
                 };
                 Rect::from_center_size(tree.cells[index].as_vec2() * CELL_SPACING, size)
             })
@@ -117,10 +127,14 @@ impl FloorLayout {
                 let doors: Vec<Vec2> = doors_of(&corridors, index)
                     .map(|door| door.center())
                     .collect();
+                let obstacles = arrangements[index]
+                    .map(|arrangement| arrangement.place_in(floor))
+                    .unwrap_or_default();
                 RoomLayout {
                     kind,
                     floor,
-                    encounter: plan_encounter(&mut rng, kind, floor, &doors),
+                    encounter: plan_encounter(&mut rng, kind, floor, &doors, &solids(&obstacles)),
+                    obstacles,
                 }
             })
             .collect();
@@ -182,12 +196,29 @@ impl RoomTree {
     }
 }
 
-/// Une taille de salle normale au hasard.
-fn random_room_size(rng: &mut SeededRng) -> Vec2 {
-    let steps = UVec2::new(
-        rng.range(MIN_ROOM_STEPS.x, MAX_ROOM_STEPS.x),
-        rng.range(MIN_ROOM_STEPS.y, MAX_ROOM_STEPS.y),
-    );
+/// La disposition des obstacles de chaque salle. Seules les salles de combat
+/// en ont : le départ est calme, et le boss a besoin de place pour charger.
+///
+/// Tirées avec leur propre générateur : le plan de l'étage n'en dépend pas.
+fn draw_arrangements(seed: u64, room_count: usize, boss: usize) -> Vec<Option<Arrangement>> {
+    let mut rng = SeededRng::new(seed ^ OBSTACLES_SALT);
+    (0..room_count)
+        .map(|index| draw_arrangement(&mut rng).filter(|_| index != 0 && index != boss))
+        .collect()
+}
+
+/// Une taille de salle normale au hasard, plus grande si elle a des obstacles.
+fn random_room_size(rng: &mut SeededRng, has_obstacles: bool) -> Vec2 {
+    let extra = if has_obstacles {
+        FURNISHED_EXTRA_STEPS
+    } else {
+        UVec2::ZERO
+    };
+    let steps = extra
+        + UVec2::new(
+            rng.range(MIN_ROOM_STEPS.x, MAX_ROOM_STEPS.x),
+            rng.range(MIN_ROOM_STEPS.y, MAX_ROOM_STEPS.y),
+        );
     steps.as_vec2() * SIZE_STEP
 }
 
@@ -320,6 +351,16 @@ mod tests {
                             .is_empty()
                     );
                 }
+            }
+        }
+    }
+
+    #[test]
+    fn corridors_leave_room_for_the_boss_door() {
+        for seed in SEEDS {
+            for corridor in FloorLayout::generate(seed).corridors {
+                let length = corridor.floor.size().max_element();
+                assert!(length >= 230.0, "graine {seed} : couloir de {length}");
             }
         }
     }

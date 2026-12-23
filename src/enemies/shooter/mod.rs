@@ -1,13 +1,15 @@
 //! Tireur (hérétique, sorcière) : garde ses distances et tire sur le moine.
 //!
 //! Il recule si le moine s'approche, avance s'il est trop loin, et lance
-//! régulièrement un maléfice : un projectile lent qu'on peut esquiver.
+//! régulièrement un maléfice : un projectile lent qu'on peut esquiver. Quand
+//! un obstacle lui cache le moine, il le contourne avant de tirer.
 
 use bevy::prelude::*;
 
 use super::{Emerging, Enemy, emerging_body, player_position};
 use crate::combat::{DeathClip, Health, Hitbox, ImpactClip, Incensed, Knockback, Projectile, Team};
 use crate::faith::FaithReward;
+use crate::obstacles::Obstacles;
 use crate::player::Player;
 use crate::sprites::{PROJECTILE_Z, SpriteAnimation};
 
@@ -20,10 +22,12 @@ pub(super) struct ShooterPlugin;
 
 impl Plugin for ShooterPlugin {
     fn build(&self, app: &mut App) {
-        app.init_resource::<ShooterAssets>().add_systems(
-            Update,
-            (move_shooters, fire_curses, look::animate_shooters).chain(),
-        );
+        app.init_resource::<ShooterAssets>()
+            .init_resource::<Obstacles>()
+            .add_systems(
+                Update,
+                (move_shooters, fire_curses, look::animate_shooters).chain(),
+            );
     }
 }
 
@@ -46,6 +50,9 @@ const SHOOTER_RADIUS: f32 = 18.0;
 const MIN_DISTANCE: f32 = 220.0;
 /// Au-delà de cette distance au moine, le tireur se rapproche.
 const MAX_DISTANCE: f32 = 380.0;
+/// Quand il recule, le tireur vise un point à cette distance derrière lui :
+/// assez loin pour contourner l'obstacle auquel il serait adossé.
+const RETREAT_LOOKAHEAD: f32 = 150.0;
 /// Le tireur ne tire que si le moine est à moins de cette distance.
 const FIRE_RANGE: f32 = 550.0;
 /// Temps entre deux tirs, en secondes.
@@ -96,6 +103,7 @@ pub(super) fn spawn_shooter(commands: &mut Commands, assets: &ShooterAssets, pos
 
 fn move_shooters(
     time: Res<Time>,
+    obstacles: Res<Obstacles>,
     players: Query<&Transform, (With<Player>, Without<Enemy>)>,
     mut shooters: Query<
         (&mut Transform, Has<Incensed>),
@@ -109,28 +117,38 @@ fn move_shooters(
     for (mut transform, is_incensed) in &mut shooters {
         let step = step * Incensed::speed_factor(is_incensed);
         let position = transform.translation.truncate();
-        transform.translation += (keep_distance(target - position) * step).extend(0.0);
+        if let Some(goal) = destination(position, target, &obstacles) {
+            let waypoint = obstacles.next_step_towards(position, goal, SHOOTER_RADIUS);
+            transform.translation += (waypoint - position).clamp_length_max(step).extend(0.0);
+        }
     }
 }
 
-/// Direction du déplacement (longueur 0 ou 1), selon le vecteur qui va
-/// du tireur au moine : reculer s'il est trop près, avancer s'il est trop loin.
-fn keep_distance(to_player: Vec2) -> Vec2 {
+/// Où veut aller un tireur en `position` : reculer si le moine, en `target`,
+/// est trop près, le rejoindre s'il est trop loin ou caché, et sinon rester là.
+fn destination(position: Vec2, target: Vec2, obstacles: &Obstacles) -> Option<Vec2> {
+    let to_player = target - position;
     let distance = to_player.length();
-    let towards = to_player.normalize_or_zero();
     if distance < MIN_DISTANCE {
-        -towards
-    } else if distance > MAX_DISTANCE {
-        towards
+        Some(position - to_player.normalize_or_zero() * RETREAT_LOOKAHEAD)
+    } else if distance > MAX_DISTANCE || obstacles.hide(position, target) {
+        Some(target)
     } else {
-        Vec2::ZERO
+        None
     }
+}
+
+/// Vrai si un tireur en `position` peut atteindre le moine, en `target` : il
+/// est à portée, et rien ne le cache.
+fn has_clear_shot(position: Vec2, target: Vec2, obstacles: &Obstacles) -> bool {
+    position.distance(target) <= FIRE_RANGE && !obstacles.hide(position, target)
 }
 
 fn fire_curses(
     mut commands: Commands,
     time: Res<Time>,
     assets: Res<ShooterAssets>,
+    obstacles: Res<Obstacles>,
     players: Query<&Transform, (With<Player>, Without<Enemy>)>,
     mut shooters: Query<(&mut Shooter, &Transform), Without<Emerging>>,
 ) {
@@ -143,7 +161,7 @@ fn fire_curses(
         let Some(direction) = (target - origin).try_normalize() else {
             continue;
         };
-        if shooter.cooldown > 0.0 || origin.distance(target) > FIRE_RANGE {
+        if shooter.cooldown > 0.0 || !has_clear_shot(origin, target, &obstacles) {
             continue;
         }
         shooter.cooldown = FIRE_INTERVAL;
@@ -175,22 +193,49 @@ mod tests {
     use bevy::time::TimeUpdateStrategy;
 
     use super::*;
+    use crate::obstacles::Obstacle;
     use crate::sprites::init_sprite_assets;
 
     #[test]
     fn backs_away_when_the_monk_is_too_close() {
-        assert_eq!(keep_distance(Vec2::new(100.0, 0.0)), Vec2::NEG_X);
+        let goal = destination(Vec2::ZERO, Vec2::new(100.0, 0.0), &Obstacles::default());
+        assert_eq!(goal, Some(Vec2::NEG_X * RETREAT_LOOKAHEAD));
     }
 
     #[test]
     fn comes_closer_when_the_monk_is_too_far() {
-        assert_eq!(keep_distance(Vec2::new(0.0, 500.0)), Vec2::Y);
+        let monk = Vec2::new(0.0, 500.0);
+        let goal = destination(Vec2::ZERO, monk, &Obstacles::default());
+        assert_eq!(goal, Some(monk));
     }
 
     #[test]
     fn holds_position_at_a_good_distance() {
         let middle = f32::midpoint(MIN_DISTANCE, MAX_DISTANCE);
-        assert_eq!(keep_distance(Vec2::new(middle, 0.0)), Vec2::ZERO);
+        let monk = Vec2::new(middle, 0.0);
+        assert_eq!(destination(Vec2::ZERO, monk, &Obstacles::default()), None);
+    }
+
+    /// Une colonne entre le moine et le tireur de [`test_app`].
+    fn column_between() -> Obstacles {
+        Obstacles(vec![Obstacle {
+            solid: Rect::from_center_size(Vec2::new(150.0, 0.0), Vec2::new(56.0, 36.0)),
+            is_tall: true,
+        }])
+    }
+
+    #[test]
+    fn walks_around_a_column_before_firing() {
+        let mut app = test_app();
+        app.insert_resource(column_between());
+        app.update();
+        app.update();
+        assert_eq!(curses(&mut app).len(), 0, "la colonne cache le moine");
+
+        for _ in 0..30 {
+            app.update();
+        }
+        assert_ne!(curses(&mut app).len(), 0, "il a contourné la colonne");
     }
 
     /// App avec un moine en (0, 0) et un tireur à bonne distance, à droite.

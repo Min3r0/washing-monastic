@@ -144,6 +144,24 @@ pub(super) fn spawn_decor(
     }
 }
 
+/// Dresse les obstacles au milieu des salles.
+pub(super) fn spawn_obstacles(
+    mut commands: Commands,
+    floor: Res<CurrentFloor>,
+    look: Res<DungeonLook>,
+) {
+    for spot in floor.0.rooms.iter().flat_map(|room| &room.obstacles) {
+        // Rangé selon son milieu : on passe derrière comme devant.
+        let depth = depth_of_ground(spot.ground_center().y);
+        commands.spawn((
+            RunScoped,
+            Sprite::from_image(look.obstacle(spot.kind)),
+            Anchor::BOTTOM_CENTER,
+            Transform::from_translation(spot.base().extend(depth)),
+        ));
+    }
+}
+
 /// Déroule le tapis vers le bas depuis `top`, le milieu de son bord haut.
 fn spawn_carpet(commands: &mut Commands, look: &DungeonLook, top: Vec2) {
     let length = CARPET_TILE.y * CARPET_LENGTH;

@@ -2,6 +2,7 @@
 //!
 //! - `layout` décide du plan (salles, tailles, couloirs) ;
 //! - `encounters` place les ennemis de chaque salle ;
+//! - `furnishing` pose des obstacles au milieu de certaines salles ;
 //! - `masonry` découpe les murs en morceaux à dessiner ;
 //! - `decor` place le mobilier et les torches ;
 //! - `look` charge les images de l'étage, `visuals` les pose ;
@@ -19,10 +20,12 @@ use bevy::transform::TransformSystems;
 
 use crate::camera::CameraSet;
 use crate::combat::CombatSet;
+use crate::obstacles::Obstacles;
 use crate::run::RunState;
 
 mod decor;
 mod encounters;
+mod furnishing;
 mod hud;
 mod layout;
 mod look;
@@ -33,6 +36,7 @@ mod visuals;
 mod walls;
 
 pub use encounters::EnemySpawn;
+pub use furnishing::{ObstacleKind, ObstacleSpot};
 pub use hud::{FloorPurifiedBanner, SeedLabel};
 pub use layout::{Corridor, FloorLayout, RoomKind, RoomLayout};
 pub use rooms::{CurrentFloor, Room, RoomStatus};
@@ -46,6 +50,7 @@ impl Plugin for DungeonPlugin {
     fn build(&self, app: &mut App) {
         app.init_resource::<FloorSeed>()
             .init_resource::<WalkableArea>()
+            .init_resource::<Obstacles>()
             .init_resource::<look::DungeonLook>()
             .insert_resource(ClearColor(visuals::VOID_COLOR))
             .add_systems(
@@ -55,6 +60,7 @@ impl Plugin for DungeonPlugin {
                     (
                         visuals::spawn_floor_visuals,
                         visuals::spawn_decor,
+                        visuals::spawn_obstacles,
                         hud::spawn_seed_label,
                     ),
                 )
@@ -142,6 +148,8 @@ fn generate_floor(mut commands: Commands, seed: Res<FloorSeed>) {
         seed.0,
         layout.rooms.len()
     );
+    let spots = layout.rooms.iter().flat_map(|room| &room.obstacles);
+    commands.insert_resource(furnishing::solids(spots));
     commands.insert_resource(CurrentFloor(layout));
 }
 

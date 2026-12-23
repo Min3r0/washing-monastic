@@ -13,6 +13,7 @@ pub mod dungeon;
 pub mod enemies;
 pub mod faith;
 pub mod minimap;
+pub mod obstacles;
 pub mod player;
 pub mod prayers;
 pub mod run;

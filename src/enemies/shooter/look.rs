@@ -2,9 +2,10 @@
 
 use bevy::prelude::*;
 
-use super::{BODY_HEIGHT, FIRE_INTERVAL, FIRE_RANGE, Shooter, keep_distance};
+use super::{BODY_HEIGHT, FIRE_INTERVAL, Shooter, destination, has_clear_shot};
 use crate::combat::Health;
 use crate::enemies::{Emerging, Enemy, faces_right, player_position};
+use crate::obstacles::Obstacles;
 use crate::player::Player;
 use crate::sprites::{
     Clip, ClipLoader, EFFECTS, Pivot, SHADOW_IMAGE, SheetSource, SpriteAnimation, sheet_source,
@@ -54,6 +55,7 @@ impl FromWorld for ShooterAssets {
 /// sinon il marche ou il attend.
 pub(super) fn animate_shooters(
     assets: Res<ShooterAssets>,
+    obstacles: Res<Obstacles>,
     players: Query<&Transform, (With<Player>, Without<Enemy>)>,
     mut shooters: Query<
         (&Shooter, &Transform, Ref<Health>, &mut SpriteAnimation),
@@ -67,7 +69,9 @@ pub(super) fn animate_shooters(
             continue;
         };
         animation.set_mirrored(faces_right(to_player));
-        let in_range = to_player.length() <= FIRE_RANGE;
+        let position = transform.translation.truncate();
+        let monk = position + to_player;
+        let in_range = has_clear_shot(position, monk, &obstacles);
         if health.is_changed() && health.fraction() < 1.0 {
             animation.restart(&assets.hurt);
         } else if animation.is_busy_with(&assets.hurt) {
@@ -77,7 +81,7 @@ pub(super) fn animate_shooters(
                 animation.play_from(&assets.cast, progress);
             }
         } else {
-            let moving = keep_distance(to_player) != Vec2::ZERO;
+            let moving = destination(position, monk, &obstacles).is_some();
             animation.play(if moving { &assets.walk } else { &assets.idle });
         }
     }
