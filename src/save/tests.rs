@@ -6,6 +6,7 @@ use std::path::Path;
 use bevy::state::app::StatesPlugin;
 
 use super::*;
+use crate::combat::{MAX_LEVEL, Upgrade, upgraded};
 use crate::prayers::Prayer;
 
 /// Un dossier vide propre à un test, effacé à la fin.
@@ -85,6 +86,7 @@ fn everything_is_found_again_at_the_next_launch() {
         .resource_mut::<EquippedPrayers>()
         .equip(0, Prayer::Exorcism);
     let prayers = *app.world().resource::<EquippedPrayers>();
+    app.insert_resource(upgraded(Upgrade::PatenEdge, 2));
     gain(&mut app, 42);
 
     let app = launch(&folder, RunState::Monastery);
@@ -95,6 +97,10 @@ fn everything_is_found_again_at_the_next_launch() {
         EquippedWeapon::Monstrance
     );
     assert_eq!(*app.world().resource::<EquippedPrayers>(), prayers);
+    assert_eq!(
+        *app.world().resource::<WeaponUpgrades>(),
+        upgraded(Upgrade::PatenEdge, 2)
+    );
 }
 
 #[test]
@@ -154,7 +160,7 @@ fn the_names_in_the_file_never_change() {
     let names = |value: serde_json::Result<String>| value.expect("toujours possible");
     assert_eq!(
         names(serde_json::to_string(&SavedGame::default())),
-        r#"{"deniers":0,"arme":"hosties","prieres":["benediction","guerison"]}"#
+        r#"{"deniers":0,"arme":"hosties","prieres":["benediction","guerison"],"ameliorations":{}}"#
     );
     assert_eq!(
         names(serde_json::to_string(&EquippedWeapon::ALL)),
@@ -163,5 +169,20 @@ fn the_names_in_the_file_never_change() {
     assert_eq!(
         names(serde_json::to_string(&Prayer::ALL)),
         r#"["benediction","protection","guerison","exorcisme"]"#
+    );
+    let upgrades = Upgrade::ALL.map(|upgrade| {
+        let saved = names(serde_json::to_string(&upgraded(upgrade, MAX_LEVEL)));
+        saved
+            .trim_matches(['{', '}'])
+            .trim_end_matches(":3")
+            .to_owned()
+    });
+    assert_eq!(
+        upgrades.join(","),
+        concat!(
+            r#""hosties-volee","hosties-percee","encensoir-lourd","encensoir-tenace","#,
+            r#""patene-rebonds","patene-tranchant","ostensoir-embrasement","ostensoir-bras","#,
+            r#""goupillon-jet","goupillon-lavage""#,
+        )
     );
 }

@@ -61,8 +61,6 @@ pub struct Player;
 
 /// Vitesse maximale du moine, en pixels par seconde.
 const PLAYER_SPEED: f32 = 300.0;
-/// Part de sa vitesse que garde le moine quand il brandit l'ostensoir.
-const BEAM_PACE: f32 = 0.5;
 /// Rayon de la hitbox du moine.
 const PLAYER_RADIUS: f32 = 20.0;
 /// Les ennemis collés au moine, même un peu plus bas que lui, sont dessinés
@@ -115,8 +113,7 @@ fn move_player(
     // Multiplier par le temps écoulé rend la vitesse indépendante des FPS.
     let step = intent.0 * PLAYER_SPEED * time.delta_secs();
     for (mut transform, beam) in &mut players {
-        let pace = if beam.weighs_down() { BEAM_PACE } else { 1.0 };
-        transform.translation += (step * pace).extend(0.0);
+        transform.translation += (step * beam.pace()).extend(0.0);
     }
 }
 
@@ -222,7 +219,7 @@ mod tests {
         app.update();
 
         let moved = player_position(&mut app) - start;
-        let expected = PLAYER_SPEED * BEAM_PACE * FRAME.as_secs_f32();
+        let expected = PLAYER_SPEED * FRAME.as_secs_f32() / 2.0;
         assert!((moved.x - expected).abs() < 1e-3, "déplacé de {moved}");
     }
 

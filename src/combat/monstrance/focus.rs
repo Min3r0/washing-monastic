@@ -3,13 +3,18 @@
 
 use bevy::prelude::*;
 
+use crate::combat::upgrades::Levels;
+
 /// Points de vie retirés à chaque brûlure. Un rayon plus fort ne brûle pas
 /// plus profond, il brûle plus souvent.
 const BURN_DAMAGE: f32 = 1.0;
 /// Temps passé sur la même cible avant que le rayon devienne fort, en secondes.
 const STRONG_AFTER: f32 = 0.75;
 /// Temps passé sur la même cible avant sa pleine puissance, en secondes.
-const BLAZING_AFTER: f32 = 2.0;
+pub(in crate::combat) const BLAZING_AFTER: f32 = 2.0;
+/// Par combien est multipliée la vitesse à laquelle le rayon monte en
+/// puissance, à chaque niveau.
+pub(in crate::combat) const KINDLING: Levels<f32> = [1.0, 1.25, 1.6, 2.0];
 
 /// La puissance du rayon.
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
@@ -46,7 +51,8 @@ impl Power {
 #[derive(Debug, Default)]
 pub(super) struct Focus {
     target: Option<Entity>,
-    /// Temps passé sur cette cible, en secondes.
+    /// Temps passé sur cette cible, en secondes, compté plus vite si le rayon
+    /// est amélioré.
     held: f32,
     /// Part de la prochaine brûlure déjà accumulée, de 0 à 1.
     charge: f32,
@@ -57,9 +63,10 @@ impl Focus {
         Power::after(self.held)
     }
 
-    /// Garde le rayon sur `target` pendant `delta_secs` secondes. Renvoie les
-    /// points de vie qu'elle perd à cette image.
-    pub(super) fn burn(&mut self, target: Option<Entity>, delta_secs: f32) -> f32 {
+    /// Garde le rayon sur `target` pendant `delta_secs` secondes ; il monte en
+    /// puissance `kindling` fois plus vite. Renvoie les points de vie qu'elle
+    /// perd à cette image.
+    pub(super) fn burn(&mut self, target: Option<Entity>, delta_secs: f32, kindling: f32) -> f32 {
         if target != self.target {
             *self = Self {
                 target,
@@ -69,7 +76,7 @@ impl Focus {
         if target.is_none() {
             return 0.0;
         }
-        self.held += delta_secs;
+        self.held += delta_secs * kindling;
         self.charge += self.power().burns_per_second() * delta_secs;
         let burns = self.charge.floor();
         self.charge -= burns;
@@ -87,7 +94,7 @@ mod tests {
         let mut damage = 0.0;
         let mut elapsed = 0.0;
         while elapsed < seconds {
-            damage += focus.burn(Some(target), FRAME);
+            damage += focus.burn(Some(target), FRAME, KINDLING[0]);
             elapsed += FRAME;
         }
         damage
@@ -110,12 +117,25 @@ mod tests {
     }
 
     #[test]
+    fn an_upgraded_beam_blazes_sooner() {
+        let [target, _] = two_targets();
+        let mut focus = Focus::default();
+        let half = BLAZING_AFTER / 2.0;
+        focus.burn(Some(target), half, KINDLING[0]);
+        assert_eq!(focus.power(), Power::Strong);
+
+        let mut focus = Focus::default();
+        focus.burn(Some(target), half, 2.0);
+        assert_eq!(focus.power(), Power::Blazing);
+    }
+
+    #[test]
     fn changing_or_losing_its_target_weakens_it() {
         let [first, second] = two_targets();
         for next in [Some(second), None] {
             let mut focus = Focus::default();
             burn_for(&mut focus, first, 3.0);
-            assert!(focus.burn(next, FRAME) < BURN_DAMAGE);
+            assert!(focus.burn(next, FRAME, KINDLING[0]) < BURN_DAMAGE);
             assert_eq!(focus.power(), Power::Faint);
         }
     }

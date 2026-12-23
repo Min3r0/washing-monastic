@@ -2,11 +2,18 @@
 //!
 //! Lancées en rafale comme des disques, rapides mais faibles. Tant que le
 //! joueur demande à tirer, chaque lanceur envoie une hostie vers la visée,
-//! au rythme de sa cadence.
+//! au rythme de sa cadence. Améliorées, elles partent parfois en éventail et
+//! traversent des ennemis.
+
+use std::f32::consts::PI;
 
 use bevy::prelude::*;
 
-use super::{EquippedWeapon, Health, Hitbox, ImpactClip, Projectile, Team};
+use super::hits::Piercing;
+use super::upgrades::Levels;
+use super::{
+    EquippedWeapon, Health, Hitbox, ImpactClip, Projectile, Team, Upgrade, WeaponUpgrades,
+};
 use crate::controls::{AimIntent, ControlsSet, FireIntent};
 use crate::sprites::{Clip, ClipLoader, EFFECTS, PROJECTILE_Z, Pivot, SpriteAnimation};
 
@@ -25,6 +32,8 @@ impl Plugin for HostsPlugin {
 pub struct HostLauncher {
     /// Temps restant avant de pouvoir relancer, en secondes.
     cooldown: f32,
+    /// Lancers depuis le dernier éventail.
+    throws_since_fan: u8,
 }
 
 /// Hosties lancées par seconde (la future stat « Cadence »).
@@ -39,6 +48,12 @@ const HOST_DAMAGE: f32 = 1.0;
 const HOST_RADIUS: f32 = 7.0;
 /// Distance au centre du lanceur où l'hostie apparaît (au bord du moine).
 const HOST_SPAWN_OFFSET: f32 = 24.0;
+/// Un lancer sur combien part en éventail de trois hosties, à chaque niveau.
+pub(super) const FAN_EVERY: Levels<Option<u8>> = [None, Some(4), Some(3), Some(2)];
+/// Angle entre deux hosties d'un éventail, en radians (12 degrés).
+const FAN_ANGLE: f32 = PI / 15.0;
+/// Nombre d'ennemis qu'une hostie traverse, à chaque niveau.
+pub(super) const PIERCED_ENEMIES: Levels<u8> = [0, 1, 2, 3];
 
 /// L'hostie qui tournoie et son éclat à l'impact, chargés une seule fois.
 #[derive(Resource)]
@@ -63,6 +78,7 @@ fn fire_hosts(
     fire: Res<FireIntent>,
     aim: Res<AimIntent>,
     weapon: Res<EquippedWeapon>,
+    upgrades: Res<WeaponUpgrades>,
     clips: Res<HostClips>,
     mut launchers: Query<(&mut HostLauncher, &Transform, Option<&Health>)>,
 ) {
@@ -80,23 +96,38 @@ fn fire_hosts(
         if !launcher.try_fire(time.delta_secs()) {
             continue;
         }
-        commands.spawn((
-            Projectile {
-                velocity: direction * HOST_SPEED,
-                remaining_lifetime: HOST_LIFETIME,
-                damage: HOST_DAMAGE,
-            },
-            Team::Monk,
-            Hitbox {
-                radius: HOST_RADIUS,
-            },
-            SpriteAnimation::new(&clips.flight),
-            ImpactClip(clips.impact.clone()),
-            Transform::from_translation(
-                (origin + direction * HOST_SPAWN_OFFSET).extend(PROJECTILE_Z),
-            ),
-        ));
+        let fan_every = upgrades.pick(Upgrade::HostFan, &FAN_EVERY);
+        let pierced = upgrades.pick(Upgrade::HostPierce, &PIERCED_ENEMIES);
+        let angles: &[f32] = if launcher.is_fan(fan_every) {
+            &[-FAN_ANGLE, 0.0, FAN_ANGLE]
+        } else {
+            &[0.0]
+        };
+        for angle in angles {
+            let direction = Vec2::from_angle(*angle).rotate(direction);
+            commands.spawn(host(&clips, origin, direction, pierced));
+        }
     }
+}
+
+/// Une hostie lancée de `origin` vers `direction` (de longueur 1), qui
+/// traverse `pierced` ennemis.
+fn host(clips: &HostClips, origin: Vec2, direction: Vec2, pierced: u8) -> impl Bundle {
+    (
+        Projectile {
+            velocity: direction * HOST_SPEED,
+            remaining_lifetime: HOST_LIFETIME,
+            damage: HOST_DAMAGE,
+        },
+        Piercing::new(pierced),
+        Team::Monk,
+        Hitbox {
+            radius: HOST_RADIUS,
+        },
+        SpriteAnimation::new(&clips.flight),
+        ImpactClip(clips.impact.clone()),
+        Transform::from_translation((origin + direction * HOST_SPAWN_OFFSET).extend(PROJECTILE_Z)),
+    )
 }
 
 impl HostLauncher {
@@ -124,6 +155,16 @@ impl HostLauncher {
         self.cooldown += 1.0 / HOSTS_PER_SECOND;
         true
     }
+
+    /// Compte un lancer, et dit s'il part en éventail : un sur `every`.
+    fn is_fan(&mut self, every: Option<u8>) -> bool {
+        self.throws_since_fan = self.throws_since_fan.saturating_add(1);
+        let is_fan = every.is_some_and(|every| self.throws_since_fan >= every);
+        if is_fan {
+            self.throws_since_fan = 0;
+        }
+        is_fan
+    }
 }
 
 #[cfg(test)]
@@ -133,7 +174,7 @@ mod tests {
     use bevy::time::TimeUpdateStrategy;
 
     use super::*;
-    use crate::combat::CombatPlugin;
+    use crate::combat::{CombatPlugin, MAX_LEVEL, upgraded};
     use crate::sprites::init_sprite_assets;
 
     /// Durée simulée d'une image : plus courte que l'intervalle entre deux tirs.
@@ -240,6 +281,21 @@ mod tests {
         let expected = 1.0 + duration.as_secs_f32() * HOSTS_PER_SECOND;
         let fired = f32::from(u16::try_from(projectiles(&mut app).len()).unwrap_or(u16::MAX));
         assert!((fired - expected).abs() <= 1.0, "{fired} hosties lancées");
+    }
+
+    #[test]
+    fn every_other_throw_is_a_fan_at_the_last_level() {
+        let mut app = test_app(true);
+        app.insert_resource(upgraded(Upgrade::HostFan, MAX_LEVEL));
+        let mut counts = Vec::new();
+        while counts.len() < 3 {
+            app.update();
+            let thrown = projectiles(&mut app).len();
+            if counts.last() != Some(&thrown) {
+                counts.push(thrown);
+            }
+        }
+        assert_eq!(counts, vec![1, 4, 5]);
     }
 
     #[test]

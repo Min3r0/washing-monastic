@@ -5,7 +5,7 @@ use std::time::Duration;
 use bevy::time::TimeUpdateStrategy;
 
 use super::*;
-use crate::combat::{CombatPlugin, KeepWhenDead};
+use crate::combat::{CombatPlugin, KeepWhenDead, MAX_LEVEL, upgraded};
 use crate::obstacles::Obstacle;
 use crate::sprites::init_sprite_assets;
 
@@ -95,7 +95,7 @@ fn it_hurts_and_pushes_everyone_in_front() {
     splash_once(&mut app);
 
     for enemy in [near, far] {
-        assert!((health_lost(&app, enemy) - SPLASH_DAMAGE).abs() < 1e-4);
+        assert!((health_lost(&app, enemy) - SPLASH_DAMAGE[0]).abs() < 1e-4);
         assert!(is_washed(&app, enemy));
     }
     let pushed = IN_FRONT + Vec2::X * PUSH_DISTANCE;
@@ -158,6 +158,22 @@ fn washed_enemies_take_more_damage_until_they_dry() {
 }
 
 #[test]
+fn upgrades_hurt_and_wash_more() {
+    for (upgrade, lost) in [
+        // Un coup de 4, puis un autre sur un ennemi lavé.
+        (Upgrade::AspergillumStrength, 4.0 + 4.0 * 1.5),
+        (Upgrade::AspergillumWash, 2.0 + 2.0 * 2.0),
+    ] {
+        let mut app = test_app();
+        app.insert_resource(upgraded(upgrade, MAX_LEVEL));
+        let enemy = spawn_target(&mut app, Team::Enemies, Vec2::new(40.0, 0.0));
+        splash_once(&mut app);
+        splash_once(&mut app);
+        assert!((health_lost(&app, enemy) - lost).abs() < 1e-4);
+    }
+}
+
+#[test]
 fn washing_again_lasts_longer_but_is_not_stronger() {
     let mut app = test_app();
     let enemy = spawn_target(&mut app, Team::Enemies, Vec2::new(40.0, 0.0));
@@ -170,7 +186,7 @@ fn washing_again_lasts_longer_but_is_not_stronger() {
 
     assert!(is_washed(&app, enemy));
     assert_eq!(drops_around(&app, enemy), 1);
-    assert!((health_lost(&app, enemy) - SPLASH_DAMAGE * 2.5).abs() < 1e-4);
+    assert!((health_lost(&app, enemy) - SPLASH_DAMAGE[0] * 2.5).abs() < 1e-4);
 }
 
 #[test]

@@ -6,12 +6,14 @@
 use bevy::prelude::*;
 
 use crate::combat::recovery::inflict;
+use crate::combat::upgrades::Levels;
 use crate::combat::{CombatSet, Health, HitRecovery, Hitbox, Team, WEAPON_EFFECTS};
 use crate::run::RunScoped;
 use crate::sprites::{Clip, ClipLoader, DepthSorted, Pivot, SpriteAnimation, one_shot_effect};
 
-/// Durée de vie d'un nuage, en secondes, avant qu'il se dissipe.
-const CLOUD_LIFETIME: f32 = 2.0;
+/// Durée de vie d'un nuage, en secondes, avant qu'il se dissipe, à chaque
+/// niveau.
+pub(in crate::combat) const CLOUD_LIFETIME: Levels<f32> = [2.0, 2.75, 3.5, 4.5];
 /// Rayon d'un nuage, en pixels.
 const CLOUD_RADIUS: f32 = 34.0;
 /// Hauteur du centre du corps du moine au-dessus du sol, où flotte l'encens.
@@ -95,13 +97,13 @@ impl FromWorld for IncenseClips {
     }
 }
 
-/// Un nouveau nuage à `position`.
+/// Un nouveau nuage à `position`, qui se dissipe après `lifetime` secondes.
 ///
 /// Il n'a pas de [`Team`] : les tirs des ennemis le traversent.
-pub(super) fn incense_cloud(clips: &IncenseClips, position: Vec2) -> impl Bundle {
+pub(super) fn incense_cloud(clips: &IncenseClips, position: Vec2, lifetime: f32) -> impl Bundle {
     (
         IncenseCloud {
-            remaining: CLOUD_LIFETIME,
+            remaining: lifetime,
         },
         Hitbox {
             radius: CLOUD_RADIUS,

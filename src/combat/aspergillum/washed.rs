@@ -4,13 +4,15 @@
 use bevy::prelude::*;
 
 use super::AspergillumClips;
+use crate::combat::upgrades::Levels;
 use crate::combat::{CombatSet, Health, Hitbox};
 use crate::sprites::SpriteAnimation;
 
 /// Durée de l'état « lavé », en secondes.
 const WASHED_SECONDS: f32 = 3.0;
-/// Par combien sont multipliés les dégâts reçus par un ennemi lavé.
-const WASHED_DAMAGE_FACTOR: f32 = 1.5;
+/// Par combien sont multipliés les dégâts reçus par un ennemi lavé, à chaque
+/// niveau.
+pub(in crate::combat) const WASHED_DAMAGE_FACTOR: Levels<f32> = [1.5, 1.65, 1.8, 2.0];
 /// Rayon des ennemis pour lesquels les gouttes sont dessinées, en pixels :
 /// elles sont agrandies autour des plus gros.
 const DROPS_BODY_RADIUS: f32 = 18.0;
@@ -36,20 +38,19 @@ pub(super) struct Washed {
 }
 
 /// Lave l'ennemi `target`, ou le relave s'il l'était déjà (`washed`) : il
-/// repart pour la durée entière, sans devenir plus fragile.
+/// repart pour la durée entière. Sa fragilité se règle à part, avec
+/// [`set_washed_factor`].
 pub(super) fn wash(
     commands: &mut Commands,
     clips: &AspergillumClips,
     target: Entity,
     hitbox: Hitbox,
-    health: &mut Mut<Health>,
     washed: Option<Mut<Washed>>,
 ) {
     if let Some(mut washed) = washed {
         washed.remaining = WASHED_SECONDS;
         return;
     }
-    set_washed_factor(health, WASHED_DAMAGE_FACTOR);
     // Un nombre entier, pour garder des pixels nets.
     let scale = (hitbox.radius / DROPS_BODY_RADIUS).round().max(1.0);
     let drops = commands
@@ -82,6 +83,6 @@ fn dry_washed_enemies(
 
 /// Change la fragilité sans signaler de changement de vie : les ennemis
 /// grimacent dès que leur [`Health`] change, et ce n'est pas un coup.
-fn set_washed_factor(health: &mut Mut<Health>, factor: f32) {
+pub(super) fn set_washed_factor(health: &mut Mut<Health>, factor: f32) {
     health.bypass_change_detection().set_washed_factor(factor);
 }

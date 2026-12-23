@@ -22,6 +22,7 @@ La première compilation est longue (Bevy est gros), les suivantes sont rapides.
 | Viser               | curseur de la souris                         | stick droit                    |
 | Attaquer            | clic gauche (maintenu)                       | incliner le stick droit        |
 | Réciter une prière  | 1 et 2 (rangée du haut, sans Maj)            | LB et RB                       |
+| Améliorer une arme  | 1 et 2, devant son socle au monastère        | LB et RB                       |
 | Valider             | Espace ou Entrée                             | (A) ou Start                   |
 
 ## Le monastère
@@ -31,6 +32,7 @@ quand il s'approche de quelque chose, un panneau en bas de l'écran explique ce 
 touche presser.
 
 - **À gauche, les armes** : valider devant un socle pour prendre l'arme. On peut l'essayer sur place.
+  1 ou 2 (LB ou RB) pour l'améliorer (voir [Les améliorations](#les-améliorations-des-armes)).
 - **À droite, les prières** : 1 ou 2 (LB ou RB) devant un lutrin pour emporter la prière dans cette
   case. Si le moine l'a déjà dans l'autre case, les deux prières échangent leur place.
 - **Au milieu, la porte scellée** : valider pour partir en run.
@@ -69,6 +71,25 @@ fait reculer et les « lave » : pendant 3 secondes, des gouttes les entourent e
 même ceux d'une autre arme, leur font moitié plus mal. Le Prieur maudit peut être lavé, mais il
 est trop lourd pour être repoussé.
 
+### Les améliorations des armes
+
+Chaque arme a un petit arbre de deux branches, qui s'affiche devant son socle au monastère. Une
+branche a trois niveaux, à acheter dans l'ordre : 15, 30, puis 60 deniers. On peut monter les deux
+branches de chaque arme, et tout ce qui est acheté est gardé pour toujours.
+
+| Arme      | Branche         | Effet                                    | Départ | Niv. 1     | Niv. 2     | Niv. 3     |
+|-----------|-----------------|------------------------------------------|--------|------------|------------|------------|
+| hosties   | volée           | des lancers de 3 hosties en éventail     | aucun  | 1 sur 4    | 1 sur 3    | 1 sur 2    |
+| hosties   | percée          | ennemis traversés par chaque hostie      | 0      | 1          | 2          | 3          |
+| encensoir | encensoir lourd | dégâts par coup                          | 2      | 2,5        | 3          | 4          |
+| encensoir | encens tenace   | durée des nuages                         | 2 s    | 2,75 s     | 3,5 s      | 4,5 s      |
+| patène    | rebonds         | ricochets avant de revenir               | 3      | 4          | 5          | 6          |
+| patène    | bord tranchant  | dégâts à chaque passage                  | 3      | 3,5        | 4          | 5          |
+| ostensoir | embrasement     | temps avant la pleine puissance du rayon | 2 s    | 1,6 s      | 1,25 s     | 1 s        |
+| ostensoir | bras solides    | vitesse du moine quand il le brandit     | 50 %   | 60 %       | 70 %       | 85 %       |
+| goupillon | jet puissant    | dégâts par coup                          | 2      | 2,5        | 3          | 4          |
+| goupillon | grand lavage    | dégâts en plus sur un ennemi lavé        | 50 %   | 65 %       | 80 %       | 100 %      |
+
 ## Vie du moine
 
 Le moine a 6 points de vie, un par cran de la barre en haut à gauche. Un maléfice du tireur ou un coup
@@ -106,11 +127,11 @@ affichée sous la barre de vie.
 
 Les deniers ramassés sont gardés pour toujours, même si le moine tombe ; ceux qui sont restés au
 sol sont alors perdus. Quand il rentre vainqueur, il emporte aussi ceux qu'il n'a pas ramassés.
-Ils serviront plus tard à améliorer les armes au monastère.
+Ils servent à [améliorer les armes](#les-améliorations-des-armes) au monastère.
 
 ## La sauvegarde
 
-Le jeu garde tout seul les deniers, l'arme et les prières emportées. Une run en cours n'est pas
+Le jeu garde tout seul les deniers, les améliorations achetées, l'arme et les prières emportées. Une run en cours n'est pas
 gardée : si on ferme le jeu au milieu, le moine se retrouve au monastère, avec les deniers qu'il
 avait déjà ramassés.
 

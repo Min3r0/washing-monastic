@@ -6,7 +6,7 @@ use bevy::time::TimeUpdateStrategy;
 
 use super::incense::IncenseCloud;
 use super::*;
-use crate::combat::CombatPlugin;
+use crate::combat::{CombatPlugin, MAX_LEVEL, upgraded};
 use crate::controls::AimIntent;
 use crate::sprites::init_sprite_assets;
 
@@ -85,7 +85,7 @@ fn each_turn_hits_every_enemy_in_reach_once() {
     play_turns(&mut app, 3.0);
 
     for enemy in enemies {
-        assert!((health_lost(&app, enemy) - 3.0 * CENSER_DAMAGE).abs() < 1e-4);
+        assert!((health_lost(&app, enemy) - 3.0 * CENSER_DAMAGE[0]).abs() < 1e-4);
     }
 }
 
@@ -153,6 +153,32 @@ fn clouds_appear_then_fade_away() {
 }
 
 #[test]
+fn a_heavier_censer_hits_harder() {
+    let mut app = test_app();
+    without_incense(&mut app);
+    app.insert_resource(upgraded(Upgrade::CenserWeight, MAX_LEVEL));
+    let enemy = spawn_target(&mut app, Team::Enemies, Vec2::new(-70.0, 0.0));
+
+    play_turns(&mut app, 1.0);
+
+    assert!((health_lost(&app, enemy) - CENSER_DAMAGE[3]).abs() < 1e-4);
+}
+
+#[test]
+fn upgraded_clouds_last_longer() {
+    let clouds_left = |upgrades: WeaponUpgrades| {
+        let mut app = test_app();
+        app.insert_resource(upgrades);
+        play_turns(&mut app, 2.0);
+        app.insert_resource(FireIntent(false));
+        play_turns(&mut app, 4.0);
+        count::<IncenseCloud>(&mut app)
+    };
+    assert_eq!(clouds_left(WeaponUpgrades::default()), 0);
+    assert_ne!(clouds_left(upgraded(Upgrade::CenserIncense, MAX_LEVEL)), 0);
+}
+
+#[test]
 fn incense_burns_and_slows_only_the_enemies_inside() {
     let mut app = test_app();
     app.insert_resource(FireIntent(false));
@@ -161,7 +187,7 @@ fn incense_burns_and_slows_only_the_enemies_inside() {
     let monk = spawn_target(&mut app, Team::Monk, place);
     let outside = spawn_target(&mut app, Team::Enemies, -place);
     let clips = app.world().resource::<IncenseClips>();
-    let cloud = incense_cloud(clips, place);
+    let cloud = incense_cloud(clips, place, CLOUD_LIFETIME[0]);
     let cloud = app.world_mut().spawn(cloud).id();
 
     play_turns(&mut app, 2.0);

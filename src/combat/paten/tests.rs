@@ -5,12 +5,14 @@ use std::time::Duration;
 use bevy::time::TimeUpdateStrategy;
 
 use super::*;
-use crate::combat::{CombatPlugin, KeepWhenDead};
+use crate::combat::{CombatPlugin, KeepWhenDead, upgraded};
 use crate::sprites::{OneShotEffect, init_sprite_assets};
 
 /// Durée simulée d'une image.
 const FRAME: Duration = Duration::from_millis(20);
 const ENEMY_HEALTH: f32 = 100.0;
+/// Durée maximale de l'aller, sans amélioration.
+const OUTBOUND_SECONDS: f32 = 1.5;
 
 /// Le combat, avec un moine en (0, 0) armé de la patène, qui vise à droite.
 /// Il n'y a pas de murs : ils sont testés avec le donjon.
@@ -103,17 +105,27 @@ fn it_hits_everyone_on_its_way_out_and_back() {
     throw_once(&mut app);
     play(&mut app, OUTBOUND_SECONDS * 0.8);
     for enemy in [near, far] {
-        assert!((health_lost(&app, enemy) - PATEN_DAMAGE).abs() < 1e-6);
+        assert!((health_lost(&app, enemy) - PATEN_DAMAGE[0]).abs() < 1e-6);
     }
 
     play(&mut app, OUTBOUND_SECONDS * 1.5);
     for enemy in [near, far] {
-        assert!((health_lost(&app, enemy) - 2.0 * PATEN_DAMAGE).abs() < 1e-6);
+        assert!((health_lost(&app, enemy) - 2.0 * PATEN_DAMAGE[0]).abs() < 1e-6);
     }
     assert!(health_lost(&app, aside).abs() < 1e-6);
     assert!(health_lost(&app, ally).abs() < 1e-6);
     assert!(!is_flying(&mut app), "il l'a rattrapée");
     assert!(!is_empty_handed(&mut app));
+}
+
+#[test]
+fn a_sharper_paten_hurts_more() {
+    let mut app = test_app();
+    app.insert_resource(upgraded(Upgrade::PatenEdge, 1));
+    let enemy = spawn_target(&mut app, Team::Enemies, Vec2::new(150.0, 0.0));
+    throw_once(&mut app);
+    play(&mut app, OUTBOUND_SECONDS * 0.8);
+    assert!((health_lost(&app, enemy) - PATEN_DAMAGE[1]).abs() < 1e-6);
 }
 
 #[test]
@@ -148,19 +160,22 @@ fn only_one_paten_flies_at_a_time() {
 
 #[test]
 fn the_last_ricochet_sends_it_back() {
-    let mut paten = Paten::thrown_from(Vec2::ZERO, Vec2::X);
-    for _ in 1..RICOCHETS {
+    for (level, ricochets) in (0..).zip(RICOCHETS) {
+        let upgrades = upgraded(Upgrade::PatenRicochets, level);
+        let mut paten = Paten::thrown_from(Vec2::ZERO, Vec2::X, &upgrades);
+        for _ in 1..ricochets {
+            paten.ricochet(-paten.direction());
+            assert!(!paten.is_returning());
+        }
         paten.ricochet(-paten.direction());
-        assert!(!paten.is_returning());
+        assert!(paten.is_returning());
     }
-    paten.ricochet(-paten.direction());
-    assert!(paten.is_returning());
 }
 
 #[test]
 fn it_strikes_each_enemy_once_until_it_ricochets() {
     let enemy = Entity::PLACEHOLDER;
-    let mut paten = Paten::thrown_from(Vec2::ZERO, Vec2::X);
+    let mut paten = Paten::thrown_from(Vec2::ZERO, Vec2::X, &WeaponUpgrades::default());
     assert!(paten.strikes(enemy));
     assert!(!paten.strikes(enemy));
     paten.ricochet(Vec2::NEG_X);

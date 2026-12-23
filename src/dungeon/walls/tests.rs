@@ -1,6 +1,7 @@
 //! Tests des murs : rester sur le sol, s'y arrêter ou y ricocher.
 
 use super::*;
+use crate::combat::WeaponUpgrades;
 use crate::obstacles::Obstacle;
 
 fn two_rooms_and_a_corridor() -> WalkableArea {
@@ -83,7 +84,7 @@ fn paten_after_one_step(previous: Vec2) -> (Vec2, Paten) {
     let paten = app
         .world_mut()
         .spawn((
-            Paten::thrown_from(previous, Vec2::X),
+            Paten::thrown_from(previous, Vec2::X, &WeaponUpgrades::default()),
             Transform::from_translation((previous + Vec2::X * 15.0).extend(0.0)),
         ))
         .id();

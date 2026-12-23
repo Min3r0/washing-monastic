@@ -7,8 +7,10 @@ use bevy::state::app::StatesPlugin;
 use bevy::time::TimeUpdateStrategy;
 
 use super::stations::{HALL_FLOOR, all_stations};
+use super::tree_panel::TreePanel;
 use super::*;
-use crate::combat::{CombatPlugin, EquippedWeapon, Health};
+use crate::coins::Purse;
+use crate::combat::{CombatPlugin, EquippedWeapon, Health, MAX_LEVEL, Upgrade, WeaponUpgrades};
 use crate::controls::{AimIntent, ConfirmIntent, FireIntent, MovementIntent, PrayerIntent};
 use crate::dungeon::{CurrentFloor, DungeonPlugin, FloorSeed, Room, RoomStatus};
 use crate::enemies::EnemiesPlugin;
@@ -29,6 +31,7 @@ fn test_app() -> App {
         100,
     )))
     .insert_resource(FloorSeed(SEED))
+    .init_resource::<Purse>()
     .init_resource::<MovementIntent>()
     .init_resource::<AimIntent>()
     .init_resource::<FireIntent>()
@@ -140,6 +143,62 @@ fn he_puts_the_prayer_he_stands_before_in_the_wanted_slot() {
     let equipped = *app.world().resource::<EquippedPrayers>();
     assert_eq!(equipped.get(0), Some(Prayer::Blessing));
     assert_eq!(equipped.get(1), Some(Prayer::Exorcism));
+}
+
+fn level(app: &App, upgrade: Upgrade) -> u8 {
+    app.world().resource::<WeaponUpgrades>().level(upgrade)
+}
+
+fn is_tree_shown(app: &mut App) -> bool {
+    let world = app.world_mut();
+    world
+        .query_filtered::<&Visibility, With<TreePanel>>()
+        .iter(world)
+        .all(|visibility| *visibility != Visibility::Hidden)
+}
+
+#[test]
+fn he_buys_the_branch_of_the_key_with_his_coins() {
+    let mut app = test_app();
+    app.insert_resource(Purse::new(20));
+    stand_before(&mut app, Station::Weapon(EquippedWeapon::Paten));
+
+    press_slot(&mut app, 1);
+    assert_eq!(level(&app, Upgrade::PatenEdge), 1);
+    assert_eq!(level(&app, Upgrade::PatenRicochets), 0);
+    assert_eq!(*app.world().resource::<Purse>(), Purse::new(5));
+    let prayers = *app.world().resource::<EquippedPrayers>();
+    assert_eq!(prayers, EquippedPrayers::default());
+
+    press_slot(&mut app, 1);
+    assert_eq!(level(&app, Upgrade::PatenEdge), 1, "trop cher");
+    assert_eq!(*app.world().resource::<Purse>(), Purse::new(5));
+}
+
+#[test]
+fn a_finished_branch_costs_nothing_more() {
+    let mut app = test_app();
+    app.insert_resource(Purse::new(1000));
+    stand_before(&mut app, Station::Weapon(EquippedWeapon::Hosts));
+    for _ in 0..MAX_LEVEL {
+        press_slot(&mut app, 0);
+    }
+    let left = *app.world().resource::<Purse>();
+    assert_eq!(level(&app, Upgrade::HostFan), MAX_LEVEL);
+
+    press_slot(&mut app, 0);
+
+    assert_eq!(*app.world().resource::<Purse>(), left);
+}
+
+#[test]
+fn the_tree_only_shows_before_a_weapon() {
+    let mut app = test_app();
+    assert!(!is_tree_shown(&mut app));
+    stand_before(&mut app, Station::Weapon(EquippedWeapon::Hosts));
+    assert!(is_tree_shown(&mut app));
+    stand_before(&mut app, Station::Prayer(Prayer::Healing));
+    assert!(!is_tree_shown(&mut app));
 }
 
 #[test]

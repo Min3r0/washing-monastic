@@ -30,6 +30,39 @@ pub enum Team {
     Enemies,
 }
 
+/// Un projectile qui traverse des ennemis avant de s'arrêter.
+#[derive(Component, Debug, Default, Clone)]
+pub(super) struct Piercing {
+    /// Nombre d'ennemis qu'il peut encore traverser.
+    left: u8,
+    /// Ceux qu'il a déjà blessés : il ne les touche qu'une fois.
+    struck: Vec<Entity>,
+}
+
+impl Piercing {
+    /// Traverse `enemies` ennemis ; le suivant l'arrête.
+    pub(super) fn new(enemies: u8) -> Self {
+        Self {
+            left: enemies,
+            struck: Vec::new(),
+        }
+    }
+
+    fn has_struck(&self, target: Entity) -> bool {
+        self.struck.contains(&target)
+    }
+
+    /// Dit s'il traverse `target`, qu'il vient de blesser.
+    fn goes_through(&mut self, target: Entity) -> bool {
+        if self.left == 0 {
+            return false;
+        }
+        self.left -= 1;
+        self.struck.push(target);
+        true
+    }
+}
+
 /// Cercle de collision d'une entité, centré sur sa position.
 #[derive(Component, Debug, Clone, Copy, PartialEq)]
 pub struct Hitbox {
@@ -54,6 +87,7 @@ type TargetQuery<'w, 's> = Query<
     'w,
     's,
     (
+        Entity,
         &'static Transform,
         &'static Hitbox,
         &'static Team,
@@ -64,30 +98,43 @@ type TargetQuery<'w, 's> = Query<
 >;
 
 fn resolve_projectile_hits(
-    mut projectiles: Query<(&Transform, &Hitbox, &Team, &mut Projectile)>,
+    mut projectiles: Query<(
+        &Transform,
+        &Hitbox,
+        &Team,
+        &mut Projectile,
+        Option<&mut Piercing>,
+    )>,
     mut targets: TargetQuery,
 ) {
-    for (shot_transform, shot_hitbox, shot_team, mut projectile) in &mut projectiles {
+    for (shot_transform, shot_hitbox, shot_team, mut projectile, mut piercing) in &mut projectiles {
         if projectile.is_spent() {
             continue;
         }
         let shot_position = shot_transform.translation.truncate();
-        for (target_transform, target_hitbox, target_team, health, mut recovery) in &mut targets {
+        for (target, target_transform, target_hitbox, target_team, health, mut recovery) in
+            &mut targets
+        {
             let already_dead = health.as_ref().is_some_and(|h| h.is_dead());
             let touches = shot_hitbox.overlaps(
                 shot_position,
                 *target_hitbox,
                 target_transform.translation.truncate(),
             );
-            if target_team == shot_team || already_dead || !touches {
+            let already_struck = piercing.as_ref().is_some_and(|p| p.has_struck(target));
+            if target_team == shot_team || already_dead || already_struck || !touches {
                 continue;
             }
+            let is_alive = health.is_some();
             if let Some(mut health) = health {
                 inflict(&mut health, recovery.as_deref_mut(), projectile.damage);
             }
-            // Un projectile ne touche qu'une seule cible. Pendant un répit,
-            // il s'écrase sur elle sans la blesser.
-            projectile.spend();
+            let goes_on = is_alive && piercing.as_mut().is_some_and(|p| p.goes_through(target));
+            // Sauf s'il la traverse, un projectile s'arrête à la première
+            // cible. Pendant un répit, il s'écrase sur elle sans la blesser.
+            if !goes_on {
+                projectile.spend();
+            }
             break;
         }
     }
@@ -182,6 +229,22 @@ mod tests {
         app.update();
 
         assert_eq!(health_of(&app, target), Some(3.0));
+    }
+
+    #[test]
+    fn a_piercing_shot_hits_each_enemy_once_then_stops() {
+        let mut app = test_app();
+        let targets = [(); 3].map(|()| spawn_target(&mut app, Team::Enemies, 3.0));
+        let shot = spawn_shot(&mut app, Team::Monk, Vec2::ZERO);
+        app.world_mut().entity_mut(shot).insert(Piercing::new(1));
+
+        for _ in 0..5 {
+            app.update();
+        }
+
+        let hurt = targets.map(|target| health_of(&app, target));
+        assert_eq!(hurt.iter().filter(|h| **h == Some(2.0)).count(), 2);
+        assert!(app.world().get_entity(shot).is_err());
     }
 
     #[test]
