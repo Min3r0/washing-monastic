@@ -20,6 +20,33 @@
     80
    ],
    "boucle": true
+  },
+  "denier": {
+   "fichier": "objets-denier.png",
+   "images": 8,
+   "largeur": 20,
+   "hauteur": 20,
+   "durees_ms": [
+    70,
+    70,
+    70,
+    70,
+    70,
+    70,
+    70,
+    70
+   ],
+   "boucle": true
+  },
+  "deniers-tas": {
+   "fichier": "objets-deniers-tas.png",
+   "images": 1,
+   "largeur": 46,
+   "hauteur": 30,
+   "durees_ms": [
+    100
+   ],
+   "boucle": false
   }
  }
 }

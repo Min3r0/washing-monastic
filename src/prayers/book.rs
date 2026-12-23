@@ -5,19 +5,27 @@
 //! `prayers`. Le monastère lui donne tout seul un lutrin.
 
 use bevy::prelude::*;
+use serde::{Deserialize, Serialize};
 
 use crate::controls::PRAYER_SLOTS;
 
 /// Une prière.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+///
+/// Les noms entre guillemets sont ceux du fichier de sauvegarde : les changer
+/// ferait oublier leurs prières aux joueurs.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Prayer {
     /// Les coups du moine font plus mal pendant un moment.
+    #[serde(rename = "benediction")]
     Blessing,
     /// Un bouclier arrête les prochains coups.
+    #[serde(rename = "protection")]
     Protection,
     /// Rend des points de vie.
+    #[serde(rename = "guerison")]
     Healing,
     /// Une onde de lumière blesse tous les ennemis proches.
+    #[serde(rename = "exorcisme")]
     Exorcism,
 }
 
@@ -77,12 +85,29 @@ impl Prayer {
 
 /// Les prières emportées par le moine, toutes différentes. Elles sont
 /// gardées d'une run à l'autre.
-#[derive(Resource, Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Resource, Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(try_from = "[Prayer; PRAYER_SLOTS]")]
 pub struct EquippedPrayers(pub(super) [Prayer; PRAYER_SLOTS]);
 
 impl Default for EquippedPrayers {
     fn default() -> Self {
         Self([Prayer::Blessing, Prayer::Healing])
+    }
+}
+
+impl TryFrom<[Prayer; PRAYER_SLOTS]> for EquippedPrayers {
+    type Error = &'static str;
+
+    /// Refuse d'emporter deux fois la même prière.
+    fn try_from(prayers: [Prayer; PRAYER_SLOTS]) -> Result<Self, Self::Error> {
+        let repeated = prayers
+            .iter()
+            .enumerate()
+            .any(|(slot, prayer)| prayers[..slot].contains(prayer));
+        if repeated {
+            return Err("la même prière est emportée deux fois");
+        }
+        Ok(Self(prayers))
     }
 }
 

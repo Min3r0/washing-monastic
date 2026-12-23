@@ -36,7 +36,7 @@ touche presser.
 - **Au milieu, la porte scellée** : valider pour partir en run.
 
 L'arme et les prières emportées apparaissent en transparence à leur place. Elles sont gardées d'une
-run à l'autre, tant que le jeu reste ouvert.
+run à l'autre, même quand on ferme le jeu (voir [La sauvegarde](#la-sauvegarde)).
 
 ## Les armes
 
@@ -97,6 +97,30 @@ leur touche et leur prix. L'icône est grise tant que la foi manque.
 
 Une prière qui ne servirait à rien n'est pas récitée et ne coûte rien : se soigner en pleine
 forme, exorciser sans ennemi à portée, ou relancer une prière qui agit encore.
+
+## Les deniers
+
+Les ennemis vaincus laissent tomber des deniers : 1 pour un fonceur, 2 pour un tireur, 20 pour le
+Prieur maudit (deux tas de 10). Il suffit de passer à côté pour les ramasser. La bourse est
+affichée sous la barre de vie.
+
+Les deniers ramassés sont gardés pour toujours, même si le moine tombe ; ceux qui sont restés au
+sol sont alors perdus. Quand il rentre vainqueur, il emporte aussi ceux qu'il n'a pas ramassés.
+Ils serviront plus tard à améliorer les armes au monastère.
+
+## La sauvegarde
+
+Le jeu garde tout seul les deniers, l'arme et les prières emportées. Une run en cours n'est pas
+gardée : si on ferme le jeu au milieu, le moine se retrouve au monastère, avec les deniers qu'il
+avait déjà ramassés.
+
+La sauvegarde est un petit fichier texte, `sauvegarde.json`. Le supprimer remet la partie à zéro.
+
+| Système | Dossier                                          |
+|---------|--------------------------------------------------|
+| Windows | `%APPDATA%\Washing Monastic`                     |
+| macOS   | `~/Library/Application Support/Washing Monastic` |
+| Linux   | `~/.local/share/Washing Monastic`                |
 
 ## Ennemis
 
