@@ -51,6 +51,10 @@ fn launch(folder: &TestFolder, state: RunState) -> App {
     app
 }
 
+fn close_the_game(mut exits: MessageWriter<AppExit>) {
+    exits.write(AppExit::Success);
+}
+
 fn coins(app: &App) -> u32 {
     app.world().resource::<Purse>().coins()
 }
@@ -100,7 +104,8 @@ fn during_a_run_the_game_is_saved_when_it_closes() {
     gain(&mut app, 5);
     assert!(!exists(&folder.save_path()));
 
-    app.world_mut().write_message(AppExit::Success);
+    // Comme Bevy quand la fenêtre se ferme : à la toute fin de l'image.
+    app.add_systems(Last, close_the_game.in_set(ExitSystems));
     app.update();
 
     assert_eq!(coins(&launch(&folder, RunState::Monastery)), 5);

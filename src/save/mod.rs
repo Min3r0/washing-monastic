@@ -10,6 +10,7 @@
 use std::path::PathBuf;
 
 use bevy::prelude::*;
+use bevy::window::ExitSystems;
 use serde::{Deserialize, Deserializer, Serialize};
 
 use crate::coins::Purse;
@@ -42,8 +43,9 @@ impl Plugin for SavePlugin {
             .insert_resource(game.weapon)
             .insert_resource(game.prayers)
             .insert_resource(Saved { file, game })
-            // Tout à la fin de l'image : on voit la demande de fermeture.
-            .add_systems(Last, save_progress);
+            // Après que Bevy a décidé de fermer le jeu : c'est la dernière
+            // image, donc la dernière occasion de sauvegarder.
+            .add_systems(Last, save_progress.after(ExitSystems));
     }
 }
 
