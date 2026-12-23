@@ -10,6 +10,7 @@ use crate::combat::{CombatPlugin, Health};
 use crate::controls::{AimIntent, ConfirmIntent, FireIntent, MovementIntent, SwitchWeaponIntent};
 use crate::dungeon::{DungeonPlugin, FloorSeed, Room, SeedLabel};
 use crate::enemies::EnemiesPlugin;
+use crate::faith::Faith;
 use crate::player::{Player, PlayerPlugin};
 use crate::sprites::init_sprite_assets;
 
@@ -119,6 +120,30 @@ fn confirming_starts_a_fresh_run() {
     assert!((5..=8).contains(&rooms_before));
     let rooms_after = count::<Room>(&mut app);
     assert!((5..=8).contains(&rooms_after), "{rooms_after} salles");
+}
+
+#[test]
+fn a_new_run_starts_without_faith() {
+    let mut app = test_app();
+    let faith = |app: &mut App| {
+        let world = app.world_mut();
+        let monks: Vec<u32> = world
+            .query::<&Faith>()
+            .iter(world)
+            .map(Faith::current)
+            .collect();
+        monks
+    };
+    let world = app.world_mut();
+    for mut reserve in world.query::<&mut Faith>().iter_mut(world) {
+        reserve.gain(30);
+    }
+    assert_eq!(faith(&mut app), vec![30]);
+    kill_the_monk(&mut app);
+
+    confirm(&mut app);
+
+    assert_eq!(faith(&mut app), vec![0]);
 }
 
 #[test]

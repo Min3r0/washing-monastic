@@ -7,6 +7,7 @@ use bevy::prelude::*;
 
 use super::{Emerging, Enemy, emerging_body, player_position};
 use crate::combat::{DeathClip, Health, Hitbox, ImpactClip, Incensed, Projectile, Team};
+use crate::faith::FaithReward;
 use crate::player::Player;
 use crate::sprites::{PROJECTILE_Z, SpriteAnimation};
 
@@ -37,6 +38,8 @@ pub struct Shooter {
 const SHOOTER_SPEED: f32 = 120.0;
 /// Points de vie : deux hosties pour l'abattre.
 const SHOOTER_HEALTH: f32 = 2.0;
+/// Foi gagnée par le moine à la mort du tireur : plus que le fonceur, il faut aller le chercher.
+const SHOOTER_FAITH: u32 = 15;
 /// Rayon de la hitbox du tireur.
 const SHOOTER_RADIUS: f32 = 18.0;
 /// En dessous de cette distance au moine, le tireur recule.
@@ -78,6 +81,7 @@ pub(super) fn spawn_shooter(commands: &mut Commands, assets: &ShooterAssets, pos
             radius: SHOOTER_RADIUS,
         },
         Health::new(SHOOTER_HEALTH),
+        FaithReward(SHOOTER_FAITH),
         DeathClip(assets.death.clone()),
         emerging_body(
             &assets.arrival,
