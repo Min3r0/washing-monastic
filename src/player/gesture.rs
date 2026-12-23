@@ -4,8 +4,8 @@ use bevy::ecs::query::QueryData;
 
 use super::pose::Action;
 use crate::combat::{
-    CenserSwing, EquippedWeapon, HostLauncher, MonstranceBeam, MonstranceGesture, PatenGesture,
-    PatenThrower,
+    AspergillumSwing, CenserSwing, EquippedWeapon, HostLauncher, MonstranceBeam, MonstranceGesture,
+    PatenGesture, PatenThrower,
 };
 use crate::sprites::Clip;
 
@@ -15,6 +15,8 @@ const HOST_RELEASE_FRAME: usize = 2;
 const PATEN_RELEASE_FRAME: usize = 5;
 /// L'image du rattrapage où la patène est de retour dans la main.
 const PATEN_CATCH_FRAME: usize = 1;
+/// L'image de l'attaque où l'eau quitte le goupillon.
+const SPLASH_FRAME: usize = 4;
 
 /// Les armes du moine.
 #[derive(QueryData)]
@@ -24,6 +26,7 @@ pub(super) struct Weapons {
     pub(super) censer: &'static mut CenserSwing,
     thrower: &'static PatenThrower,
     pub(super) monstrance: &'static mut MonstranceBeam,
+    aspergillum: &'static AspergillumSwing,
 }
 
 impl WeaponsItem<'_, '_> {
@@ -39,6 +42,7 @@ impl WeaponsItem<'_, '_> {
             EquippedWeapon::Censer => self.censer.turn_elapsed().map(Gesture::TurningFor),
             EquippedWeapon::Paten => self.thrower.gesture().map(Gesture::Paten),
             EquippedWeapon::Monstrance => self.monstrance.gesture().map(Gesture::Monstrance),
+            EquippedWeapon::Aspergillum => self.aspergillum.since_splash().map(Gesture::Sprinkling),
         }
     }
 }
@@ -54,6 +58,9 @@ pub(super) enum Gesture {
     Paten(PatenGesture),
     /// Le moine lève, tient ou baisse l'ostensoir.
     Monstrance(MonstranceGesture),
+    /// Le moine donne un coup de goupillon. Temps par rapport au départ de
+    /// l'eau, en secondes : négatif avant, positif après.
+    Sprinkling(f32),
 }
 
 impl Gesture {
@@ -66,6 +73,7 @@ impl Gesture {
             Self::NextThrowIn(_)
             | Self::TurningFor(_)
             | Self::Paten(_)
+            | Self::Sprinkling(_)
             | Self::Monstrance(MonstranceGesture::Shining(_)) => Action::Attack,
         }
     }
@@ -83,6 +91,7 @@ impl Gesture {
             Self::Paten(PatenGesture::Throwing(seconds)) => {
                 (clip.start_of(PATEN_RELEASE_FRAME) + seconds).max(0.0)
             }
+            Self::Sprinkling(seconds) => (clip.start_of(SPLASH_FRAME) + seconds).max(0.0),
             Self::Paten(PatenGesture::Catching(seconds)) => {
                 clip.start_of(PATEN_CATCH_FRAME) + seconds
             }

@@ -1,8 +1,9 @@
 //! Apparence du moine : quelle animation jouer, et de quel côté le tourner.
 //!
 //! On le voit de face quand il va vers le bas ou sur les côtés, de dos quand
-//! il va vers le haut. Quand il lance des hosties ou la patène, ou qu'il lève
-//! l'ostensoir, il regarde où il vise ; quand il fait tourner l'encensoir, il regarde où il va.
+//! il va vers le haut. Quand il lance des hosties ou la patène, qu'il lève
+//! l'ostensoir ou qu'il arrose avec le goupillon, il regarde où il vise ; quand
+//! il fait tourner l'encensoir, il regarde où il va.
 
 use bevy::prelude::*;
 
@@ -70,7 +71,10 @@ pub(super) fn animate_monk(
         };
         let direction = match (pose, *weapon) {
             (Pose::Falling | Pose::Arriving, _) => Vec2::ZERO,
-            (Pose::Attacking { .. }, EquippedWeapon::Hosts | EquippedWeapon::Paten)
+            (
+                Pose::Attacking { .. },
+                EquippedWeapon::Hosts | EquippedWeapon::Paten | EquippedWeapon::Aspergillum,
+            )
             | (
                 Pose::Raising { .. } | Pose::Attacking { .. } | Pose::Lowering { .. },
                 EquippedWeapon::Monstrance,

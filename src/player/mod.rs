@@ -1,6 +1,6 @@
 //! Le moine joué : apparition, déplacement, vie et mort. Il peut
 //! lancer des hosties, faire tourner un encensoir, lancer une patène ou
-//! brandir un ostensoir, dont le poids le ralentit.
+//! arroser avec un goupillon. L'ostensoir, qu'il peut brandir, le ralentit.
 //!
 //! Il apparaît au début de chaque run. Les ennemis le blessent ; après
 //! chaque coup, il a un court répit (il clignote). Quand sa vie tombe à
@@ -9,8 +9,8 @@
 use bevy::prelude::*;
 
 use crate::combat::{
-    CenserSwing, CombatSet, EquippedWeapon, Health, HitRecovery, Hitbox, HostLauncher,
-    KeepWhenDead, MonstranceBeam, PatenThrower, Team,
+    AspergillumSwing, CenserSwing, CombatSet, EquippedWeapon, Health, HitRecovery, Hitbox,
+    HostLauncher, KeepWhenDead, MonstranceBeam, PatenThrower, Team,
 };
 use crate::controls::{ControlsSet, MovementIntent};
 use crate::faith::Faith;
@@ -23,6 +23,7 @@ mod health_bar;
 mod look;
 mod pose;
 
+pub use clips::BODY_HEIGHT as PLAYER_BODY_HEIGHT;
 use clips::{BODY_HEIGHT, MonkClips};
 pub use health_bar::HealthBar;
 use look::MonkLook;
@@ -84,6 +85,7 @@ fn spawn_player(mut commands: Commands, clips: Res<MonkClips>, weapon: Res<Equip
             CenserSwing::default(),
             PatenThrower::default(),
             MonstranceBeam::default(),
+            AspergillumSwing::default(),
         ),
         Team::Monk,
         Hitbox {

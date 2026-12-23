@@ -22,6 +22,8 @@ La première compilation est longue (Bevy est gros), les suivantes sont rapides.
 | Viser               | curseur de la souris                         | stick droit                    |
 | Attaquer            | clic gauche (maintenu)                       | incliner le stick droit        |
 | Changer d'arme      | Tab                                          | (Y)                            |
+| Réciter une prière  | 1 et 2 (rangée du haut, sans Maj)            | LB et RB                       |
+| Changer de prière   | 3 et 4 (rangée du haut, sans Maj)            | croix gauche et croix droite   |
 | Recommencer (mort)  | Espace ou Entrée                             | (A) ou Start                   |
 
 ## Les armes
@@ -35,6 +37,7 @@ la run, on en change à tout moment avec Tab ou (Y).
 | encensoir | corps à corps  | tourne autour du moine et sème des nuages d'encens, 2 points par coup  |
 | patène    | à distance     | ricoche sur les murs et revient, 3 points à chaque passage             |
 | ostensoir | à distance     | un rayon continu, de plus en plus fort sur la même cible               |
+| goupillon | en cône        | repousse et « lave » les ennemis devant le moine, 2 points par coup    |
 
 L'encensoir touche tous les ennemis à portée, une fois par tour. Ses nuages restent 2 secondes
 au sol : les ennemis qui les traversent sont deux fois plus lents et perdent 1 point de vie
@@ -50,6 +53,11 @@ par seconde, puis 6 après 0,75 seconde sur la même cible, et 9 après 2 second
 chaque palier. S'il change de cible ou la perd, il repart au plus faible. Tant que le moine
 brandit l'ostensoir, il marche deux fois moins vite.
 
+Le goupillon arrose d'eau bénite tous les ennemis devant le moine, à courte distance. Il les
+fait reculer et les « lave » : pendant 3 secondes, des gouttes les entourent et tous les coups,
+même ceux d'une autre arme, leur font moitié plus mal. Le Prieur maudit peut être lavé, mais il
+est trop lourd pour être repoussé.
+
 ## Vie du moine
 
 Le moine a 6 points de vie, un par cran de la barre en haut à gauche. Un maléfice du tireur ou un coup
@@ -61,8 +69,24 @@ sur un nouvel étage.
 
 Chaque ennemi vaincu laisse une flamme qui vole d'elle-même jusqu'au moine et lui donne de la
 foi : 10 pour un fonceur, 15 pour un tireur, 50 pour le Prieur maudit. L'orbe en bas à gauche
-montre la réserve, qui contient 100 de foi au plus : ce qui dépasse est perdu. La foi servira à
+montre la réserve, qui contient 100 de foi au plus : ce qui dépasse est perdu. La foi sert à
 payer les prières. Chaque run commence sans foi.
+
+## Les prières
+
+Le moine emporte deux prières, affichées à droite de l'orbe de foi avec leur touche et leur
+prix. L'icône est grise tant que la foi manque. En attendant le monastère, où on les choisira
+avant la run, on en change à tout moment avec 3 et 4 ou la croix de la manette.
+
+| Prière      | Prix   | Effet                                                                     |
+|-------------|--------|---------------------------------------------------------------------------|
+| bénédiction | 40 foi | tous les coups du moine font 50 % de dégâts en plus pendant 10 secondes   |
+| protection  | 40 foi | une bulle arrête les 2 prochains coups                                    |
+| exorcisme   | 50 foi | une onde de lumière retire 4 points de vie à tous les ennemis proches     |
+| guérison    | 60 foi | rend 2 points de vie                                                      |
+
+Une prière qui ne servirait à rien n'est pas récitée et ne coûte rien : se soigner en pleine
+forme, exorciser sans ennemi à portée, ou relancer une prière qui agit encore.
 
 ## Ennemis
 

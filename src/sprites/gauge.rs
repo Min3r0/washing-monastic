@@ -16,13 +16,20 @@ impl Clip {
                 height: Val::Px(size.y),
                 ..default()
             },
-            ImageNode {
-                image: self.image().clone(),
-                texture_atlas: Some(self.atlas(0)),
-                image_mode: NodeImageMode::Stretch,
-                ..default()
-            },
+            self.ui_image(),
         )
+    }
+
+    /// L'image de la jauge pleine, sans sa taille : pour changer l'image d'un
+    /// nœud déjà en place.
+    #[must_use]
+    pub fn ui_image(&self) -> ImageNode {
+        ImageNode {
+            image: self.image().clone(),
+            texture_atlas: Some(self.atlas(0)),
+            image_mode: NodeImageMode::Stretch,
+            ..default()
+        }
     }
 
     /// Règle `image` sur le niveau `fraction` de la jauge (de 0, vide, à 1, pleine).

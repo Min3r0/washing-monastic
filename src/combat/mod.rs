@@ -3,25 +3,29 @@
 //!
 //! Le moine porte une seule arme à la fois ([`EquippedWeapon`]) : les hosties,
 //! lancées vers la visée, l'encensoir, qui tourne autour de lui, la patène, qui
-//! ricoche sur les murs et lui revient, ou l'ostensoir et son rayon de lumière.
+//! ricoche sur les murs et lui revient, l'ostensoir et son rayon de lumière, ou
+//! le goupillon, qui arrose devant lui.
 //! Les projectiles sont génériques : les ennemis tireurs s'en servent aussi.
 
 use bevy::prelude::*;
 
 use crate::sprites::{SheetSource, sheet_source};
 
+mod aspergillum;
 mod censer;
 mod contact;
 mod flash;
 mod health;
 mod hits;
 mod hosts;
+mod knockback;
 mod monstrance;
 mod paten;
 mod projectile;
 mod recovery;
 mod weapon;
 
+pub use aspergillum::AspergillumSwing;
 #[cfg(test)]
 pub(crate) use censer::TURN_SECONDS as CENSER_TURN_SECONDS;
 pub use censer::{CenserSwing, Incensed};
@@ -30,6 +34,7 @@ pub use flash::HurtFlash;
 pub use health::{DeathClip, Health, KeepWhenDead};
 pub use hits::{Hitbox, Team};
 pub use hosts::HostLauncher;
+pub use knockback::Knockback;
 #[cfg(test)]
 pub(crate) use monstrance::{
     LOWER_SECONDS as MONSTRANCE_LOWER_SECONDS, RAISE_SECONDS as MONSTRANCE_RAISE_SECONDS,
@@ -54,6 +59,8 @@ impl Plugin for CombatPlugin {
             censer::CenserPlugin,
             paten::PatenPlugin,
             monstrance::MonstrancePlugin,
+            aspergillum::AspergillumPlugin,
+            knockback::KnockbackPlugin,
             projectile::ProjectilePlugin,
             hits::HitsPlugin,
             contact::ContactPlugin,
@@ -80,13 +87,13 @@ fn order_combat_sets(app: &mut App) {
 }
 
 /// Étapes du combat à chaque image, toujours dans cet ordre :
-/// les chronomètres avancent, les projectiles avancent, on regarde ce qui
-/// touche quoi, puis on retire les projectiles finis et les entités mortes.
+/// les chronomètres avancent, les projectiles et les ennemis repoussés
+/// avancent, on regarde ce qui touche quoi, puis on retire les projectiles finis et les entités mortes.
 #[derive(SystemSet, Debug, Clone, PartialEq, Eq, Hash)]
 pub enum CombatSet {
     /// Les chronomètres du combat avancent (répit après un coup).
     Tick,
-    /// Les projectiles avancent.
+    /// Les projectiles avancent, les ennemis repoussés reculent.
     MoveProjectiles,
     /// Les projectiles et les corps à corps infligent leurs dégâts.
     ResolveHits,

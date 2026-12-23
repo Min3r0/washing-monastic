@@ -44,7 +44,8 @@ pub struct RunScoped;
 /// Retire tout ce qui restait de la run précédente, juste avant d'en relancer une.
 fn clear_previous_run(mut commands: Commands, entities: Query<Entity, With<RunScoped>>) {
     for entity in &entities {
-        commands.entity(entity).despawn();
+        // Un effet attaché au moine disparaît déjà avec lui.
+        commands.entity(entity).try_despawn();
     }
 }
 

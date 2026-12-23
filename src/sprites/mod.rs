@@ -41,6 +41,8 @@ pub const EFFECTS: SheetSource = sheet_source!("effets", "fx.json");
 pub const SHADOW_IMAGE: &str = "effets/ombre.png";
 /// Les planches de l'interface (jauges).
 pub const UI_SHEETS: SheetSource = sheet_source!("ath", "ath.json");
+/// Les icônes et les effets des prières.
+pub const PRAYER_SHEETS: SheetSource = sheet_source!("prieres", "prieres.json");
 /// Les images de l'interface sont affichées à deux fois leur taille.
 pub const UI_SCALE: f32 = 2.0;
 

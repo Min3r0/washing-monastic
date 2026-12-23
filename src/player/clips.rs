@@ -15,9 +15,11 @@ const CENSER_SHEETS: SheetSource =
 const PATEN_SHEETS: SheetSource = sheet_source!("personnages/moine/patene", "moine-patene.json");
 const MONSTRANCE_SHEETS: SheetSource =
     sheet_source!("personnages/moine/ostensoir", "moine-ostensoir.json");
+const ASPERGILLUM_SHEETS: SheetSource =
+    sheet_source!("personnages/moine/goupillon", "moine-goupillon.json");
 
 /// Hauteur du centre du corps au-dessus des pieds, en pixels.
-pub(super) const BODY_HEIGHT: f32 = 45.0;
+pub const BODY_HEIGHT: f32 = 45.0;
 
 /// Une animation vue de face et la même vue de dos.
 struct TwoSided {
@@ -72,6 +74,7 @@ pub(super) struct MonkClips {
     censer: ArmedClips,
     paten: ArmedClips,
     monstrance: ArmedClips,
+    aspergillum: ArmedClips,
 }
 
 /// Les animations du moine avec une arme en main.
@@ -118,12 +121,14 @@ impl FromWorld for MonkClips {
                 "marche-attaque-boucle",
             )
         };
+        let aspergillum = ArmedClips::new(&load(ASPERGILLUM_SHEETS), "attaque", "marche-attaque");
         Self {
             shadow: loader.image(SHADOW_IMAGE),
             hosts,
             censer,
             paten,
             monstrance,
+            aspergillum,
         }
     }
 }
@@ -136,6 +141,7 @@ impl MonkClips {
             EquippedWeapon::Censer => &self.censer,
             EquippedWeapon::Paten => &self.paten,
             EquippedWeapon::Monstrance => &self.monstrance,
+            EquippedWeapon::Aspergillum => &self.aspergillum,
         }
     }
 }
