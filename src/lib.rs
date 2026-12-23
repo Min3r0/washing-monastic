@@ -13,6 +13,7 @@ pub mod cursor;
 pub mod dungeon;
 pub mod enemies;
 pub mod faith;
+pub mod font;
 pub mod minimap;
 pub mod monastery;
 pub mod obstacles;
@@ -48,6 +49,6 @@ impl Plugin for GamePlugin {
             sprites::SpritesPlugin,
         ))
         // À part : Bevy n'accepte pas plus de 15 éléments à la suite.
-        .add_plugins(ranks::RanksPlugin);
+        .add_plugins((font::FontPlugin, ranks::RanksPlugin));
     }
 }

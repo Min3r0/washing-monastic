@@ -1,8 +1,5 @@
 //! L'arbre d'amélioration de l'arme devant le moine : ses deux branches côte
 //! à côte, au-dessus du panneau du bas.
-//!
-//! Comme dans `panel`, les textes sont sans accent en attendant une vraie
-//! police.
 
 use bevy::prelude::*;
 
@@ -270,6 +267,7 @@ fn describe(
 mod tests {
     use super::*;
     use crate::combat::upgraded;
+    use crate::font::can_display;
 
     #[test]
     fn it_tells_what_is_missing() {
@@ -286,7 +284,7 @@ mod tests {
     const LONGEST_LINE: usize = 31;
 
     #[test]
-    fn every_text_is_short_and_without_accents() {
+    fn every_text_is_short_and_displayable() {
         for upgrade in Upgrade::ALL {
             for level in 0..=MAX_LEVEL {
                 let upgrades = upgraded(upgrade, level);
@@ -298,7 +296,8 @@ mod tests {
                         description.next,
                         description.price,
                     ] {
-                        assert!(text.is_ascii() && text.len() <= LONGEST_LINE, "{text}");
+                        assert!(can_display(&text), "{text}");
+                        assert!(text.chars().count() <= LONGEST_LINE, "{text}");
                     }
                 }
             }

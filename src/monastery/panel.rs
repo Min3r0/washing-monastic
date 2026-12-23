@@ -1,8 +1,5 @@
 //! Le panneau en bas de l'écran : ce qu'il y a devant le moine, et la touche
 //! pour s'en servir.
-//!
-//! La police par défaut de Bevy n'a pas les lettres accentuées : ces textes
-//! s'en passent, en attendant une vraie police.
 
 use bevy::prelude::*;
 
@@ -138,9 +135,9 @@ fn describe(station: Option<Station>, monk: Preparation, device: InputDevice) ->
     let [first, second] = [0, 1].map(|slot| device.prayer_key(slot));
     match station {
         None => Description {
-            title: "Le monastere".into(),
-            summary: "En haut, armes et prieres. En bas, defis et stats.".into(),
-            hint: "Passe par la porte scellee pour partir en run.".into(),
+            title: "Le monastère".into(),
+            summary: "En haut, armes et prières. En bas, défis et stats.".into(),
+            hint: "Passe par la porte scellée pour partir en run.".into(),
         },
         Some(Station::Weapon(weapon)) => Description {
             title: weapon.label().into(),
@@ -158,7 +155,7 @@ fn describe(station: Option<Station>, monk: Preparation, device: InputDevice) ->
                 summary: prayer.summary().into(),
                 hint: match slot {
                     Some(slot) => {
-                        format!("Tu l'emportes deja, touche {}.", device.prayer_key(slot))
+                        format!("Tu l'emportes déjà, touche {}.", device.prayer_key(slot))
                     }
                     None => format!("{first} ou {second} pour la mettre dans cette case"),
                 },
@@ -172,12 +169,12 @@ fn describe(station: Option<Station>, monk: Preparation, device: InputDevice) ->
                 penance.max_candles()
             ),
             summary: penance.summary().into(),
-            hint: format!("{first} : eteindre un cierge - {second} : en allumer un"),
+            hint: format!("{first} : éteindre un cierge - {second} : en allumer un"),
         },
         Some(Station::Stat(stat)) => describe_stat(stat, monk.stats, monk.career, device),
         Some(Station::Door) => Description {
             title: "Partir en run".into(),
-            summary: "Un lieu hante attend d'etre purifie.".into(),
+            summary: "Un lieu hanté attend d'être purifié.".into(),
             hint: format!("{confirm} pour partir - {}", monk.weapon.label()),
         },
     }
@@ -188,7 +185,7 @@ fn describe_stat(stat: Stat, stats: MonkStats, career: Career, device: InputDevi
     let raise = if level >= MAX_LEVEL {
         "niveau maximal".into()
     } else if stats.points_left(career) == 0 {
-        "aucun point a placer".into()
+        "aucun point à placer".into()
     } else {
         format!("{} : +1", device.prayer_key(1))
     };
@@ -207,6 +204,7 @@ fn describe_stat(stat: Stat, stats: MonkStats, career: Career, device: InputDevi
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::font::can_display;
     use crate::penances::Penance;
     use crate::prayers::Prayer;
 
@@ -236,7 +234,7 @@ mod tests {
         let hint = |stats, career| {
             describe_stat(Stat::Might, stats, career, InputDevice::KeyboardMouse).hint
         };
-        assert_eq!(hint(stats, Career::default()), "aucun point a placer");
+        assert_eq!(hint(stats, Career::default()), "aucun point à placer");
         assert_eq!(hint(stats, career), "E : +1");
         stats.raise(Stat::Might, career);
         assert_eq!(hint(stats, career), "A : -1, E : +1");
@@ -253,11 +251,11 @@ mod tests {
             [
                 [
                     "Espace pour prendre cette arme",
-                    "A : eteindre un cierge - E : en allumer un"
+                    "A : éteindre un cierge - E : en allumer un"
                 ],
                 [
                     "(A) pour prendre cette arme",
-                    "LB : eteindre un cierge - RB : en allumer un"
+                    "LB : éteindre un cierge - RB : en allumer un"
                 ],
             ]
         );
@@ -267,7 +265,7 @@ mod tests {
     const LONGEST_LINE: usize = 52;
 
     #[test]
-    fn every_text_is_short_and_without_accents() {
+    fn every_text_is_short_and_displayable() {
         let weapons = EquippedWeapon::ALL.map(Station::Weapon);
         let prayers = Prayer::ALL.map(Station::Prayer);
         let penances = Penance::ALL.map(Station::Penance);
@@ -285,7 +283,8 @@ mod tests {
                     hint,
                 } = description_of(station, device);
                 for text in [title, summary, hint] {
-                    assert!(text.is_ascii() && text.len() <= LONGEST_LINE, "{text}");
+                    assert!(can_display(&text), "{text}");
+                    assert!(text.chars().count() <= LONGEST_LINE, "{text}");
                 }
             }
         }

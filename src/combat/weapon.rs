@@ -61,38 +61,37 @@ impl EquippedWeapon {
         Self::Missal,
     ];
 
-    /// Nom affiché à l'écran, sans accent : la police par défaut de Bevy ne
-    /// les a pas.
+    /// Nom affiché à l'écran.
     #[must_use]
     pub fn label(self) -> &'static str {
         match self {
             Self::Hosts => "Hosties",
             Self::Censer => "Encensoir",
-            Self::Paten => "Patene",
+            Self::Paten => "Patène",
             Self::Monstrance => "Ostensoir",
             Self::Aspergillum => "Goupillon",
             Self::Crosier => "Crosse",
-            Self::Ferula => "Ferule",
+            Self::Ferula => "Férule",
             Self::Rosary => "Chapelet",
             Self::Candles => "Cierges",
             Self::Missal => "Missel",
         }
     }
 
-    /// Ce que fait l'arme, en une ligne, sans accent non plus.
+    /// Ce que fait l'arme, en une ligne.
     #[must_use]
     pub fn summary(self) -> &'static str {
         match self {
-            Self::Hosts => "Une rafale lancee de loin.",
-            Self::Censer => "Tourne autour du moine, seme des nuages d'encens.",
+            Self::Hosts => "Une rafale lancée de loin.",
+            Self::Censer => "Tourne autour du moine, sème des nuages d'encens.",
             Self::Paten => "Perce les ennemis, ricoche aux murs et revient.",
-            Self::Monstrance => "Un rayon de plus en plus fort sur la meme cible.",
+            Self::Monstrance => "Un rayon de plus en plus fort sur la même cible.",
             Self::Aspergillum => "Repousse et lave les ennemis juste devant le moine.",
             Self::Crosier => "Attire les ennemis. Maintenir : frappe tout autour.",
             Self::Ferula => "Une onde en ligne. Maintenir : une onde en cercle.",
             Self::Rosary => "Touche un ennemi puis rebondit sur ses voisins.",
-            Self::Candles => "Poses au sol, ils tirent sur les ennemis proches.",
-            Self::Missal => "Bloque les coups. Leve a temps, il les renvoie.",
+            Self::Candles => "Posés au sol, ils tirent sur les ennemis proches.",
+            Self::Missal => "Bloque les coups. Levé à temps, il les renvoie.",
         }
     }
 }

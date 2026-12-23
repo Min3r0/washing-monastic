@@ -26,9 +26,8 @@ pub(super) fn write_return_hints(
     mut hints: Query<&mut Text, With<ReturnHint>>,
 ) {
     for mut text in &mut hints {
-        // Sans accent : la police par défaut de Bevy ne les a pas.
         text.set_if_neq(Text(format!(
-            "{} pour rentrer au monastere",
+            "{} pour rentrer au monastère",
             device.confirm_key()
         )));
     }

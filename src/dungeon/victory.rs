@@ -1,7 +1,5 @@
 //! La fin de l'étage : une annonce, puis le retour au monastère quand le
 //! joueur valide.
-//!
-//! Les textes n'ont pas d'accents : la police par défaut de Bevy ne les a pas.
 
 use bevy::prelude::*;
 
@@ -46,7 +44,7 @@ pub(super) fn announce_floor_purified(
         },
         children![
             (
-                Text::new("Etage purifie !"),
+                Text::new("Étage purifié !"),
                 TextFont::from_font_size(TITLE_FONT_SIZE),
                 TextColor(TITLE_COLOR),
             ),
