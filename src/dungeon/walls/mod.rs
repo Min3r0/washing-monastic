@@ -8,7 +8,8 @@
 
 use bevy::prelude::*;
 
-use super::layout::{Corridor, FloorLayout, WALL_THICKNESS};
+use super::boss_gate;
+use super::layout::{Corridor, FloorLayout};
 use crate::combat::{Hitbox, MonstranceBeam, PATEN_RADIUS, Paten, Projectile};
 
 /// Un couloir déborde de cette longueur dans chaque salle qu'il relie, pour
@@ -163,17 +164,16 @@ fn corridor_passage(corridor: &Corridor, sealed: Option<usize>) -> Rect {
     } else {
         Vec2::Y
     };
-    let extension = |room: usize| {
+    let [low, high] = corridor.doors.map(|(room, _)| {
         if Some(room) == sealed {
-            -WALL_THICKNESS
+            -boss_gate::depth_in_corridor(corridor, room)
         } else {
             CORRIDOR_OVERLAP
         }
-    };
-    let [(low, _), (high, _)] = corridor.doors;
+    });
     Rect::from_corners(
-        corridor.floor.min - axis * extension(low),
-        corridor.floor.max + axis * extension(high),
+        corridor.floor.min - axis * low,
+        corridor.floor.max + axis * high,
     )
 }
 

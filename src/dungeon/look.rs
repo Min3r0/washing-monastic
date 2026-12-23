@@ -3,7 +3,7 @@
 use bevy::prelude::*;
 
 use super::decor::DecorKind;
-use super::layout::RoomKind;
+use super::layout::{Corridor, RoomKind};
 use super::masonry::Block;
 use super::rooms::RoomStatus;
 use crate::sprites::{Clip, ClipLoader, EFFECTS, Pivot, SheetSource, sheet_source};
@@ -18,6 +18,8 @@ pub(crate) struct DungeonLook {
     furniture: Furniture,
     horizontal_barrier: Barrier,
     vertical_barrier: Barrier,
+    boss_gate_front: Barrier,
+    boss_gate_side: Barrier,
     pub(super) carpet: Handle<Image>,
     pub(super) carpet_end: Handle<Image>,
     pub(super) torch: Clip,
@@ -52,8 +54,8 @@ struct Furniture {
     font: Clip,
 }
 
-/// La barrière magique qui ferme une porte : pendant le combat, ou tant que
-/// la salle du boss est scellée.
+/// Ce qui ferme une porte : la barrière magique d'un combat, ou la grande
+/// porte scellée du boss.
 #[derive(Debug, Clone)]
 pub(super) struct Barrier {
     pub(super) closed: Clip,
@@ -77,6 +79,13 @@ impl FromWorld for DungeonLook {
         let barrier = |name: &str| Barrier {
             closed: clips.clip(name),
             opening: clips.clip(&format!("{name}-ouverture")),
+        };
+        let gate = |name: &str| {
+            let Barrier { closed, opening } = barrier(name);
+            Barrier {
+                closed: closed.standing(),
+                opening: opening.standing(),
+            }
         };
         Self {
             floors: FloorImages {
@@ -103,6 +112,8 @@ impl FromWorld for DungeonLook {
             },
             horizontal_barrier: barrier("barriere-horizontale"),
             vertical_barrier: barrier("barriere-verticale"),
+            boss_gate_front: gate("porte-boss-face"),
+            boss_gate_side: gate("porte-boss-cote"),
             carpet: image("tapis"),
             carpet_end: image("tapis-bout"),
             torch: clips.clip("mur-torche"),
@@ -142,6 +153,16 @@ impl DungeonLook {
             &self.horizontal_barrier
         } else {
             &self.vertical_barrier
+        }
+    }
+
+    /// La grande porte du boss, posée au sol : vue de face au bout d'un
+    /// couloir vertical, par la tranche au bout d'un couloir horizontal.
+    pub(super) fn boss_gate(&self, corridor: &Corridor) -> &Barrier {
+        if corridor.horizontal {
+            &self.boss_gate_side
+        } else {
+            &self.boss_gate_front
         }
     }
 
