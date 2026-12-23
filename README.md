@@ -118,7 +118,7 @@ Chaque partie génère un étage de 5 à 8 salles de tailles variées, reliées 
 - Tu commences dans une salle calme (sol clair).
 - Quand tu entres dans une salle sombre, des barrières magiques ferment ses portes et des ennemis apparaissent.
 - Une fois tous les ennemis vaincus, la salle est **purifiée** : son sol s'éclaircit et les barrières se dissipent.
-- La salle au sol rougeâtre, la plus grande et la plus éloignée, est celle du boss. Une barrière la ferme tant que toutes les autres salles ne sont pas purifiées.
+- La salle au sol rougeâtre, la plus grande et la plus éloignée, est celle du boss. Une grande porte enchaînée la scelle tant que toutes les autres salles ne sont pas purifiées, puis s'enfonce dans le sol.
 - Quand toutes les salles sont purifiées, « Étage purifié ! » s'affiche.
 
 ### Minicarte

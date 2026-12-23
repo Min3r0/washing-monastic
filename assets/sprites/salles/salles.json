@@ -116,6 +116,84 @@
     110
    ],
    "boucle": true
+  },
+  "porte-boss-face": {
+   "fichier": "salles-porte-boss-face.png",
+   "images": 8,
+   "largeur": 208,
+   "hauteur": 214,
+   "durees_ms": [
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100
+   ],
+   "boucle": true
+  },
+  "porte-boss-face-ouverture": {
+   "fichier": "salles-porte-boss-face-ouverture.png",
+   "images": 13,
+   "largeur": 208,
+   "hauteur": 214,
+   "durees_ms": [
+    110,
+    90,
+    120,
+    80,
+    90,
+    90,
+    90,
+    90,
+    90,
+    90,
+    90,
+    90,
+    90
+   ],
+   "boucle": false
+  },
+  "porte-boss-cote": {
+   "fichier": "salles-porte-boss-cote.png",
+   "images": 8,
+   "largeur": 92,
+   "hauteur": 296,
+   "durees_ms": [
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100
+   ],
+   "boucle": true
+  },
+  "porte-boss-cote-ouverture": {
+   "fichier": "salles-porte-boss-cote-ouverture.png",
+   "images": 13,
+   "largeur": 92,
+   "hauteur": 296,
+   "durees_ms": [
+    110,
+    90,
+    120,
+    80,
+    90,
+    90,
+    90,
+    90,
+    90,
+    90,
+    90,
+    90,
+    90
+   ],
+   "boucle": false
   }
  }
 }

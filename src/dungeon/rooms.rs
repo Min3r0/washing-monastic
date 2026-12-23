@@ -58,12 +58,6 @@ impl RoomStatus {
         }
     }
 
-    /// Vrai tant que les portes de la salle sont fermées.
-    #[must_use]
-    pub fn doors_closed(self) -> bool {
-        self == Self::Sealed || self.holds_monk()
-    }
-
     /// Vrai tant que le moine est enfermé dans la salle avec ses ennemis.
     #[must_use]
     pub fn holds_monk(self) -> bool {
