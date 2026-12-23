@@ -1,14 +1,16 @@
 //! Le monastère : le moine s'y prépare entre deux runs.
 //!
-//! Il s'y promène librement. Devant un socle il prend une arme, devant un
-//! lutrin il choisit une prière, devant une herse il allume les cierges d'une
-//! pénitence pour une run plus dure, devant un autel il renforce une stat, et
-//! par la porte scellée il part en run. Ce
+//! Il s'y promène librement. Devant un socle il prend une arme ou l'améliore,
+//! devant un lutrin il choisit une prière, devant une herse il allume les
+//! cierges d'une pénitence pour une run plus dure, devant un autel il renforce
+//! une stat, et par la porte scellée il part en run. Ce
 //! qu'il emporte est gardé d'une run à l'autre.
 //!
 //! - `stations` : les endroits où il peut faire quelque chose (logique pure) ;
 //! - `choices` applique ce que le joueur demande devant eux ;
 //! - `hall` dessine la salle, les socles, les lutrins et les autels ;
+//! - `upgrades` vend les améliorations de l'arme du socle ;
+//! - `tree_panel` montre son arbre d'amélioration ;
 //! - `candles` dessine les herses des pénitences et leurs cierges ;
 //! - `gauge` montre le niveau de difficulté ;
 //! - `panel` explique à l'écran l'endroit où se trouve le moine.
@@ -27,6 +29,8 @@ mod gauge;
 mod hall;
 mod panel;
 mod stations;
+mod tree_panel;
+mod upgrades;
 
 pub use gauge::DifficultyGauge;
 pub use panel::StationPanel;
@@ -50,6 +54,7 @@ impl Plugin for MonasteryPlugin {
                     candles::spawn_racks,
                     gauge::spawn_gauge,
                     panel::spawn_panel,
+                    tree_panel::spawn_tree_panel,
                 ),
             )
             .add_systems(
@@ -62,6 +67,7 @@ impl Plugin for MonasteryPlugin {
                         choices::choose_penances,
                         choices::train_stats,
                         choices::leave_for_a_run,
+                        upgrades::buy_upgrades,
                     ),
                     (
                         hall::fade_what_is_carried,
@@ -70,6 +76,9 @@ impl Plugin for MonasteryPlugin {
                         candles::light_candles,
                         gauge::show_level,
                         panel::describe_station,
+                        tree_panel::show_nearby_tree,
+                        tree_panel::light_bought_levels,
+                        tree_panel::describe_branches,
                     ),
                 )
                     .chain()

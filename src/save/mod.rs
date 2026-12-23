@@ -1,6 +1,6 @@
 //! La sauvegarde : les deniers, l'arme, les prières, les pénitences, la
-//! carrière et les stats du moine sont gardés dans un petit fichier quand on
-//! ferme le jeu.
+//! carrière, les stats et les améliorations du moine sont gardés dans un petit
+//! fichier quand on ferme le jeu.
 //!
 //! - ce fichier lit la sauvegarde au lancement et l'écrit quand il le faut ;
 //! - `file` : où est le fichier, comment le lire et l'écrire sans l'abîmer.
@@ -15,7 +15,7 @@ use bevy::window::ExitSystems;
 use serde::{Deserialize, Deserializer, Serialize};
 
 use crate::coins::Purse;
-use crate::combat::EquippedWeapon;
+use crate::combat::{EquippedWeapon, WeaponUpgrades};
 use crate::penances::Penances;
 use crate::prayers::EquippedPrayers;
 use crate::ranks::{Career, MonkStats};
@@ -48,6 +48,7 @@ impl Plugin for SavePlugin {
             .insert_resource(game.penances)
             .insert_resource(game.career)
             .insert_resource(game.stats)
+            .insert_resource(game.upgrades.clone())
             .insert_resource(Saved { file, game })
             // Après que Bevy a décidé de fermer le jeu : c'est la dernière
             // image, donc la dernière occasion de sauvegarder.
@@ -72,6 +73,8 @@ struct SavedGame {
     career: Career,
     #[serde(rename = "stats", deserialize_with = "or_default")]
     stats: MonkStats,
+    #[serde(rename = "ameliorations", deserialize_with = "or_default")]
+    upgrades: WeaponUpgrades,
 }
 
 /// Lit une valeur, ou prend celle de départ si elle est incompréhensible.
@@ -107,6 +110,7 @@ fn save_progress(
     penances: Res<Penances>,
     career: Res<Career>,
     stats: Res<MonkStats>,
+    upgrades: Res<WeaponUpgrades>,
     mut saved: ResMut<Saved>,
 ) {
     if *run_state.get() == RunState::Playing && exits.is_empty() {
@@ -119,6 +123,7 @@ fn save_progress(
         penances: *penances,
         career: *career,
         stats: *stats,
+        upgrades: upgrades.clone(),
     };
     if game != saved.game {
         saved.file.write(&game);

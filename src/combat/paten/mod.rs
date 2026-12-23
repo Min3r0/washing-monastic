@@ -10,8 +10,10 @@ use bevy::prelude::*;
 
 use super::attack_speed::AttackClock;
 use super::recovery::inflict;
+use super::upgrades::Levels;
 use super::{
-    CombatSet, EquippedWeapon, Health, HitRecovery, Hitbox, Projectile, Team, WEAPON_EFFECTS,
+    CombatSet, EquippedWeapon, Health, HitRecovery, Hitbox, Projectile, Team, Upgrade,
+    WEAPON_EFFECTS, WeaponUpgrades,
 };
 use crate::controls::{AimIntent, ControlsSet, FireIntent};
 use crate::run::RunScoped;
@@ -47,14 +49,14 @@ impl Plugin for PatenPlugin {
 pub const PATEN_RADIUS: f32 = 16.0;
 /// Vitesse de la patène, en pixels par seconde.
 const PATEN_SPEED: f32 = 900.0;
-/// Points de vie retirés par la patène à chaque passage : elle frappe fort,
-/// car le moine est désarmé tant qu'elle vole.
-const PATEN_DAMAGE: f32 = 3.0;
-/// Nombre de ricochets : le dernier renvoie la patène au moine.
-const RICOCHETS: u8 = 3;
-/// Durée maximale de l'aller, en secondes : sans mur à sa portée, la patène
-/// revient d'elle-même.
-const OUTBOUND_SECONDS: f32 = 1.5;
+/// Points de vie retirés par la patène à chaque passage, à chaque niveau :
+/// elle frappe fort, car le moine est désarmé tant qu'elle vole.
+pub(super) const PATEN_DAMAGE: Levels<f32> = [3.0, 3.5, 4.0, 5.0];
+/// Nombre de ricochets à chaque niveau : le dernier renvoie la patène au moine.
+pub(super) const RICOCHETS: Levels<u8> = [3, 4, 5, 6];
+/// Durée maximale de l'aller pour chaque ricochet permis, en secondes : sans
+/// mur à sa portée, la patène revient d'elle-même.
+const SECONDS_PER_RICOCHET: f32 = 0.5;
 /// Distance au moine où il rattrape la patène, en pixels.
 const CATCH_DISTANCE: f32 = 24.0;
 
@@ -68,6 +70,8 @@ pub struct Paten {
     direction: Vec2,
     /// Où elle était à l'image précédente.
     previous_position: Vec2,
+    /// Points de vie retirés à chaque passage.
+    damage: f32,
     ricochets_left: u8,
     /// Temps restant avant de revenir d'elle-même, en secondes.
     outbound_left: f32,
@@ -79,14 +83,17 @@ pub struct Paten {
 }
 
 impl Paten {
-    /// Une patène lancée de `position` vers `direction` (de longueur 1).
+    /// Une patène lancée de `position` vers `direction` (de longueur 1), avec
+    /// les améliorations du moine.
     #[must_use]
-    pub fn thrown_from(position: Vec2, direction: Vec2) -> Self {
+    pub fn thrown_from(position: Vec2, direction: Vec2, upgrades: &WeaponUpgrades) -> Self {
+        let ricochets = upgrades.pick(Upgrade::PatenRicochets, &RICOCHETS);
         Self {
             direction,
             previous_position: position,
-            ricochets_left: RICOCHETS,
-            outbound_left: OUTBOUND_SECONDS,
+            damage: upgrades.pick(Upgrade::PatenEdge, &PATEN_DAMAGE),
+            ricochets_left: ricochets,
+            outbound_left: f32::from(ricochets) * SECONDS_PER_RICOCHET,
             returning: false,
             struck: Vec::new(),
             sparks: false,
@@ -184,6 +191,7 @@ fn throw_patens(
     fire: Res<FireIntent>,
     aim: Res<AimIntent>,
     weapon: Res<EquippedWeapon>,
+    upgrades: Res<WeaponUpgrades>,
     clips: Res<PatenClips>,
     mut throwers: Query<(&mut PatenThrower, &Transform, Option<&Health>)>,
 ) {
@@ -200,7 +208,7 @@ fn throw_patens(
         // main, qui peut dépasser dans un mur.
         if let Some(direction) = thrower.advance(clock.delta_secs(), fire.0, aimed) {
             commands.spawn((
-                Paten::thrown_from(origin, direction),
+                Paten::thrown_from(origin, direction, &upgrades),
                 SpriteAnimation::new(&clips.flight),
                 Transform::from_translation(origin.extend(PROJECTILE_Z)),
             ));
@@ -265,7 +273,7 @@ fn hit_with_patens(
                 && paten_hitbox.overlaps(position, *hitbox, target_position)
                 && paten.strikes(target)
             {
-                inflict(&mut health, recovery.as_deref_mut(), PATEN_DAMAGE);
+                inflict(&mut health, recovery.as_deref_mut(), paten.damage);
             }
         }
     }

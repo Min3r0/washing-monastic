@@ -6,6 +6,7 @@ use std::path::Path;
 use bevy::state::app::StatesPlugin;
 
 use super::*;
+use crate::combat::{MAX_LEVEL, Upgrade, upgraded};
 use crate::penances::Penance;
 use crate::prayers::Prayer;
 use crate::ranks::Stat;
@@ -99,6 +100,7 @@ fn everything_is_found_again_at_the_next_launch() {
     let mut stats = MonkStats::default();
     assert!(stats.raise(Stat::Grace, career));
     app.insert_resource(career).insert_resource(stats);
+    app.insert_resource(upgraded(Upgrade::PatenEdge, 2));
     gain(&mut app, 42);
 
     let app = launch(&folder, RunState::Monastery);
@@ -112,6 +114,10 @@ fn everything_is_found_again_at_the_next_launch() {
     assert_eq!(*app.world().resource::<Penances>(), penances);
     assert_eq!(*app.world().resource::<Career>(), career);
     assert_eq!(*app.world().resource::<MonkStats>(), stats);
+    assert_eq!(
+        *app.world().resource::<WeaponUpgrades>(),
+        upgraded(Upgrade::PatenEdge, 2)
+    );
 }
 
 #[test]
@@ -175,7 +181,7 @@ fn the_names_in_the_file_never_change() {
             r#"{"deniers":0,"arme":"hosties","prieres":["benediction","guerison"],"#,
             r#""penitences":{"celerite":0,"legion":0,"endurance":0,"mortification":0,"jeune":0},"#,
             r#""carriere":{"runs":0,"monstres":0},"#,
-            r#""stats":{"vie":0,"force":0,"ferveur":0,"grace":0,"cadence":0}}"#
+            r#""stats":{"vie":0,"force":0,"ferveur":0,"grace":0,"cadence":0},"ameliorations":{}}"#
         )
     );
     assert_eq!(
@@ -185,5 +191,20 @@ fn the_names_in_the_file_never_change() {
     assert_eq!(
         names(serde_json::to_string(&Prayer::ALL)),
         r#"["benediction","protection","guerison","exorcisme"]"#
+    );
+    let upgrades = Upgrade::ALL.map(|upgrade| {
+        let saved = names(serde_json::to_string(&upgraded(upgrade, MAX_LEVEL)));
+        saved
+            .trim_matches(['{', '}'])
+            .trim_end_matches(":3")
+            .to_owned()
+    });
+    assert_eq!(
+        upgrades.join(","),
+        concat!(
+            r#""hosties-volee","hosties-percee","encensoir-lourd","encensoir-tenace","#,
+            r#""patene-rebonds","patene-tranchant","ostensoir-embrasement","ostensoir-bras","#,
+            r#""goupillon-jet","goupillon-lavage""#,
+        )
     );
 }

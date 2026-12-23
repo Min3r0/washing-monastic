@@ -9,8 +9,10 @@ use bevy::prelude::*;
 
 use super::attack_speed::AttackClock;
 use super::recovery::inflict;
+use super::upgrades::Levels;
 use super::{
-    CombatSet, EquippedWeapon, Health, HitRecovery, Hitbox, Knockback, Team, WEAPON_EFFECTS,
+    CombatSet, EquippedWeapon, Health, HitRecovery, Hitbox, Knockback, Team, Upgrade,
+    WEAPON_EFFECTS, WeaponUpgrades,
 };
 use crate::controls::{AimIntent, ControlsSet, FireIntent};
 use crate::obstacles::Obstacles;
@@ -22,7 +24,8 @@ mod washed;
 
 use cone::Cone;
 pub use swing::AspergillumSwing;
-use washed::{Washed, wash};
+pub(super) use washed::WASHED_DAMAGE_FACTOR;
+use washed::{Washed, set_washed_factor, wash};
 
 /// Fait donner les coups de goupillon et sécher les ennemis lavés.
 pub(super) struct AspergillumPlugin;
@@ -45,8 +48,8 @@ impl Plugin for AspergillumPlugin {
     }
 }
 
-/// Points de vie retirés à chaque ennemi arrosé.
-const SPLASH_DAMAGE: f32 = 2.0;
+/// Points de vie retirés à chaque ennemi arrosé, à chaque niveau.
+pub(super) const SPLASH_DAMAGE: Levels<f32> = [2.0, 2.5, 3.0, 4.0];
 /// Distance dont recule un ennemi arrosé, en pixels.
 const PUSH_DISTANCE: f32 = 80.0;
 /// Distance au centre du moine où commence le dessin de l'eau, en pixels :
@@ -128,6 +131,7 @@ fn hit_with_splashes(
     mut commands: Commands,
     clips: Res<AspergillumClips>,
     obstacles: Res<Obstacles>,
+    upgrades: Res<WeaponUpgrades>,
     mut splashes: MessageReader<Splash>,
     mut targets: Query<(
         Entity,
@@ -140,6 +144,8 @@ fn hit_with_splashes(
         Option<&mut Washed>,
     )>,
 ) {
+    let damage = upgrades.pick(Upgrade::AspergillumStrength, &SPLASH_DAMAGE);
+    let fragility = upgrades.pick(Upgrade::AspergillumWash, &WASHED_DAMAGE_FACTOR);
     for Splash(cone) in splashes.read() {
         for (target, transform, hitbox, team, mut health, mut recovery, knockback, washed) in
             &mut targets
@@ -150,7 +156,7 @@ fn hit_with_splashes(
             if *team != Team::Enemies || health.is_dead() || !is_splashed {
                 continue;
             }
-            inflict(&mut health, recovery.as_deref_mut(), SPLASH_DAMAGE);
+            inflict(&mut health, recovery.as_deref_mut(), damage);
             commands.spawn(one_shot_effect(
                 SpriteAnimation::new(&clips.impact),
                 position.extend(EFFECT_Z),
@@ -161,7 +167,8 @@ fn hit_with_splashes(
             if let Some(mut knockback) = knockback {
                 knockback.start(cone.push_direction(position) * PUSH_DISTANCE);
             }
-            wash(&mut commands, &clips, target, *hitbox, &mut health, washed);
+            set_washed_factor(&mut health, fragility);
+            wash(&mut commands, &clips, target, *hitbox, washed);
         }
     }
 }

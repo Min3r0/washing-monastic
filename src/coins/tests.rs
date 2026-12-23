@@ -162,3 +162,11 @@ fn the_label_shows_the_purse() {
         .collect();
     assert_eq!(labels, vec!["37"]);
 }
+
+#[test]
+fn the_purse_only_pays_what_it_can() {
+    let mut purse = Purse::new(20);
+    assert!(purse.spend(15));
+    assert!(!purse.spend(15));
+    assert_eq!(purse.coins(), 5);
+}

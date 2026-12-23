@@ -10,7 +10,10 @@ use bevy::prelude::*;
 
 use super::attack_speed::AttackClock;
 use super::recovery::inflict;
-use super::{CombatSet, EquippedWeapon, Health, HitRecovery, Hitbox, Team};
+use super::upgrades::Levels;
+use super::{
+    CombatSet, EquippedWeapon, Health, HitRecovery, Hitbox, Team, Upgrade, WeaponUpgrades,
+};
 use crate::controls::{AimIntent, ControlsSet, FireIntent};
 
 mod display;
@@ -18,6 +21,7 @@ mod focus;
 mod gesture;
 
 use focus::Focus;
+pub(super) use focus::{BLAZING_AFTER, KINDLING};
 pub use gesture::MonstranceGesture;
 #[cfg(test)]
 pub(crate) use gesture::{LOWER_SECONDS, RAISE_SECONDS};
@@ -42,6 +46,9 @@ impl Plugin for MonstrancePlugin {
 const MAX_REACH: f32 = 2000.0;
 /// Demi-largeur du rayon, en pixels.
 const BEAM_HALF_WIDTH: f32 = 8.0;
+/// Part de sa vitesse que garde le moine quand il brandit l'ostensoir, à
+/// chaque niveau.
+pub(super) const BEAM_PACE: Levels<f32> = [0.5, 0.6, 0.7, 0.85];
 
 /// Permet à une entité (le moine) de lancer le rayon de l'ostensoir.
 #[derive(Component, Debug)]
@@ -52,6 +59,8 @@ pub struct MonstranceBeam {
     /// Où le rayon s'arrête, en pixels depuis le centre du moine.
     length: f32,
     focus: Focus,
+    /// Part de sa vitesse que garde le moine quand il le brandit.
+    pace: f32,
     /// De quel côté le moine est dessiné : à droite ou à gauche, de dos ou de face.
     faces_right: bool,
     faces_back: bool,
@@ -64,6 +73,7 @@ impl Default for MonstranceBeam {
             direction: Vec2::X,
             length: MAX_REACH,
             focus: Focus::default(),
+            pace: BEAM_PACE[0],
             faces_right: true,
             faces_back: false,
         }
@@ -77,13 +87,14 @@ impl MonstranceBeam {
         self.gesture
     }
 
-    /// Vrai quand le moine est ralenti : il lève l'ostensoir ou le fait briller.
+    /// Part de sa vitesse que garde le moine : il est ralenti quand il lève
+    /// l'ostensoir ou le fait briller.
     #[must_use]
-    pub fn weighs_down(&self) -> bool {
-        matches!(
-            self.gesture,
-            Some(MonstranceGesture::Raising(_) | MonstranceGesture::Shining(_))
-        )
+    pub fn pace(&self) -> f32 {
+        match self.gesture {
+            Some(MonstranceGesture::Raising(_) | MonstranceGesture::Shining(_)) => self.pace,
+            Some(MonstranceGesture::Lowering(_)) | None => 1.0,
+        }
     }
 
     /// Direction du rayon (longueur 1), ou `None` s'il ne brille pas.
@@ -128,10 +139,12 @@ fn aim_beams(
     fire: Res<FireIntent>,
     aim: Res<AimIntent>,
     weapon: Res<EquippedWeapon>,
+    upgrades: Res<WeaponUpgrades>,
     mut beams: Query<(&mut MonstranceBeam, &Transform, Option<&Health>)>,
 ) {
     for (mut beam, transform, health) in &mut beams {
         beam.length = MAX_REACH;
+        beam.pace = upgrades.pick(Upgrade::BeamEase, &BEAM_PACE);
         if *weapon != EquippedWeapon::Monstrance || health.is_some_and(Health::is_dead) {
             beam.gesture = None;
             beam.focus = Focus::default();
@@ -148,6 +161,7 @@ fn aim_beams(
 /// Arrête chaque rayon sur le premier ennemi qu'il rencontre, et le brûle.
 fn burn_with_beams(
     clock: AttackClock,
+    upgrades: Res<WeaponUpgrades>,
     mut beams: Query<(&mut MonstranceBeam, &Transform, &Team)>,
     mut targets: Query<
         (
@@ -161,6 +175,7 @@ fn burn_with_beams(
         Without<MonstranceBeam>,
     >,
 ) {
+    let kindling = upgrades.pick(Upgrade::BeamKindling, &KINDLING);
     for (mut beam, transform, team) in &mut beams {
         let origin = transform.translation.truncate();
         let nearest = targets
@@ -177,7 +192,7 @@ fn burn_with_beams(
             beam.block_at(distance);
         }
         let target = nearest.map(|(target, _)| target);
-        let damage = beam.focus.burn(target, clock.delta_secs());
+        let damage = beam.focus.burn(target, clock.delta_secs(), kindling);
         if damage > 0.0
             && let Some((_, _, _, _, mut health, mut recovery)) =
                 target.and_then(|target| targets.get_mut(target).ok())

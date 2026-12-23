@@ -1,6 +1,6 @@
 //! Prières : 1 et 2 au clavier, LB et RB à la manette. En pleine run, ces
-//! touches les récitent ; au monastère, elles y mettent une autre prière, ou
-//! éteignent et allument les cierges des pénitences.
+//! touches les récitent ; au monastère, elles y mettent une autre prière,
+//! améliorent une arme, ou éteignent et allument les cierges des pénitences.
 
 use bevy::prelude::*;
 
@@ -12,7 +12,8 @@ pub const PRAYER_SLOTS: usize = 2;
 /// Vrai uniquement à l'image où la touche vient d'être enfoncée.
 #[derive(Resource, Debug, Default, Clone, Copy, PartialEq, Eq)]
 pub struct PrayerIntent {
-    /// Réciter la prière de cette case (en choisir une autre, au monastère).
+    /// Réciter la prière de cette case (en choisir une autre ou acheter la
+    /// branche de ce numéro, au monastère).
     pub recite: [bool; PRAYER_SLOTS],
 }
 

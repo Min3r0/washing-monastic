@@ -8,12 +8,16 @@ use bevy::prelude::*;
 
 use super::attack_speed::AttackClock;
 use super::recovery::inflict;
-use super::{CombatSet, EquippedWeapon, Health, HitRecovery, Hitbox, Team};
+use super::upgrades::Levels;
+use super::{
+    CombatSet, EquippedWeapon, Health, HitRecovery, Hitbox, Team, Upgrade, WeaponUpgrades,
+};
 use crate::controls::{ControlsSet, FireIntent};
 
 mod incense;
 mod orbit;
 
+pub(super) use incense::CLOUD_LIFETIME;
 pub use incense::Incensed;
 use incense::{IncenseClips, incense_cloud};
 use orbit::Orbit;
@@ -48,8 +52,8 @@ pub struct CenserSwing {
 
 /// Durée d'un tour, en secondes : celle de l'animation du moine.
 pub(crate) const TURN_SECONDS: f32 = 0.66;
-/// Points de vie retirés par l'encensoir à chaque passage.
-const CENSER_DAMAGE: f32 = 2.0;
+/// Points de vie retirés par l'encensoir à chaque passage, à chaque niveau.
+pub(super) const CENSER_DAMAGE: Levels<f32> = [2.0, 2.5, 3.0, 4.0];
 /// Longueur de la chaîne, en pixels : tout ce qui est plus près est touché.
 const CENSER_REACH: f32 = 80.0;
 /// Temps entre deux nuages, en secondes. Ce n'est pas une fraction simple du
@@ -125,6 +129,7 @@ fn turn_censers(
 }
 
 fn hit_with_censers(
+    upgrades: Res<WeaponUpgrades>,
     censers: Query<(&CenserSwing, &Transform, &Team)>,
     mut targets: Query<
         (
@@ -137,6 +142,7 @@ fn hit_with_censers(
         Without<CenserSwing>,
     >,
 ) {
+    let damage = upgrades.pick(Upgrade::CenserWeight, &CENSER_DAMAGE);
     for (censer, transform, team) in &censers {
         let center = transform.translation.truncate();
         for (target_transform, hitbox, target_team, mut health, mut recovery) in &mut targets {
@@ -144,7 +150,7 @@ fn hit_with_censers(
             if target_team == team || health.is_dead() || !censer.sweeps(center, target, *hitbox) {
                 continue;
             }
-            inflict(&mut health, recovery.as_deref_mut(), CENSER_DAMAGE);
+            inflict(&mut health, recovery.as_deref_mut(), damage);
         }
     }
 }
@@ -152,13 +158,15 @@ fn hit_with_censers(
 fn drop_incense(
     mut commands: Commands,
     clips: Res<IncenseClips>,
+    upgrades: Res<WeaponUpgrades>,
     mut censers: Query<(&mut CenserSwing, &Transform)>,
 ) {
+    let lifetime = upgrades.pick(Upgrade::CenserIncense, &CLOUD_LIFETIME);
     for (mut censer, transform) in &mut censers {
         if censer.try_drop_cloud() {
             let offset = censer.orbit.direction(censer.turn) * CLOUD_DISTANCE;
             let position = transform.translation.truncate() + offset;
-            commands.spawn(incense_cloud(&clips, position));
+            commands.spawn(incense_cloud(&clips, position, lifetime));
         }
     }
 }

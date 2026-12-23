@@ -1,5 +1,5 @@
 //! Les deniers : la monnaie que les ennemis vaincus laissent tomber et que le
-//! moine ramasse. Elle servira à améliorer ses armes au monastère.
+//! moine ramasse. Elle sert à améliorer ses armes au monastère.
 //!
 //! - ce fichier tient les comptes ([`Purse`]) ;
 //! - `drops` : les pièces au sol, attirées par le moine quand il s'approche ;
@@ -51,6 +51,14 @@ impl Purse {
     /// Ajoute `amount` deniers.
     pub fn gain(&mut self, amount: u32) {
         self.0 = self.0.saturating_add(amount);
+    }
+
+    /// Dépense `price` deniers, s'il y en a assez. Dit si c'est payé.
+    #[must_use = "sans assez de deniers, rien n'est payé"]
+    pub fn spend(&mut self, price: u32) -> bool {
+        let left = self.0.checked_sub(price);
+        self.0 = left.unwrap_or(self.0);
+        left.is_some()
     }
 }
 

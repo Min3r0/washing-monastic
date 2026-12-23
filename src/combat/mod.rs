@@ -5,6 +5,7 @@
 //! lancées vers la visée, l'encensoir, qui tourne autour de lui, la patène, qui
 //! ricoche sur les murs et lui revient, l'ostensoir et son rayon de lumière, ou
 //! le goupillon, qui arrose devant lui.
+//! Chaque arme s'améliore au monastère ([`WeaponUpgrades`]).
 //! Les projectiles sont génériques : les ennemis tireurs s'en servent aussi.
 
 use bevy::prelude::*;
@@ -25,6 +26,7 @@ mod monstrance;
 mod paten;
 mod projectile;
 mod recovery;
+mod upgrades;
 mod weapon;
 
 pub use aspergillum::AspergillumSwing;
@@ -47,6 +49,9 @@ pub use monstrance::{MonstranceBeam, MonstranceGesture};
 pub use paten::{PATEN_RADIUS, Paten, PatenGesture, PatenThrower};
 pub use projectile::{ImpactClip, Projectile};
 pub use recovery::HitRecovery;
+#[cfg(test)]
+pub(crate) use upgrades::upgraded;
+pub use upgrades::{BRANCHES, MAX_LEVEL, Upgrade, WeaponUpgrades};
 pub use weapon::EquippedWeapon;
 
 /// Les effets propres aux armes du moine : encens, patène en vol, rayon…
@@ -58,6 +63,7 @@ pub struct CombatPlugin;
 impl Plugin for CombatPlugin {
     fn build(&self, app: &mut App) {
         app.init_resource::<EquippedWeapon>()
+            .init_resource::<WeaponUpgrades>()
             .init_resource::<AttackSpeed>()
             .add_plugins((
                 hosts::HostsPlugin,
