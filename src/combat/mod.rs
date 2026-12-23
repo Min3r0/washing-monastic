@@ -53,8 +53,7 @@ pub struct CombatPlugin;
 
 impl Plugin for CombatPlugin {
     fn build(&self, app: &mut App) {
-        app.add_plugins((
-            weapon::WeaponPlugin,
+        app.init_resource::<EquippedWeapon>().add_plugins((
             hosts::HostsPlugin,
             censer::CenserPlugin,
             paten::PatenPlugin,

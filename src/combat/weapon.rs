@@ -1,23 +1,10 @@
-//! L'arme portée par le moine : une seule à la fois.
+//! L'arme portée par le moine : une seule à la fois, choisie au monastère.
+//!
+//! Pour ajouter une arme : une variante de [`EquippedWeapon`], sa place dans
+//! [`EquippedWeapon::ALL`], son nom et son résumé, puis son comportement dans
+//! `combat`, ses gestes dans `player` et son socle dans `monastery`.
 
 use bevy::prelude::*;
-
-use crate::controls::{ControlsSet, SwitchWeaponIntent};
-
-/// Retient l'arme portée et permet d'en changer.
-pub(super) struct WeaponPlugin;
-
-impl Plugin for WeaponPlugin {
-    fn build(&self, app: &mut App) {
-        app.init_resource::<EquippedWeapon>()
-            .add_systems(Update, switch_weapon.in_set(WeaponSet).after(ControlsSet));
-    }
-}
-
-/// Le choix de l'arme : les armes se placent `.after(WeaponSet)` pour savoir
-/// laquelle est portée à cette image.
-#[derive(SystemSet, Debug, Clone, PartialEq, Eq, Hash)]
-pub(super) struct WeaponSet;
 
 /// L'arme portée par le moine. Elle est gardée d'une run à l'autre.
 #[derive(Resource, Debug, Default, Clone, Copy, PartialEq, Eq)]
@@ -36,55 +23,37 @@ pub enum EquippedWeapon {
 }
 
 impl EquippedWeapon {
-    /// L'arme suivante, en revenant à la première après la dernière.
-    fn next(self) -> Self {
+    /// Toutes les armes, dans l'ordre où le monastère les expose.
+    pub const ALL: [Self; 5] = [
+        Self::Hosts,
+        Self::Censer,
+        Self::Paten,
+        Self::Monstrance,
+        Self::Aspergillum,
+    ];
+
+    /// Nom affiché à l'écran, sans accent : la police par défaut de Bevy ne
+    /// les a pas.
+    #[must_use]
+    pub fn label(self) -> &'static str {
         match self {
-            Self::Hosts => Self::Censer,
-            Self::Censer => Self::Paten,
-            Self::Paten => Self::Monstrance,
-            Self::Monstrance => Self::Aspergillum,
-            Self::Aspergillum => Self::Hosts,
+            Self::Hosts => "Hosties",
+            Self::Censer => "Encensoir",
+            Self::Paten => "Patene",
+            Self::Monstrance => "Ostensoir",
+            Self::Aspergillum => "Goupillon",
         }
     }
-}
 
-/// Provisoire : change d'arme en pleine run, en attendant le monastère.
-fn switch_weapon(
-    switch: Res<SwitchWeaponIntent>,
-    time: Res<Time<Virtual>>,
-    mut weapon: ResMut<EquippedWeapon>,
-) {
-    // Pas sous l'écran de fin, où le jeu est figé.
-    if switch.0 && !time.is_paused() {
-        *weapon = weapon.next();
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn switching_goes_through_the_weapons_and_back() {
-        let mut app = App::new();
-        app.add_plugins((MinimalPlugins, WeaponPlugin))
-            .insert_resource(SwitchWeaponIntent(true));
-        let weapon = |app: &App| *app.world().resource::<EquippedWeapon>();
-        assert_eq!(weapon(&app), EquippedWeapon::Hosts);
-
-        app.update();
-        assert_eq!(weapon(&app), EquippedWeapon::Censer);
-
-        app.update();
-        assert_eq!(weapon(&app), EquippedWeapon::Paten);
-
-        app.update();
-        assert_eq!(weapon(&app), EquippedWeapon::Monstrance);
-
-        app.update();
-        assert_eq!(weapon(&app), EquippedWeapon::Aspergillum);
-
-        app.update();
-        assert_eq!(weapon(&app), EquippedWeapon::Hosts);
+    /// Ce que fait l'arme, en une ligne, sans accent non plus.
+    #[must_use]
+    pub fn summary(self) -> &'static str {
+        match self {
+            Self::Hosts => "Une rafale lancee de loin.",
+            Self::Censer => "Tourne autour du moine, seme des nuages d'encens.",
+            Self::Paten => "Perce les ennemis, ricoche aux murs et revient.",
+            Self::Monstrance => "Un rayon de plus en plus fort sur la meme cible.",
+            Self::Aspergillum => "Repousse et lave les ennemis juste devant le moine.",
+        }
     }
 }

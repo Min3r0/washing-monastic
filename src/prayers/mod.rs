@@ -15,6 +15,7 @@ use crate::combat::{CombatSet, Health};
 use crate::controls::{ControlsSet, PrayerIntent};
 use crate::faith::{Faith, FaithSet};
 use crate::player::{PLAYER_BODY_HEIGHT, Player};
+use crate::run::RunState;
 use crate::sprites::{
     Clip, ClipLoader, GROUND_EFFECT_Z, PRAYER_SHEETS, Pivot, SpriteAnimation, one_shot_effect,
 };
@@ -43,8 +44,9 @@ impl Plugin for PrayersPlugin {
             ))
             .add_systems(
                 Update,
-                (book::change_prayers, recite_prayers)
-                    .chain()
+                recite_prayers
+                    // Au monastère, les mêmes touches choisissent les prières.
+                    .run_if(not(in_state(RunState::Monastery)))
                     .in_set(PrayerSet)
                     .after(ControlsSet)
                     // La foi gagnée à cette image compte, et les ennemis que

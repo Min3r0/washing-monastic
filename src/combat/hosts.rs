@@ -6,7 +6,6 @@
 
 use bevy::prelude::*;
 
-use super::weapon::WeaponSet;
 use super::{EquippedWeapon, Health, Hitbox, ImpactClip, Projectile, Team};
 use crate::controls::{AimIntent, ControlsSet, FireIntent};
 use crate::sprites::{Clip, ClipLoader, EFFECTS, PROJECTILE_Z, Pivot, SpriteAnimation};
@@ -17,7 +16,7 @@ pub(super) struct HostsPlugin;
 impl Plugin for HostsPlugin {
     fn build(&self, app: &mut App) {
         app.init_resource::<HostClips>()
-            .add_systems(Update, fire_hosts.after(ControlsSet).after(WeaponSet));
+            .add_systems(Update, fire_hosts.after(ControlsSet));
     }
 }
 
@@ -135,7 +134,6 @@ mod tests {
 
     use super::*;
     use crate::combat::CombatPlugin;
-    use crate::controls::SwitchWeaponIntent;
     use crate::sprites::init_sprite_assets;
 
     /// Durée simulée d'une image : plus courte que l'intervalle entre deux tirs.
@@ -149,7 +147,6 @@ mod tests {
         app.insert_resource(TimeUpdateStrategy::ManualDuration(FRAME))
             .insert_resource(FireIntent(firing))
             .insert_resource(AimIntent::Direction(Vec2::X))
-            .init_resource::<SwitchWeaponIntent>()
             .add_plugins(CombatPlugin);
         app.world_mut()
             .spawn((HostLauncher::default(), Transform::default()));

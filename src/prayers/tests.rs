@@ -6,7 +6,7 @@ use bevy::time::TimeUpdateStrategy;
 
 use super::*;
 use crate::combat::{CombatPlugin, ContactDamage, HitRecovery, Hitbox, Team};
-use crate::controls::{AimIntent, FireIntent, SwitchWeaponIntent};
+use crate::controls::{AimIntent, FireIntent};
 use crate::enemies::Enemy;
 use crate::faith::{FaithPlugin, FaithReward, FaithWisp};
 use crate::sprites::init_sprite_assets;
@@ -24,7 +24,6 @@ fn test_app(prayers: [Prayer; 2], faith: u32) -> (App, Entity) {
         .init_resource::<PrayerIntent>()
         .init_resource::<AimIntent>()
         .init_resource::<FireIntent>()
-        .init_resource::<SwitchWeaponIntent>()
         .add_plugins((CombatPlugin, FaithPlugin, PrayersPlugin));
     app.insert_resource(EquippedPrayers(prayers));
     let mut purse = Faith::new(FULL_FAITH);
@@ -244,7 +243,9 @@ fn icons_turn_grey_when_faith_runs_out() {
 
     recite(&mut app); // Il reste 60 : juste de quoi se soigner.
     assert!(shown(&mut app).contains(&(Prayer::Healing, true)));
-    app.world_mut().resource_mut::<EquippedPrayers>().change(0);
+    app.world_mut()
+        .resource_mut::<EquippedPrayers>()
+        .equip(0, Prayer::Protection);
     recite(&mut app);
     assert!(shown(&mut app).contains(&(Prayer::Healing, false)));
 }

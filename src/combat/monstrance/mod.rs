@@ -9,7 +9,6 @@
 use bevy::prelude::*;
 
 use super::recovery::inflict;
-use super::weapon::WeaponSet;
 use super::{CombatSet, EquippedWeapon, Health, HitRecovery, Hitbox, Team};
 use crate::controls::{AimIntent, ControlsSet, FireIntent};
 
@@ -30,10 +29,7 @@ impl Plugin for MonstrancePlugin {
         app.add_plugins(display::BeamDisplayPlugin).add_systems(
             Update,
             (
-                aim_beams
-                    .in_set(CombatSet::Tick)
-                    .after(ControlsSet)
-                    .after(WeaponSet),
+                aim_beams.in_set(CombatSet::Tick).after(ControlsSet),
                 burn_with_beams.in_set(CombatSet::ResolveHits),
             ),
         );

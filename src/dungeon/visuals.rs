@@ -23,7 +23,7 @@ use crate::sprites::{
 /// Le tapis est posé sur les dalles, les torches sur les murs, et les
 /// barrières par-dessus, sous les personnages.
 const CARPET_Z: f32 = -2.9;
-const TORCH_Z: f32 = -2.1;
+pub(crate) const TORCH_Z: f32 = -2.1;
 const BARRIER_Z: f32 = -2.0;
 
 /// Le vide autour des salles : presque noir, pour que les murs ressortent.
@@ -80,13 +80,12 @@ pub(super) fn spawn_floor_visuals(
         ));
         let doors: Vec<Rect> = doors_of(&layout.corridors, index).collect();
         spawn_masonry(&mut commands, &look, room_walls(room.floor, &doors));
-        for x in torch_places(layout, index) {
-            commands.spawn((
-                RunScoped,
-                SpriteAnimation::new(&look.torch),
-                Transform::from_xyz(x, room.floor.max.y + FACE_HEIGHT / 2.0, TORCH_Z),
-            ));
-        }
+        spawn_torches(
+            &mut commands,
+            &look,
+            room.floor,
+            &torch_places(layout, index),
+        );
     }
     for corridor in &layout.corridors {
         commands.spawn(tiled(
@@ -112,6 +111,30 @@ pub(super) fn spawn_floor_visuals(
     }
 }
 
+/// Dessine une salle calme et sans porte, hors de l'étage : ses dalles, ses
+/// murs, et des torches aux abscisses `torches`.
+pub(crate) fn spawn_hall(
+    commands: &mut Commands,
+    look: &DungeonLook,
+    floor: Rect,
+    torches: &[f32],
+) {
+    commands.spawn(tiled(look.corridor_floor(), floor, ROOM_FLOOR_Z));
+    spawn_masonry(commands, look, room_walls(floor, &[]));
+    spawn_torches(commands, look, floor, torches);
+}
+
+/// Accroche des torches au mur du fond de la salle `floor`.
+fn spawn_torches(commands: &mut Commands, look: &DungeonLook, floor: Rect, places: &[f32]) {
+    for &x in places {
+        commands.spawn((
+            RunScoped,
+            SpriteAnimation::new(&look.torch),
+            Transform::from_xyz(x, floor.max.y + FACE_HEIGHT / 2.0, TORCH_Z),
+        ));
+    }
+}
+
 fn spawn_masonry(commands: &mut Commands, look: &DungeonLook, pieces: Vec<MasonryPiece>) {
     for piece in pieces {
         commands.spawn(tiled(look.wall(piece.block), piece.rect, piece.z));
@@ -125,27 +148,33 @@ pub(super) fn spawn_decor(
     seed: Res<FloorSeed>,
     look: Res<DungeonLook>,
 ) {
-    for DecorSpot { kind, base } in plan_decor(&floor.0, seed.0) {
-        let place = (
-            RunScoped,
-            Transform::from_translation(base.extend(depth_of_ground(base.y))),
-        );
-        match look.decor(kind) {
-            DecorLook::Still(image) => {
-                commands.spawn((place, Sprite::from_image(image), Anchor::BOTTOM_CENTER));
-            }
-            DecorLook::Animated(clip) => {
-                commands.spawn((place, SpriteAnimation::new(&clip)));
-            }
+    for spot in plan_decor(&floor.0, seed.0) {
+        spawn_decor_spot(&mut commands, &look, spot);
+        if spot.kind == DecorKind::Altar {
+            spawn_carpet(&mut commands, &look, spot.base);
         }
-        if kind == DecorKind::Altar {
-            spawn_carpet(&mut commands, &look, base);
+    }
+}
+
+/// Pose un meuble au sol.
+pub(crate) fn spawn_decor_spot(commands: &mut Commands, look: &DungeonLook, spot: DecorSpot) {
+    let DecorSpot { kind, base } = spot;
+    let place = (
+        RunScoped,
+        Transform::from_translation(base.extend(depth_of_ground(base.y))),
+    );
+    match look.decor(kind) {
+        DecorLook::Still(image) => {
+            commands.spawn((place, Sprite::from_image(image), Anchor::BOTTOM_CENTER));
+        }
+        DecorLook::Animated(clip) => {
+            commands.spawn((place, SpriteAnimation::new(&clip)));
         }
     }
 }
 
 /// Déroule le tapis vers le bas depuis `top`, le milieu de son bord haut.
-fn spawn_carpet(commands: &mut Commands, look: &DungeonLook, top: Vec2) {
+pub(crate) fn spawn_carpet(commands: &mut Commands, look: &DungeonLook, top: Vec2) {
     let length = CARPET_TILE.y * CARPET_LENGTH;
     let middle = top - Vec2::new(0.0, length / 2.0);
     let end = top - Vec2::new(0.0, length + CARPET_TILE.y / 2.0);

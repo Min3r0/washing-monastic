@@ -39,15 +39,20 @@ fn spawn_main_camera(mut commands: Commands) {
 
 fn follow_player(
     time: Res<Time>,
-    players: Query<&Transform, (With<Player>, Without<MainCamera>)>,
+    players: Query<(&Transform, Ref<Player>), Without<MainCamera>>,
     mut cameras: Query<&mut Transform, With<MainCamera>>,
 ) {
-    let Ok(player) = players.single() else {
+    let Ok((transform, player)) = players.single() else {
         return;
     };
-    let target = player.translation.truncate();
-    // Rattrapage exponentiel : le même rendu quel que soit le nombre d'images par seconde.
-    let blend = 1.0 - (-FOLLOW_SHARPNESS * time.delta_secs()).exp();
+    let target = transform.translation.truncate();
+    let blend = if player.is_added() {
+        // Il vient d'arriver quelque part : la caméra y est déjà.
+        1.0
+    } else {
+        // Rattrapage exponentiel : le même rendu quel que soit le nombre d'images par seconde.
+        1.0 - (-FOLLOW_SHARPNESS * time.delta_secs()).exp()
+    };
     for mut camera in &mut cameras {
         let position = camera.translation.truncate().lerp(target, blend);
         camera.translation = position.extend(camera.translation.z);
@@ -93,11 +98,27 @@ mod tests {
     }
 
     #[test]
-    fn camera_moves_towards_the_monk() {
+    fn camera_is_already_there_when_the_monk_arrives() {
         let mut app = test_app();
+        app.update();
         let monk = Vec2::new(500.0, -200.0);
         app.world_mut()
             .spawn((Player, Transform::from_translation(monk.extend(0.0))));
+
+        app.update();
+
+        assert!(camera_position(&mut app).distance(monk) < 1e-3);
+    }
+
+    #[test]
+    fn camera_moves_towards_the_monk() {
+        let mut app = test_app();
+        let monk = Vec2::new(500.0, -200.0);
+        let player = app.world_mut().spawn((Player, Transform::default())).id();
+        app.update();
+        app.world_mut()
+            .entity_mut(player)
+            .insert(Transform::from_translation(monk.extend(0.0)));
         app.update();
         let start = camera_position(&mut app);
 

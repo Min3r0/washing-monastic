@@ -9,7 +9,6 @@
 use bevy::prelude::*;
 
 use super::recovery::inflict;
-use super::weapon::WeaponSet;
 use super::{
     CombatSet, EquippedWeapon, Health, HitRecovery, Hitbox, Projectile, Team, WEAPON_EFFECTS,
 };
@@ -34,8 +33,7 @@ impl Plugin for PatenPlugin {
                 (stow_patens, throw_patens)
                     .chain()
                     .in_set(CombatSet::Tick)
-                    .after(ControlsSet)
-                    .after(WeaponSet),
+                    .after(ControlsSet),
                 fly_patens.in_set(CombatSet::MoveProjectiles),
                 hit_with_patens.in_set(CombatSet::ResolveHits),
                 show_ricochets.in_set(CombatSet::Cleanup),
