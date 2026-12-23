@@ -1,6 +1,6 @@
-//! Les coups des armes lourdes (logique pure) : un appui bref donne un coup
-//! rapide, un appui maintenu charge un coup plus fort, qui part tout seul une
-//! fois prêt.
+//! Les coups des armes qui prennent leur élan (logique pure) : un appui bref
+//! donne un coup rapide, un appui maintenu charge un coup plus fort, qui part
+//! tout seul une fois prêt. Certaines armes n'ont que le coup rapide.
 //!
 //! Le moine lève toujours son arme de la même façon ; c'est au bout de cet
 //! élan que l'on regarde si le joueur tient encore le bouton.
@@ -8,10 +8,10 @@
 use bevy::prelude::*;
 
 use super::attack_speed::AttackClock;
-use super::{CombatSet, EquippedWeapon, Health, crosier, ferula};
+use super::{CombatSet, EquippedWeapon, Health, crosier, ferula, rosary};
 use crate::controls::{AimIntent, ControlsSet, FireIntent};
 
-/// Fait donner les coups des armes lourdes.
+/// Fait donner les coups des armes à élan.
 pub(super) struct SwingPlugin;
 
 impl Plugin for SwingPlugin {
@@ -21,7 +21,7 @@ impl Plugin for SwingPlugin {
     }
 }
 
-/// Les deux coups d'une arme lourde.
+/// Les deux coups d'une arme à élan.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum BlowKind {
     /// Le coup rapide, vers la visée.
@@ -45,18 +45,20 @@ pub(super) struct Blow {
 pub(super) struct SwingTiming {
     /// L'élan, avant le coup rapide ou le début de la charge.
     pub(super) windup: f32,
-    /// La charge, après l'élan.
-    pub(super) charge: f32,
+    /// La charge, après l'élan, ou `None` pour une arme qui n'a qu'un coup
+    /// rapide : il se répète alors tant que le bouton est tenu.
+    pub(super) charge: Option<f32>,
     /// Le temps que met le bras à revenir après un coup rapide, puis chargé.
     pub(super) follow_through: [f32; 2],
 }
 
 impl SwingTiming {
-    /// Les durées de `weapon`, si c'est une arme lourde.
+    /// Les durées de `weapon`, si c'est une arme à élan.
     fn of(weapon: EquippedWeapon) -> Option<Self> {
         match weapon {
             EquippedWeapon::Crosier => Some(crosier::TIMING),
             EquippedWeapon::Ferula => Some(ferula::TIMING),
+            EquippedWeapon::Rosary => Some(rosary::TIMING),
             _ => None,
         }
     }
@@ -73,7 +75,7 @@ impl SwingTiming {
 /// Repos entre deux coups, en secondes : on voit chaque geste recommencer.
 const REST_SECONDS: f32 = 0.08;
 
-/// Permet à une entité (le moine) de donner les coups d'une arme lourde.
+/// Permet à une entité (le moine) de donner les coups d'une arme à élan.
 #[derive(Component, Debug, Default)]
 pub struct WeaponSwing {
     stage: Stage,
@@ -97,7 +99,7 @@ enum Stage {
     },
 }
 
-/// Le geste d'une arme lourde, pour accorder l'animation du moine.
+/// Le geste d'une arme à élan, pour accorder l'animation du moine.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct SwingGesture {
     /// Le coup que le moine prépare ou vient de donner.
@@ -152,9 +154,9 @@ impl WeaponSwing {
                 if *left > 0.0 {
                     return None;
                 }
-                if wanted {
+                if let Some(charge) = timing.charge.filter(|_| wanted) {
                     self.stage = Stage::Charging {
-                        left: timing.charge,
+                        left: charge,
                         direction,
                     };
                     return None;
@@ -231,7 +233,7 @@ mod tests {
     const FRAME: f32 = 0.02;
     const TIMING: SwingTiming = SwingTiming {
         windup: 0.2,
-        charge: 0.4,
+        charge: Some(0.4),
         follow_through: [0.3, 0.5],
     };
 
@@ -260,6 +262,20 @@ mod tests {
         let blows = play(&mut WeaponSwing::default(), 5.0, 5.0);
         assert!((3..=5).contains(&blows.len()), "{} coups", blows.len());
         assert!(blows.iter().all(|(kind, _)| *kind == BlowKind::Charged));
+    }
+
+    #[test]
+    fn without_a_charge_holding_repeats_the_quick_blow() {
+        let timing = SwingTiming {
+            charge: None,
+            ..TIMING
+        };
+        let mut swing = WeaponSwing::default();
+        let blows: Vec<_> = (0..100)
+            .filter_map(|_| swing.advance(timing, FRAME, true, Some(Vec2::X)))
+            .collect();
+        assert!((3..=4).contains(&blows.len()), "{} coups", blows.len());
+        assert!(blows.iter().all(|(kind, _)| *kind == BlowKind::Quick));
     }
 
     #[test]

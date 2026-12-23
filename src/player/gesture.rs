@@ -21,6 +21,8 @@ const SPLASH_FRAME: usize = 4;
 const CROSIER_FRAMES: [usize; 2] = [4, 3];
 /// L'image où la férule frappe le sol, pour un coup rapide puis un coup chargé.
 const FERULA_FRAMES: [usize; 2] = [6, 6];
+/// L'image où le chapelet claque.
+const LASH_FRAME: usize = 6;
 
 /// Les armes du moine.
 #[derive(QueryData)]
@@ -50,10 +52,11 @@ impl WeaponsItem<'_, '_> {
             EquippedWeapon::Aspergillum => self.aspergillum.since_splash().map(Gesture::Sprinkling),
             EquippedWeapon::Crosier => self.swinging(CROSIER_FRAMES),
             EquippedWeapon::Ferula => self.swinging(FERULA_FRAMES),
+            EquippedWeapon::Rosary => self.swinging([LASH_FRAME; 2]),
         }
     }
 
-    /// Le geste d'une arme lourde, dont l'animation montre le coup rapide et
+    /// Le geste d'une arme à élan, dont l'animation montre le coup rapide et
     /// le coup chargé aux images `blow_frames`.
     fn swinging(&self, blow_frames: [usize; 2]) -> Option<Gesture> {
         let [quick, charged] = blow_frames;
@@ -81,7 +84,7 @@ pub(super) enum Gesture {
     /// Le moine donne un coup de goupillon. Temps par rapport au départ de
     /// l'eau, en secondes : négatif avant, positif après.
     Sprinkling(f32),
-    /// Le moine donne un coup d'une arme lourde, qui porte à l'image
+    /// Le moine donne un coup d'une arme à élan, qui porte à l'image
     /// `blow_frame` de l'animation.
     Swinging {
         swing: SwingGesture,

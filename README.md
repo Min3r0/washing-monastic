@@ -101,6 +101,7 @@ Le moine porte une seule arme à la fois, choisie au monastère avant la run.
 | goupillon | en cône        | repousse et « lave » les ennemis devant le moine, 2 points par coup    |
 | crosse    | corps à corps  | attire et étourdit les ennemis, 2 points par coup, 4 en coup chargé    |
 | férule    | en ligne       | une onde qui traverse tout, 3 points, ou un cercle qui repousse, 4,5   |
+| chapelet  | moyenne portée | touche un ennemi puis rebondit sur 2 voisins, 2 points chacun          |
 
 L'encensoir touche tous les ennemis à portée, une fois par tour. Ses nuages restent 2 secondes
 au sol : les ennemis qui les traversent sont deux fois plus lents et perdent 1 point de vie
@@ -132,6 +133,10 @@ la visée, traverse tous les ennemis et s'arrête au premier mur ou à la premi�
 le bouton appuyé, l'onde part en cercle : elle fait moitié plus de dégâts et repousse tout autour du
 moine. Le Prieur maudit est blessé, mais pas repoussé.
 
+Le chapelet claque sur l'ennemi le plus proche devant le moine, puis rebondit de voisin en voisin, sans
+jamais toucher deux fois le même. Chaque rebond prend l'ennemi le plus proche, s'il n'est pas trop
+loin : l'arme est faite pour les groupes serrés. Une colonne l'arrête.
+
 ### Les améliorations des armes
 
 Chaque arme a un petit arbre de deux branches, qui s'affiche devant son socle au monastère. Une
@@ -154,6 +159,8 @@ branches de chaque arme, et tout ce qui est acheté est gardé pour toujours.
 | crosse    | coup sonnant    | durée de l'étourdissement                | 0,8 s  | 1 s        | 1,25 s     | 1,6 s      |
 | férule    | main lourde     | dégâts par coup (moitié plus si chargé)  | 3      | 3,5        | 4,25       | 5,5        |
 | férule    | onde longue     | portée de l'onde en ligne, en pas        | 15     | 19         | 23         | 30         |
+| chapelet  | grains lourds   | dégâts à chaque ennemi touché            | 2      | 2,5        | 3          | 4          |
+| chapelet  | longue dizaine  | ennemis touchés par coup                 | 3      | 4          | 5          | 7          |
 
 ## Vie du moine
 

@@ -21,6 +21,7 @@ use super::ferula::{FERULA_DAMAGE, PIXELS_PER_STEP, WAVE_RANGE};
 use super::hosts::{FAN_EVERY, PIERCED_ENEMIES};
 use super::monstrance::{BEAM_PACE, BLAZING_AFTER, KINDLING};
 use super::paten::{PATEN_DAMAGE, RICOCHETS};
+use super::rosary::{CHAINED_ENEMIES, ROSARY_DAMAGE};
 
 /// Nombre de branches dans l'arbre d'une arme.
 pub const BRANCHES: usize = 2;
@@ -63,6 +64,10 @@ pub enum Upgrade {
     FerulaMight,
     /// Férule : son onde en ligne va plus loin.
     FerulaWave,
+    /// Chapelet : ses coups font plus mal.
+    RosaryWeight,
+    /// Chapelet : il touche plus d'ennemis d'un coup.
+    RosaryLength,
 }
 
 impl Upgrade {
@@ -82,6 +87,8 @@ impl Upgrade {
         Self::CrosierStun,
         Self::FerulaMight,
         Self::FerulaWave,
+        Self::RosaryWeight,
+        Self::RosaryLength,
     ];
 
     /// Les branches de l'arbre de `weapon`.
@@ -95,6 +102,7 @@ impl Upgrade {
             EquippedWeapon::Aspergillum => [Self::AspergillumStrength, Self::AspergillumWash],
             EquippedWeapon::Crosier => [Self::CrosierWeight, Self::CrosierStun],
             EquippedWeapon::Ferula => [Self::FerulaMight, Self::FerulaWave],
+            EquippedWeapon::Rosary => [Self::RosaryWeight, Self::RosaryLength],
         }
     }
 
@@ -117,6 +125,8 @@ impl Upgrade {
             Self::CrosierStun => "Coup sonnant",
             Self::FerulaMight => "Main lourde",
             Self::FerulaWave => "Onde longue",
+            Self::RosaryWeight => "Grains lourds",
+            Self::RosaryLength => "Longue dizaine",
         }
     }
 
@@ -158,6 +168,8 @@ impl Upgrade {
                 "onde de {} pas",
                 decimal(WAVE_RANGE[level] / PIXELS_PER_STEP)
             ),
+            Self::RosaryWeight => format!("{} degats par ennemi", decimal(ROSARY_DAMAGE[level])),
+            Self::RosaryLength => format!("jusqu'a {} ennemis", CHAINED_ENEMIES[level]),
         }
     }
 
@@ -179,6 +191,8 @@ impl Upgrade {
             Self::CrosierStun => "crosse-etourdissement",
             Self::FerulaMight => "ferule-lourde",
             Self::FerulaWave => "ferule-onde",
+            Self::RosaryWeight => "chapelet-lourd",
+            Self::RosaryLength => "chapelet-long",
         }
     }
 }
@@ -261,58 +275,4 @@ pub(crate) fn upgraded(upgrade: Upgrade, level: u8) -> WeaponUpgrades {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn each_branch_belongs_to_one_weapon() {
-        let branches: Vec<Upgrade> = EquippedWeapon::ALL
-            .into_iter()
-            .flat_map(Upgrade::of)
-            .collect();
-        assert_eq!(branches, Upgrade::ALL);
-    }
-
-    #[test]
-    fn levels_cost_more_and_more_then_stop() {
-        let mut upgrades = WeaponUpgrades::default();
-        let mut last_price = 0;
-        for level in 0..MAX_LEVEL {
-            assert_eq!(upgrades.level(Upgrade::HostFan), level);
-            let price = upgrades.next_price(Upgrade::HostFan).expect("il en reste");
-            assert!(price > last_price);
-            last_price = price;
-            upgrades.raise(Upgrade::HostFan);
-        }
-        assert_eq!(upgrades.next_price(Upgrade::HostFan), None);
-        upgrades.raise(Upgrade::HostFan);
-        assert_eq!(upgrades.level(Upgrade::HostFan), MAX_LEVEL);
-        assert_eq!(upgrades.level(Upgrade::HostPierce), 0);
-    }
-
-    #[test]
-    fn every_level_changes_something() {
-        for upgrade in Upgrade::ALL {
-            for level in 0..MAX_LEVEL {
-                assert_ne!(upgrade.effect(level), upgrade.effect(level + 1));
-            }
-        }
-    }
-
-    #[test]
-    fn numbers_are_written_the_french_way() {
-        assert_eq!(decimal(2.5), "2,5");
-        assert_eq!(decimal(2.0), "2");
-        assert_eq!(decimal(2.0 / 1.6), "1,25");
-        assert_eq!(Upgrade::AspergillumWash.effect(0), "+50 % sur les laves");
-    }
-
-    #[test]
-    fn a_save_from_another_version_is_understood() {
-        let saved = r#"{"hosties-volee": 2, "fiole-magique": 1, "patene-rebonds": 200}"#;
-        let upgrades: WeaponUpgrades = serde_json::from_str(saved).expect("lisible");
-        assert_eq!(upgrades.level(Upgrade::HostFan), 2);
-        assert_eq!(upgrades.level(Upgrade::PatenRicochets), MAX_LEVEL);
-        assert_eq!(upgrades.level(Upgrade::HostPierce), 0);
-    }
-}
+mod tests;

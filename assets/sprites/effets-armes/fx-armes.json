@@ -340,6 +340,37 @@
         50
       ],
       "boucle": false
+    },
+    "chapelet-lien": {
+      "fichier": "fx-armes-chapelet-lien.png",
+      "images": 6,
+      "largeur": 48,
+      "hauteur": 24,
+      "durees_ms": [
+        50,
+        50,
+        50,
+        50,
+        50,
+        50
+      ],
+      "boucle": true
+    },
+    "chapelet-impact": {
+      "fichier": "fx-armes-chapelet-impact.png",
+      "images": 7,
+      "largeur": 56,
+      "hauteur": 56,
+      "durees_ms": [
+        50,
+        50,
+        50,
+        50,
+        50,
+        50,
+        50
+      ],
+      "boucle": false
     }
   }
 }
