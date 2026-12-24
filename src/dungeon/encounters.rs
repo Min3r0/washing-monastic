@@ -1,6 +1,6 @@
 //! Rencontres : quels ennemis apparaissent dans une salle, et où.
 //!
-//! La salle du boss n'accueille que lui, au centre.
+//! La salle du boss n'accueille que lui, au centre : l'un des [`BossKind`].
 //!
 //! Décidées à la génération de l'étage, avec la même graine : un étage
 //! partagé a aussi les mêmes ennemis aux mêmes endroits.
@@ -10,7 +10,7 @@ use std::f32::consts::TAU;
 use bevy::prelude::*;
 
 use super::layout::RoomKind;
-use crate::enemies::EnemyKind;
+use crate::enemies::{BossKind, EnemyKind};
 use crate::obstacles::Obstacles;
 use crate::rng::SeededRng;
 
@@ -40,6 +40,8 @@ const COMMON_KINDS: [EnemyKind; 13] = [
 /// chacun et le milieu de la bande, en pixels.
 const IMP_PACK_SIZE: u16 = 3;
 const IMP_PACK_RADIUS: f32 = 34.0;
+/// Pour que le boss ait sa propre suite de nombres au hasard.
+const BOSS_SALT: u64 = 0x626F_7373;
 /// Distance minimale entre un ennemi et les murs, en pixels.
 const WALL_MARGIN: f32 = 60.0;
 /// Distance minimale entre un ennemi et un obstacle, en pixels.
@@ -59,11 +61,11 @@ pub struct EnemySpawn {
     pub position: Vec2,
 }
 
-/// Les ennemis de la salle `floor`, placés loin des portes `doors` et hors des
+/// Les ennemis de la salle `floor`, où attend `boss` si c'est la sienne, placés loin des portes `doors` et hors des
 /// `obstacles`.
 pub(super) fn plan_encounter(
     rng: &mut SeededRng,
-    kind: RoomKind,
+    (kind, boss): (RoomKind, BossKind),
     floor: Rect,
     doors: &[Vec2],
     obstacles: &Obstacles,
@@ -79,10 +81,19 @@ pub(super) fn plan_encounter(
         }
         // La salle du boss est grande : son centre est loin de toutes les portes.
         RoomKind::Boss => vec![EnemySpawn {
-            kind: EnemyKind::Boss,
+            kind: EnemyKind::Boss(boss),
             position: floor.center(),
         }],
     }
+}
+
+/// Le boss de l'étage de graine `seed`.
+///
+/// Tiré avec son propre générateur : les autres salles d'une graine ne
+/// dépendent pas du nombre de boss.
+pub(super) fn draw_boss(seed: u64) -> BossKind {
+    let mut rng = SeededRng::new(seed ^ BOSS_SALT);
+    BossKind::ALL[rng.index(BossKind::ALL.len())]
 }
 
 /// Ajoute à `encounter` un ennemi au hasard, quelque part dans la salle
@@ -129,7 +140,7 @@ fn comes_alone(kind: EnemyKind) -> bool {
             | EnemyKind::Gargoyle
             | EnemyKind::Gravedigger
             | EnemyKind::WhiteLady
-            | EnemyKind::Boss
+            | EnemyKind::Boss(_)
     )
 }
 
@@ -201,7 +212,14 @@ mod tests {
     fn start_room_is_empty() {
         let mut rng = SeededRng::new(1);
         assert_eq!(
-            plan_encounter(&mut rng, RoomKind::Start, ROOM, &[], &Obstacles::default()).len(),
+            plan_encounter(
+                &mut rng,
+                (RoomKind::Start, BossKind::Prior),
+                ROOM,
+                &[],
+                &Obstacles::default()
+            )
+            .len(),
             0
         );
     }
@@ -209,14 +227,28 @@ mod tests {
     #[test]
     fn boss_room_holds_only_the_boss_in_its_center() {
         let mut rng = SeededRng::new(1);
-        let spawns = plan_encounter(&mut rng, RoomKind::Boss, ROOM, &[], &Obstacles::default());
+        let spawns = plan_encounter(
+            &mut rng,
+            (RoomKind::Boss, BossKind::Abbess),
+            ROOM,
+            &[],
+            &Obstacles::default(),
+        );
         assert_eq!(
             spawns,
             vec![EnemySpawn {
-                kind: EnemyKind::Boss,
+                kind: EnemyKind::Boss(BossKind::Abbess),
                 position: ROOM.center(),
             }]
         );
+    }
+
+    #[test]
+    fn every_boss_shows_up_about_as_often() {
+        for boss in BossKind::ALL {
+            let count = (0..300).filter(|&seed| draw_boss(seed) == boss).count();
+            assert!((70..=130).contains(&count), "{boss:?} : {count}");
+        }
     }
 
     #[test]
@@ -235,7 +267,7 @@ mod tests {
             let mut rng = SeededRng::new(seed);
             for spawn in plan_encounter(
                 &mut rng,
-                RoomKind::Combat,
+                (RoomKind::Combat, BossKind::Prior),
                 ROOM,
                 &doors,
                 &Obstacles::default(),
@@ -253,7 +285,15 @@ mod tests {
         let mut rng = SeededRng::new(3);
         let nothing = Obstacles::default();
         (0..200)
-            .map(|_| plan_encounter(&mut rng, RoomKind::Combat, ROOM, &[], &nothing))
+            .map(|_| {
+                plan_encounter(
+                    &mut rng,
+                    (RoomKind::Combat, BossKind::Prior),
+                    ROOM,
+                    &[],
+                    &nothing,
+                )
+            })
             .collect()
     }
 

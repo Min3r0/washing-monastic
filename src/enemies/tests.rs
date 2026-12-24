@@ -30,7 +30,7 @@ fn spawn_one_of_each(mut commands: Commands, assets: EnemyAssets) {
         EnemyKind::Gravedigger,
         EnemyKind::WillOWisp,
         EnemyKind::WhiteLady,
-        EnemyKind::Boss,
+        EnemyKind::Boss(BossKind::Prior),
     ] {
         assets.spawn(&mut commands, kind, Vec2::ZERO);
     }

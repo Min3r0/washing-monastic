@@ -1,13 +1,12 @@
-//! Salves du boss : des maléfices en éventail vers le moine, ou en cercle
+//! Salves du Prieur : des maléfices en éventail vers le moine, ou en cercle
 //! tout autour de lui.
-
-use std::f32::consts::TAU;
 
 use bevy::prelude::*;
 
-use super::BossAssets;
-use super::brain::{Attack, Phase};
+use super::PriorAssets;
+use super::brain::Attack;
 use crate::combat::{Hitbox, ImpactClip, Projectile, Team};
+use crate::enemies::boss::routine::{Phase, ring_directions};
 use crate::sprites::{PROJECTILE_Z, SpriteAnimation};
 
 /// Vitesse d'un maléfice du boss, en pixels par seconde.
@@ -31,7 +30,7 @@ const ENRAGED_RING: u16 = 18;
 /// Tire la salve `attack` depuis `origin`, en visant `target` pour l'éventail.
 pub(super) fn fire_volley(
     commands: &mut Commands,
-    assets: &BossAssets,
+    assets: &PriorAssets,
     attack: Attack,
     phase: Phase,
     origin: Vec2,
@@ -42,8 +41,8 @@ pub(super) fn fire_volley(
         (Attack::Fan, Phase::Enraged) => {
             fan_directions(target - origin, ENRAGED_FAN.0, ENRAGED_FAN.1)
         }
-        (Attack::Ring, Phase::Calm) => ring_directions(CALM_RING),
-        (Attack::Ring, Phase::Enraged) => ring_directions(ENRAGED_RING),
+        (Attack::Ring, Phase::Calm) => ring_directions(CALM_RING).collect(),
+        (Attack::Ring, Phase::Enraged) => ring_directions(ENRAGED_RING).collect(),
         (Attack::Charge, _) => Vec::new(),
     };
     for direction in directions {
@@ -84,13 +83,6 @@ fn fan_directions(aim: Vec2, count: u16, spread: f32) -> Vec<Vec2> {
         .collect()
 }
 
-/// `count` directions (longueur 1) régulièrement réparties sur un tour complet.
-fn ring_directions(count: u16) -> Vec<Vec2> {
-    (0..count)
-        .map(|index| Vec2::from_angle(TAU * f32::from(index) / f32::from(count)))
-        .collect()
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -112,14 +104,6 @@ mod tests {
     fn fan_spans_the_requested_angle() {
         let directions = fan_directions(Vec2::Y, 3, 1.0);
         assert!((directions[0].angle_to(directions[2]).abs() - 1.0).abs() < 1e-4);
-    }
-
-    #[test]
-    fn ring_covers_every_side() {
-        let directions = ring_directions(4);
-        for side in [Vec2::X, Vec2::Y, Vec2::NEG_X, Vec2::NEG_Y] {
-            assert!(directions.iter().any(|d| close(*d, side)));
-        }
     }
 
     #[test]

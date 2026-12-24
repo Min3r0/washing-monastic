@@ -1,4 +1,4 @@
-//! Ennemis : huit types de monstres et le boss de l'étage.
+//! Ennemis : huit types de monstres et les boss.
 //!
 //! Chaque type a son module (apparence, comportement). `body` et `steering`
 //! rassemblent ce que plusieurs partagent. Tous partagent le
@@ -33,8 +33,8 @@ mod steering;
 mod white_lady;
 mod will_o_wisp;
 
-pub use boss::{Boss, BossHealthBar, BossHealthBarFill};
-use boss::{BossAssets, spawn_boss};
+use boss::BossAssets;
+pub use boss::{Boss, BossHealthBar, BossHealthBarFill, BossKind, Hazard};
 #[cfg(test)]
 pub(crate) use charger::Charger;
 use charger::{ChargerAssets, spawn_charger};
@@ -118,8 +118,8 @@ pub enum EnemyKind {
     WillOWisp,
     /// Disparaît et revient crier derrière le moine.
     WhiteLady,
-    /// Le boss de l'étage, seul dans sa grande salle.
-    Boss,
+    /// Un boss, seul dans sa grande salle.
+    Boss(BossKind),
 }
 
 impl EnemyKind {
@@ -134,7 +134,7 @@ impl EnemyKind {
             Self::Gravedigger => gravedigger::BODY_HEIGHT,
             Self::WillOWisp => will_o_wisp::BODY_HEIGHT,
             Self::WhiteLady => white_lady::BODY_HEIGHT,
-            Self::Boss => boss::BODY_HEIGHT,
+            Self::Boss(boss) => boss.body_height(),
         }
     }
 }
@@ -151,7 +151,7 @@ pub struct EnemyAssets<'w> {
     gravedigger: Res<'w, GravediggerAssets>,
     will_o_wisp: Res<'w, WillOWispAssets>,
     white_lady: Res<'w, WhiteLadyAssets>,
-    boss: Res<'w, BossAssets>,
+    boss: BossAssets<'w>,
     seal: Res<'w, ArrivalSeal>,
 }
 
@@ -179,7 +179,7 @@ impl EnemyAssets<'_> {
             EnemyKind::Gravedigger => spawn_gravedigger(commands, &self.gravedigger, position),
             EnemyKind::WillOWisp => spawn_will_o_wisp(commands, &self.will_o_wisp, position),
             EnemyKind::WhiteLady => spawn_white_lady(commands, &self.white_lady, position),
-            EnemyKind::Boss => spawn_boss(commands, &self.boss, position),
+            EnemyKind::Boss(boss) => self.boss.spawn(commands, boss, position),
         }
     }
 }

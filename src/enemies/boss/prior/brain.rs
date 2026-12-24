@@ -1,4 +1,4 @@
-//! Le « cerveau » du boss : quelle attaque il lance, et quand.
+//! Le « cerveau » du Prieur : quelle attaque il lance, et quand.
 //!
 //! C'est une petite machine à états, sans rien de Bevy dedans : on lui dit
 //! combien de temps a passé, elle répond l'ordre à exécuter (s'il y en a un).
@@ -7,6 +7,8 @@
 //! Le boss enchaîne toujours les mêmes attaques, dans cet ordre :
 //! éventail, cercle, charge, éventail, cercle, charge… avec une pause
 //! entre chaque. Un ordre fixe se lit et s'apprend : c'est voulu.
+
+use crate::enemies::boss::routine::Phase;
 
 /// Les attaques du boss.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -21,15 +23,6 @@ pub(super) enum Attack {
 
 /// L'ordre fixe des attaques.
 const ATTACK_CYCLE: [Attack; 3] = [Attack::Fan, Attack::Ring, Attack::Charge];
-
-/// Les deux phases du combat : le boss s'énerve à mi-vie.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(super) enum Phase {
-    /// Première moitié de sa vie : rythme normal.
-    Calm,
-    /// Seconde moitié : pauses plus courtes, salves plus fournies.
-    Enraged,
-}
 
 impl Phase {
     /// Pause entre deux attaques, en secondes.

@@ -1,0 +1,191 @@
+{
+  "point_au_sol": [
+    0,
+    0
+  ],
+  "animations": {
+    "danger-frappe": {
+      "fichier": "fx-boss-danger-frappe.png",
+      "images": 9,
+      "largeur": 312,
+      "hauteur": 312,
+      "durees_ms": [
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100
+      ],
+      "boucle": false
+    },
+    "danger-pic": {
+      "fichier": "fx-boss-danger-pic.png",
+      "images": 9,
+      "largeur": 92,
+      "hauteur": 92,
+      "durees_ms": [
+        70,
+        70,
+        70,
+        70,
+        70,
+        70,
+        70,
+        70,
+        70
+      ],
+      "boucle": false
+    },
+    "danger-crane": {
+      "fichier": "fx-boss-danger-crane.png",
+      "images": 9,
+      "largeur": 124,
+      "hauteur": 124,
+      "durees_ms": [
+        90,
+        90,
+        90,
+        90,
+        90,
+        90,
+        90,
+        90,
+        90
+      ],
+      "boucle": false
+    },
+    "choc-frappe": {
+      "fichier": "fx-boss-choc-frappe.png",
+      "images": 8,
+      "largeur": 312,
+      "hauteur": 312,
+      "durees_ms": [
+        45,
+        45,
+        50,
+        55,
+        60,
+        70,
+        80,
+        90
+      ],
+      "boucle": false
+    },
+    "pic": {
+      "fichier": "fx-boss-pic.png",
+      "images": 8,
+      "largeur": 112,
+      "hauteur": 176,
+      "durees_ms": [
+        40,
+        50,
+        90,
+        110,
+        90,
+        60,
+        55,
+        60
+      ],
+      "boucle": false
+    },
+    "crane": {
+      "fichier": "fx-boss-crane.png",
+      "images": 13,
+      "largeur": 176,
+      "hauteur": 620,
+      "durees_ms": [
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        40,
+        45,
+        55,
+        60,
+        65,
+        70,
+        80
+      ],
+      "boucle": false
+    },
+    "os": {
+      "fichier": "fx-boss-os.png",
+      "images": 6,
+      "largeur": 48,
+      "hauteur": 48,
+      "durees_ms": [
+        55,
+        55,
+        55,
+        55,
+        55,
+        55
+      ],
+      "boucle": true
+    },
+    "impact-os": {
+      "fichier": "fx-boss-impact-os.png",
+      "images": 6,
+      "largeur": 64,
+      "hauteur": 64,
+      "durees_ms": [
+        50,
+        50,
+        50,
+        50,
+        50,
+        50
+      ],
+      "boucle": false
+    },
+    "plume": {
+      "fichier": "fx-boss-plume.png",
+      "images": 4,
+      "largeur": 64,
+      "hauteur": 40,
+      "durees_ms": [
+        70,
+        70,
+        70,
+        70
+      ],
+      "boucle": true
+    },
+    "impact-plume": {
+      "fichier": "fx-boss-impact-plume.png",
+      "images": 6,
+      "largeur": 64,
+      "hauteur": 64,
+      "durees_ms": [
+        50,
+        50,
+        50,
+        50,
+        50,
+        50
+      ],
+      "boucle": false
+    },
+    "corbeau": {
+      "fichier": "fx-boss-corbeau.png",
+      "images": 6,
+      "largeur": 96,
+      "hauteur": 96,
+      "durees_ms": [
+        60,
+        60,
+        60,
+        60,
+        60,
+        60
+      ],
+      "boucle": true
+    }
+  }
+}

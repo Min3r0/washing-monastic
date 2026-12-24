@@ -12,12 +12,17 @@ use bevy::prelude::*;
 use super::boss_gate;
 use super::layout::{Corridor, FloorLayout};
 use crate::combat::{Hitbox, MonstranceBeam, PATEN_RADIUS, Paten, Projectile};
+use crate::enemies::Hazard;
 use crate::obstacles::{Flying, Obstacles, crossing};
 
 /// Un couloir déborde de cette longueur dans chaque salle qu'il relie, pour
 /// que le passage de la salle au couloir soit continu même pour un gros
 /// personnage. Doit dépasser deux fois le plus grand rayon de [`Hitbox`].
 const CORRIDOR_OVERLAP: f32 = 100.0;
+
+/// Distance minimale entre un coup annoncé et un mur, en pixels : un peu plus
+/// que le rayon du moine, qui ne va jamais plus près.
+const HAZARD_MARGIN: f32 = 30.0;
 
 /// Le sol où l'on peut se tenir en ce moment.
 ///
@@ -194,6 +199,20 @@ pub(super) fn stop_projectiles_at_walls(
         let position = transform.translation.truncate();
         if !area.contains(position) || obstacles.stops_shot(position, 0.0) {
             projectile.spend();
+        }
+    }
+}
+
+/// Annule les coups annoncés dans un mur, ou si près que leur cercle y serait
+/// dessiné. Passe après l'arrivée des coups : on ne les voit jamais.
+pub(super) fn remove_hazards_in_walls(
+    mut commands: Commands,
+    area: Res<WalkableArea>,
+    hazards: Query<(Entity, &Transform), Added<Hazard>>,
+) {
+    for (entity, transform) in &hazards {
+        if !area.fits(transform.translation.truncate(), HAZARD_MARGIN) {
+            commands.entity(entity).despawn();
         }
     }
 }

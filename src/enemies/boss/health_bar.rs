@@ -4,7 +4,7 @@
 
 use bevy::prelude::*;
 
-use super::{BOSS_NAME, Boss};
+use super::Boss;
 use crate::combat::Health;
 use crate::run::RunScoped;
 use crate::sprites::{Clip, ClipLoader, Pivot, UI_SHEETS};
@@ -42,12 +42,12 @@ const NAME_FONT_SIZE: f32 = 22.0;
 pub(super) fn spawn_boss_health_bar(
     mut commands: Commands,
     gauge: Res<BossGauge>,
-    new_bosses: Query<(), Added<Boss>>,
+    new_bosses: Query<&Boss, Added<Boss>>,
     bars: Query<(), With<BossHealthBar>>,
 ) {
-    if new_bosses.is_empty() || !bars.is_empty() {
+    let Some(boss) = new_bosses.iter().next().filter(|_| bars.is_empty()) else {
         return;
-    }
+    };
     commands.spawn((
         BossHealthBar,
         Node {
@@ -61,7 +61,7 @@ pub(super) fn spawn_boss_health_bar(
         },
         children![
             (
-                Text::new(BOSS_NAME),
+                Text::new(boss.name),
                 TextFont::from_font_size(NAME_FONT_SIZE),
             ),
             (BossHealthBarFill, gauge.0.ui_node()),

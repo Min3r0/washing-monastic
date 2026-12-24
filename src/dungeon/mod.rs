@@ -114,7 +114,7 @@ impl Plugin for DungeonPlugin {
             )
             .add_systems(
                 PostUpdate,
-                walls::keep_bodies_on_floor
+                (walls::keep_bodies_on_floor, walls::remove_hazards_in_walls)
                     .before(CameraSet)
                     .before(TransformSystems::Propagate),
             );

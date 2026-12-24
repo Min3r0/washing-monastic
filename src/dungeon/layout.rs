@@ -10,7 +10,7 @@
 
 use bevy::prelude::*;
 
-use super::encounters::{EnemySpawn, add_random_enemy, plan_encounter};
+use super::encounters::{EnemySpawn, add_random_enemy, draw_boss, plan_encounter};
 use super::furnishing::{Arrangement, ObstacleSpot, draw_arrangement, solids};
 use crate::rng::SeededRng;
 
@@ -118,6 +118,7 @@ impl FloorLayout {
             .map(|&(a, b)| connect(&floors, &tree.cells, a, b))
             .collect();
 
+        let boss_kind = draw_boss(seed);
         let rooms = floors
             .iter()
             .enumerate()
@@ -135,7 +136,13 @@ impl FloorLayout {
                 RoomLayout {
                     kind,
                     floor,
-                    encounter: plan_encounter(&mut rng, kind, floor, &doors, &solids(&obstacles)),
+                    encounter: plan_encounter(
+                        &mut rng,
+                        (kind, boss_kind),
+                        floor,
+                        &doors,
+                        &solids(&obstacles),
+                    ),
                     obstacles,
                 }
             })
