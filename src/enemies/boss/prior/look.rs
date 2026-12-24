@@ -1,9 +1,9 @@
-//! Apparence du boss : ses animations, et laquelle jouer selon ce qu'il fait.
+//! Apparence du Prieur : ses animations, et laquelle jouer selon ce qu'il fait.
 
 use bevy::prelude::*;
 
 use super::brain::{Action, Attack, Brain};
-use super::{BODY_HEIGHT, Boss, DRIFT_STOP_DISTANCE};
+use super::{BODY_HEIGHT, DRIFT_STOP_DISTANCE, Prior};
 use crate::enemies::{Emerging, Enemy, faces_right, player_position};
 use crate::player::Player;
 use crate::sprites::{
@@ -22,7 +22,7 @@ const AURA_DEPTH: f32 = -0.001;
 
 /// Les animations du boss et de ses maléfices.
 #[derive(Resource)]
-pub(in crate::enemies) struct BossAssets {
+pub(in crate::enemies) struct PriorAssets {
     pub(super) arrival: Clip,
     pub(super) death: Clip,
     /// Le cri qui ouvre la seconde phase.
@@ -40,7 +40,7 @@ pub(in crate::enemies) struct BossAssets {
     aura: Clip,
 }
 
-impl FromWorld for BossAssets {
+impl FromWorld for PriorAssets {
     fn from_world(world: &mut World) -> Self {
         let mut loader = ClipLoader::new(world);
         let clips = loader.load(SHEETS, Pivot::AboveGround(BODY_HEIGHT));
@@ -65,7 +65,7 @@ impl FromWorld for BossAssets {
 }
 
 /// Les flammes qui entourent le boss énervé, à ajouter comme enfant.
-pub(super) fn enraged_aura(assets: &BossAssets) -> impl Bundle {
+pub(super) fn enraged_aura(assets: &PriorAssets) -> impl Bundle {
     (
         SpriteAnimation::new(&assets.aura),
         Transform::from_xyz(0.0, 0.0, AURA_DEPTH),
@@ -73,10 +73,10 @@ pub(super) fn enraged_aura(assets: &BossAssets) -> impl Bundle {
 }
 
 /// Choisit l'animation du boss selon ce que décide son cerveau.
-pub(super) fn animate_bosses(
-    assets: Res<BossAssets>,
+pub(super) fn animate_priors(
+    assets: Res<PriorAssets>,
     players: Query<&Transform, (With<Player>, Without<Enemy>)>,
-    mut bosses: Query<(&Boss, &Transform, &mut SpriteAnimation), Without<Emerging>>,
+    mut bosses: Query<(&Prior, &Transform, &mut SpriteAnimation), Without<Emerging>>,
 ) {
     let target = player_position(&players);
     for (boss, transform, mut animation) in &mut bosses {
@@ -108,7 +108,7 @@ pub(super) fn animate_bosses(
 /// L'incantation à jouer avant la prochaine salve, et où elle en est en
 /// secondes : elle commence en avance pour que les maléfices partent au bon
 /// moment du geste. `None` tant qu'il est trop tôt.
-fn incantation<'a>(brain: &Brain, assets: &'a BossAssets) -> Option<(&'a Clip, f32)> {
+fn incantation<'a>(brain: &Brain, assets: &'a PriorAssets) -> Option<(&'a Clip, f32)> {
     let (attack, remaining) = brain.upcoming_attack()?;
     let (clip, release) = match attack {
         Attack::Fan => (&assets.fan, assets.fan.start_of(FAN_RELEASE_FRAME)),
@@ -119,7 +119,7 @@ fn incantation<'a>(brain: &Brain, assets: &'a BossAssets) -> Option<(&'a Clip, f
 }
 
 /// Vrai pendant la fin d'un geste qu'il ne faut pas couper.
-fn is_finishing_a_move(animation: &SpriteAnimation, assets: &BossAssets) -> bool {
+fn is_finishing_a_move(animation: &SpriteAnimation, assets: &PriorAssets) -> bool {
     [&assets.fan, &assets.ring, &assets.enrage]
         .into_iter()
         .any(|clip| animation.is_busy_with(clip))

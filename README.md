@@ -61,8 +61,7 @@ haut de l'écran, et rapporte 10 % de deniers en plus. En run, ce niveau est aff
 | mortification | 2       | les coups reçus par le moine font 50 % plus mal      |
 | jeûne         | 1       | les soins rendent deux fois moins de vie             |
 
-La célérité fait aussi approcher le Prieur maudit plus vite, mais ne change ni sa charge ni les
-maléfices.
+La célérité fait aussi marcher les boss plus vite, mais ne change ni leurs attaques ni leurs tirs.
 
 ## Les grades et les stats
 
@@ -110,7 +109,7 @@ Le moine porte une seule arme à la fois, choisie au monastère avant la run.
 
 L'encensoir touche tous les ennemis à portée, une fois par tour. Ses nuages restent 2 secondes
 au sol : les ennemis qui les traversent sont deux fois plus lents et perdent 1 point de vie
-toutes les demi-secondes. Le Prieur maudit brûle aussi, mais il n'est pas ralenti.
+toutes les demi-secondes. Les boss brûlent aussi, mais ils ne sont pas ralentis.
 
 La patène traverse les ennemis et les blesse tous, une fois par trajet entre deux murs. Au
 dernier ricochet (ou après une demi-seconde de vol par ricochet permis), elle revient droit vers le moine, en passant
@@ -124,19 +123,19 @@ brandit l'ostensoir, il marche deux fois moins vite.
 
 Le goupillon arrose d'eau bénite tous les ennemis devant le moine, à courte distance. Il les
 fait reculer et les « lave » : pendant 3 secondes, des gouttes les entourent et tous les coups,
-même ceux d'une autre arme, leur font moitié plus mal. Le Prieur maudit peut être lavé, mais il
+même ceux d'une autre arme, leur font moitié plus mal. Un boss peut être lavé, mais il
 est trop lourd pour être repoussé.
 
 La crosse a deux coups. Un clic bref donne un coup en arc devant le moine : son crochet ramène
 près de lui les ennemis touchés. En gardant le bouton appuyé, le moine charge un coup qui part tout
 seul au bout d'une demi-seconde environ, et frappe tout autour de lui, deux fois plus fort mais
 sans attirer. Les deux coups étourdissent : pendant 0,8 seconde, l'ennemi ne bouge plus et
-n'attaque plus. Le Prieur maudit est blessé, mais ni attiré ni étourdi.
+n'attaque plus. Un boss est blessé, mais ni attiré ni étourdi.
 
 La férule papale est lente et puissante. Un clic bref frappe le sol : une onde de lumière part vers
 la visée, traverse tous les ennemis et s'arrête au premier mur ou à la première colonne. En gardant
 le bouton appuyé, l'onde part en cercle : elle fait moitié plus de dégâts et repousse tout autour du
-moine. Le Prieur maudit est blessé, mais pas repoussé.
+moine. Un boss est blessé, mais pas repoussé.
 
 Le chapelet claque sur l'ennemi le plus proche devant le moine, puis rebondit de voisin en voisin, sans
 jamais toucher deux fois le même. Chaque rebond prend l'ennemi le plus proche, s'il n'est pas trop
@@ -151,7 +150,7 @@ Le missel protège le moine tant que le bouton est appuyé : un bouclier de lumi
 les griffes qui viennent de devant, mais pas ceux des côtés ni du dos, et le moine marche moins vite.
 Pendant le premier quart de seconde après l'avoir levé, le moine pare : les tirs qui touchent le
 bouclier repartent vers la visée et blessent les ennemis, et ceux qui sont tout près devant lui sont
-frappés et repoussés. Il faut baisser le missel avant de pouvoir parer à nouveau. Le Prieur maudit
+frappés et repoussés. Il faut baisser le missel avant de pouvoir parer à nouveau. Un boss
 est blessé, mais pas repoussé.
 
 ### Les améliorations des armes
@@ -193,7 +192,7 @@ monastère. L'étage de la run suivante sera nouveau.
 ## La foi
 
 Chaque ennemi vaincu laisse une flamme qui vole d'elle-même jusqu'au moine et lui donne de la
-foi : de 4 pour un diablotin à 20 pour un croisé, et 50 pour le Prieur maudit (voir [Ennemis](#ennemis)). L'orbe en bas à gauche
+foi : de 4 pour un diablotin à 20 pour un croisé, et 50 pour un boss (voir [Ennemis](#ennemis)). L'orbe en bas à gauche
 montre la réserve, qui contient 100 de foi au plus (davantage avec la Ferveur) : ce qui dépasse est perdu. La foi sert à
 payer les prières. Chaque run commence sans foi.
 
@@ -215,7 +214,7 @@ forme, exorciser sans ennemi à portée, ou relancer une prière qui agit encore
 ## Les deniers
 
 Les ennemis vaincus laissent tomber des deniers : de 1 à 3 selon
-l'ennemi, 20 pour le Prieur maudit (deux tas de 10). Il suffit de passer à côté pour les ramasser. La bourse est
+l'ennemi, 20 pour un boss (deux tas de 10). Il suffit de passer à côté pour les ramasser. La bourse est
 affichée sous la barre de vie.
 
 Les deniers ramassés sont gardés pour toujours, même si le moine tombe ; ceux qui sont restés au
@@ -268,18 +267,52 @@ fossoyeur et la dame blanche ne sont jamais deux du même type dans une salle.
 Un sceau rouge brille au sol là où chaque ennemi va sortir de terre. Tant qu'il en sort, il
 ne bouge pas et n'attaque pas, mais tu peux déjà le toucher.
 
-## Le boss : le Prieur maudit
+## Les boss
 
-Un spectre deux fois plus grand que le moine, qui attend dans la salle du boss, avec sa
-barre de vie en haut de l'écran (40 hosties). Il enchaîne toujours ses attaques dans le même ordre, pour qu'on
-puisse les apprendre :
+Un seul boss attend dans la salle du boss, avec son nom et sa barre de vie en haut de l'écran. La
+graine de l'étage en choisit un parmi trois. Chacun enchaîne toujours ses attaques dans le même
+ordre, pour qu'on puisse les apprendre, et s'énerve à mi-vie. Tous rapportent 50 de foi et 20 deniers.
+
+| Boss                     | Vie | Style                                                     |
+|--------------------------|-----|-----------------------------------------------------------|
+| le Prieur maudit         | 40  | tire des salves et charge                                 |
+| le Colosse des ossuaires | 60  | lent, frappe le sol : regarde où sont les cercles         |
+| l'Abbesse aux corbeaux   | 44  | garde ses distances, disparaît et remplit l'air de plumes |
+
+### Le Prieur maudit
+
+Un spectre deux fois plus grand que le moine.
 
 1. **Éventail** : une salve de maléfices verts vers toi.
 2. **Cercle** : des maléfices dans toutes les directions, à esquiver entre les trous.
 3. **Charge** : il blanchit et s'immobilise, puis fonce là où tu étais. Écarte-toi !
 
-Entre deux attaques, il se rapproche lentement. À mi-vie il s'énerve : des flammes
-l'entourent, il attaque plus vite, tire plus de maléfices et appelle deux fonceurs.
+Entre deux attaques, il se rapproche lentement. À mi-vie, des flammes l'entourent, il attaque plus
+vite, tire plus de maléfices et appelle deux fonceurs.
+
+### Le Colosse des ossuaires
+
+Un géant d'os et de pierres tombales, un brasier dans la poitrine. Il marche sur toi.
+
+1. **Frappe** : il lève les deux poings, puis les abat. Sors du grand cercle rouge (2 points de dégâts).
+2. **Pics** : il lève un poing, et des os jaillissent du sol en ligne vers toi. Fais un pas de côté.
+3. **Pluie** : il hurle, et des crânes en feu tombent sur toi et tout autour. Chaque cercle en annonce un.
+
+À mi-vie, il s'embrase : il est plus rapide, sa frappe projette des os, les pics partent sur trois
+lignes et il tombe plus de crânes.
+
+### L'Abbesse aux corbeaux
+
+Une abbesse déchue aux ailes noires.
+
+1. **Spirale** : ses plumes partent en tournant. Reste entre deux branches et tourne avec elles.
+2. **Envol** : elle se disperse, et rien ne la touche. Un sceau brille là où elle revient, de l'autre
+   côté de toi, dans un cercle de plumes.
+3. **Nuée** : des corbeaux se rangent devant elle, puis fondent sur toi l'un après l'autre.
+4. **Envol**, encore.
+
+À mi-vie, des flammes violettes l'entourent : elle se repose moins, et appelle plus de plumes et plus
+de corbeaux.
 
 ## L'étage
 

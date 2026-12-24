@@ -1,0 +1,214 @@
+{
+  "point_au_sol": [
+    176,
+    312
+  ],
+  "animations": {
+    "idle": {
+      "fichier": "colosse-idle.png",
+      "images": 8,
+      "largeur": 344,
+      "hauteur": 340,
+      "durees_ms": [
+        130,
+        130,
+        130,
+        130,
+        130,
+        130,
+        130,
+        130
+      ],
+      "boucle": true
+    },
+    "marche": {
+      "fichier": "colosse-marche.png",
+      "images": 8,
+      "largeur": 344,
+      "hauteur": 340,
+      "durees_ms": [
+        125,
+        125,
+        125,
+        125,
+        125,
+        125,
+        125,
+        125
+      ],
+      "boucle": true
+    },
+    "frappe-preparation": {
+      "fichier": "colosse-frappe-preparation.png",
+      "images": 6,
+      "largeur": 344,
+      "hauteur": 340,
+      "durees_ms": [
+        110,
+        110,
+        110,
+        150,
+        200,
+        220
+      ],
+      "boucle": false
+    },
+    "frappe": {
+      "fichier": "colosse-frappe.png",
+      "images": 7,
+      "largeur": 344,
+      "hauteur": 340,
+      "durees_ms": [
+        60,
+        70,
+        90,
+        140,
+        130,
+        120,
+        90
+      ],
+      "boucle": false
+    },
+    "pics-preparation": {
+      "fichier": "colosse-pics-preparation.png",
+      "images": 5,
+      "largeur": 344,
+      "hauteur": 340,
+      "durees_ms": [
+        90,
+        90,
+        100,
+        140,
+        160
+      ],
+      "boucle": false
+    },
+    "pics": {
+      "fichier": "colosse-pics.png",
+      "images": 6,
+      "largeur": 344,
+      "hauteur": 340,
+      "durees_ms": [
+        60,
+        80,
+        120,
+        160,
+        120,
+        90
+      ],
+      "boucle": false
+    },
+    "pluie-preparation": {
+      "fichier": "colosse-pluie-preparation.png",
+      "images": 4,
+      "largeur": 344,
+      "hauteur": 340,
+      "durees_ms": [
+        100,
+        110,
+        120,
+        150
+      ],
+      "boucle": false
+    },
+    "pluie": {
+      "fichier": "colosse-pluie.png",
+      "images": 6,
+      "largeur": 344,
+      "hauteur": 340,
+      "durees_ms": [
+        80,
+        90,
+        90,
+        90,
+        110,
+        90
+      ],
+      "boucle": false
+    },
+    "phase-2": {
+      "fichier": "colosse-phase-2.png",
+      "images": 11,
+      "largeur": 344,
+      "hauteur": 340,
+      "durees_ms": [
+        80,
+        90,
+        90,
+        90,
+        90,
+        90,
+        90,
+        90,
+        90,
+        110,
+        110
+      ],
+      "boucle": false
+    },
+    "apparition": {
+      "fichier": "colosse-apparition.png",
+      "images": 10,
+      "largeur": 344,
+      "hauteur": 340,
+      "durees_ms": [
+        70,
+        70,
+        70,
+        70,
+        70,
+        70,
+        80,
+        140,
+        80,
+        100
+      ],
+      "boucle": false
+    },
+    "aura-phase-2": {
+      "fichier": "colosse-aura-phase-2.png",
+      "images": 8,
+      "largeur": 344,
+      "hauteur": 340,
+      "durees_ms": [
+        80,
+        80,
+        80,
+        80,
+        80,
+        80,
+        80,
+        80
+      ],
+      "boucle": true
+    },
+    "mort": {
+      "fichier": "colosse-mort.png",
+      "images": 19,
+      "largeur": 344,
+      "hauteur": 340,
+      "durees_ms": [
+        60,
+        80,
+        110,
+        110,
+        110,
+        110,
+        110,
+        60,
+        80,
+        220,
+        90,
+        90,
+        90,
+        90,
+        90,
+        90,
+        90,
+        90,
+        300
+      ],
+      "boucle": false
+    }
+  }
+}

@@ -1,0 +1,219 @@
+{
+  "point_au_sol": [
+    176,
+    312
+  ],
+  "animations": {
+    "idle": {
+      "fichier": "abbesse-idle.png",
+      "images": 10,
+      "largeur": 344,
+      "hauteur": 340,
+      "durees_ms": [
+        110,
+        110,
+        110,
+        110,
+        110,
+        110,
+        110,
+        110,
+        110,
+        110
+      ],
+      "boucle": true
+    },
+    "derive": {
+      "fichier": "abbesse-derive.png",
+      "images": 8,
+      "largeur": 344,
+      "hauteur": 340,
+      "durees_ms": [
+        95,
+        95,
+        95,
+        95,
+        95,
+        95,
+        95,
+        95
+      ],
+      "boucle": true
+    },
+    "spirale-preparation": {
+      "fichier": "abbesse-spirale-preparation.png",
+      "images": 5,
+      "largeur": 344,
+      "hauteur": 340,
+      "durees_ms": [
+        90,
+        90,
+        120,
+        150,
+        170
+      ],
+      "boucle": false
+    },
+    "spirale": {
+      "fichier": "abbesse-spirale.png",
+      "images": 8,
+      "largeur": 344,
+      "hauteur": 340,
+      "durees_ms": [
+        70,
+        70,
+        70,
+        70,
+        70,
+        70,
+        70,
+        70
+      ],
+      "boucle": true
+    },
+    "nuee-preparation": {
+      "fichier": "abbesse-nuee-preparation.png",
+      "images": 4,
+      "largeur": 344,
+      "hauteur": 340,
+      "durees_ms": [
+        90,
+        100,
+        130,
+        200
+      ],
+      "boucle": false
+    },
+    "nuee": {
+      "fichier": "abbesse-nuee.png",
+      "images": 5,
+      "largeur": 344,
+      "hauteur": 340,
+      "durees_ms": [
+        80,
+        110,
+        140,
+        120,
+        90
+      ],
+      "boucle": false
+    },
+    "envol": {
+      "fichier": "abbesse-envol.png",
+      "images": 8,
+      "largeur": 344,
+      "hauteur": 340,
+      "durees_ms": [
+        70,
+        65,
+        65,
+        65,
+        65,
+        65,
+        65,
+        20
+      ],
+      "boucle": false
+    },
+    "retour": {
+      "fichier": "abbesse-retour.png",
+      "images": 6,
+      "largeur": 344,
+      "hauteur": 340,
+      "durees_ms": [
+        90,
+        90,
+        90,
+        90,
+        90,
+        150
+      ],
+      "boucle": false
+    },
+    "phase-2": {
+      "fichier": "abbesse-phase-2.png",
+      "images": 12,
+      "largeur": 344,
+      "hauteur": 340,
+      "durees_ms": [
+        90,
+        120,
+        85,
+        85,
+        85,
+        85,
+        85,
+        85,
+        85,
+        85,
+        100,
+        100
+      ],
+      "boucle": false
+    },
+    "apparition": {
+      "fichier": "abbesse-apparition.png",
+      "images": 10,
+      "largeur": 344,
+      "hauteur": 340,
+      "durees_ms": [
+        90,
+        90,
+        90,
+        90,
+        90,
+        90,
+        120,
+        200,
+        100,
+        100
+      ],
+      "boucle": false
+    },
+    "aura-phase-2": {
+      "fichier": "abbesse-aura-phase-2.png",
+      "images": 8,
+      "largeur": 344,
+      "hauteur": 340,
+      "durees_ms": [
+        80,
+        80,
+        80,
+        80,
+        80,
+        80,
+        80,
+        80
+      ],
+      "boucle": true
+    },
+    "mort": {
+      "fichier": "abbesse-mort.png",
+      "images": 19,
+      "largeur": 344,
+      "hauteur": 340,
+      "durees_ms": [
+        60,
+        80,
+        100,
+        100,
+        100,
+        100,
+        100,
+        60,
+        80,
+        220,
+        90,
+        90,
+        90,
+        90,
+        90,
+        90,
+        90,
+        90,
+        300
+      ],
+      "boucle": false
+    }
+  }
+}

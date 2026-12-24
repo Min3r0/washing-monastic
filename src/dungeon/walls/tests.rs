@@ -204,3 +204,19 @@ fn a_ray_does_not_jump_over_a_wall_to_the_next_room() {
     let from = Vec2::new(-300.0, 200.0);
     assert!((area.distance_to_wall(from, Vec2::X) - 200.0).abs() < 1e-3);
 }
+
+#[test]
+fn hazards_never_strike_in_a_wall() {
+    let mut app = App::new();
+    app.insert_resource(two_rooms_and_a_corridor())
+        .add_systems(PostUpdate, remove_hazards_in_walls);
+    let [inside, at_the_edge, in_the_wall] = [250.0, 295.0, 400.0].map(|y| {
+        app.world_mut()
+            .spawn((Hazard::for_tests(), Transform::from_xyz(-300.0, y, 0.0)))
+            .id()
+    });
+    app.update();
+    assert!(app.world().get_entity(inside).is_ok());
+    assert!(app.world().get_entity(at_the_edge).is_err());
+    assert!(app.world().get_entity(in_the_wall).is_err());
+}
